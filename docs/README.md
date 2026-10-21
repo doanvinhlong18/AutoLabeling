@@ -1,0 +1,21 @@
+# Tài liệu EntityMatchingLab
+
+Tài liệu được chuyển từ MaterialGoodsMatchingEngine ngày 17/10/2026. Không chuyển raw datasets, checkpoints, dependencies hoặc lịch sử Git.
+
+- [Kiến trúc end-to-end](entity-matching-end-to-end-architecture-plan.md): raw → labeling/QA → semi-supervised training → Python serving.
+- [Catalog baseline v0](catalog-baseline.md): real-only cross-company CLI, full corpus/BM25, I/O, resume/publication, privacy và cải tiến. Audit vận hành ở `../CHECKPOINTS.md`.
+- [Kết quả baseline v0](catalog-baseline-results.md): snapshot đã nghiệm thu, số liệu corpus/pilot, hiệu năng và QA; không phải precision/recall.
+- [Giải thích từng file data](catalog-baseline-artifacts.md): kết quả ở đâu, vai trò/dung lượng của 4 file nguồn và 26 artifact baseline, phân biệt published với failed .partial, đọc/giữ/dọn dữ liệu an toàn.
+- [Kế hoạch Phase 01](phase-01-data-processing-implementation-plan.md): M1 data foundation, M2 candidate handoff, checklist D0–D7.
+- [Đề cương nghiên cứu](weakly-supervised-entity-matching-research-proposal.md): giả thuyết, nguồn, LEMONADE audit và experiment protocol.
+- Block diagram: `images/entity-matching-layer-blocks.png`; vector: `images/entity-matching-layer-blocks.svg`.
+
+## Cách đọc các đường dẫn lịch sử
+
+Các references `benchmark/...`, Java `src/main/...`, `infra/...` trong tài liệu trỏ về **D:\Work\MaterialGoodsMatchingEngine**, không phải file được copy sang repo mới. Counts/hash raw là evidence tại ngày khảo sát, không chứng minh pipeline mới đã ingest dữ liệu thật.
+
+Layout `python/` trong plan ban đầu ánh xạ thành root repo này: `pyproject.toml`, `src/entity_matching`, `configs`, `tests`. Chưa scaffold training/serving/labeling UI để tránh đi trước data contracts.
+
+Status/checklists trong tài liệu là kế hoạch lịch sử; README root và kết quả tests của repo mới là bằng chứng implementation hiện tại. Schema/split/QA gates chưa triển khai không được tự tick thành done.
+
+Để regenerate block diagram, script dùng Pillow (không phải runtime dependency): `uv run --with pillow python docs/generate_entity_matching_blocks.py`.

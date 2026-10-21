@@ -1,0 +1,14 @@
+{
+  "schema_version": "catalog_baseline.v1",
+  "adapter": "catalog_jsonl",
+  "matching_scope": "cross_company",
+  "method": "bm25_name_only",
+  "tokenizer": "unicode61 remove_diacritics 0",
+  "seed": 42,
+  "top_k": 10,
+  "max_queries": 10000,
+  "queries_per_stratum": 2000,
+  "queries_per_company": 200,
+  "checkpoint_queries": 100,
+  "batch_size": 2000
+}

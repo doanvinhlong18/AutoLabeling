@@ -1,0 +1,19 @@
+[
+  {
+    "id": "example:row-001",
+    "saBillTaxID": "example:invoice-001",
+    "description": "Bút bi EX-027 xanh 0.5mm",
+    "unitName": "Cây",
+    "quantity": 10,
+    "unitPrice": 999,
+    "materialGoodsID": null
+  },
+  {
+    "id": "example:row-002",
+    "saBillTaxID": "example:invoice-001",
+    "description": "Bút bi EX-027 xanh 0.5mm",
+    "unitName": null,
+    "quantity": 2,
+    "materialGoodsID": null
+  }
+]

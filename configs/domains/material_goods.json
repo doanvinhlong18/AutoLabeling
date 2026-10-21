@@ -1,0 +1,8 @@
+{
+  "policy_version": "material_goods.provisional.v1",
+  "domain": "material_goods",
+  "task_type": "identity_matching",
+  "identity_level": "sellable_sku",
+  "provisional": true
+}
+

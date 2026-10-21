@@ -1,0 +1,15 @@
+{
+  "config_version": "source.v1",
+  "source_id": "tax_vthh",
+  "adapter": "tax_json_array",
+  "namespace": "c5c07c0e-9a4b-5af2-b1de-6b20f932ead1",
+  "fields": {
+    "row_id": "id",
+    "invoice_id": "saBillTaxID",
+    "name": "description",
+    "unit_name": "unitName",
+    "header_id": "id",
+    "scope_id": "companyID"
+  }
+}
+

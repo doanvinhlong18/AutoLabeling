@@ -1,0 +1,108 @@
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from entity_matching import __version__
+from entity_matching.catalog.contracts import BaselineConfig
+from entity_matching.catalog.pipeline import build_baseline
+from entity_matching.catalog.source import CatalogError, inspect_catalog
+from entity_matching.config import (
+    ConfigurationError,
+    load_domain_policy,
+    load_source_config,
+    read_config,
+)
+from entity_matching.ingestion.inspection import InspectionError, inspect_source
+
+app = typer.Typer(
+    no_args_is_help=True,
+    help="EntityMatchingLab: versioned data contracts and read-only ingestion preflight.",
+)
+
+
+@app.command("inspect-catalog")
+def inspect_catalog_command(
+    dataset_dir: Annotated[Path, typer.Option()],
+) -> None:
+    """Validate the complete catalog read-only; emit aggregate counts only."""
+    import json
+
+    try:
+        report = inspect_catalog(dataset_dir)
+    except (CatalogError, OSError, ValueError):
+        typer.echo("Error: Catalog integrity or content validation failed", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+
+
+@app.command("build-baseline")
+def build_baseline_command(
+    dataset_dir: Annotated[Path, typer.Option()],
+    output: Annotated[Path, typer.Option()],
+    config: Annotated[Path, typer.Option()] = Path("configs/baselines/catalog_v0.json"),
+    domain_config: Annotated[Path, typer.Option()] = Path("configs/domains/material_goods.json"),
+    resume: Annotated[bool, typer.Option()] = False,
+    stop_after_queries: Annotated[int | None, typer.Option(min=1)] = None,
+) -> None:
+    """Build real-catalog cross-company pairs, or resume an unchanged partial run."""
+    import json
+
+    try:
+        report = build_baseline(
+            dataset_dir,
+            output,
+            read_config(config, BaselineConfig),
+            load_domain_policy(domain_config),
+            resume,
+            stop_after_queries,
+        )
+    except (CatalogError, ConfigurationError, OSError, ValueError):
+        typer.echo(
+            "Error: Baseline validation or execution failed; no snapshot published", err=True
+        )
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+    if report["status"] == "paused":
+        raise typer.Exit(code=2)
+
+
+@app.command()
+def version() -> None:
+    """Show the package version."""
+    typer.echo(__version__)
+
+
+@app.command("validate-config")
+def validate_config(
+    source_config: Annotated[Path, typer.Option()] = Path("configs/sources/tax_vthh.json"),
+    domain_config: Annotated[Path, typer.Option()] = Path("configs/domains/material_goods.json"),
+) -> None:
+    """Validate source and provisional domain configuration without loading raw data."""
+    try:
+        source = load_source_config(source_config)
+        domain = load_domain_policy(domain_config)
+    except ConfigurationError as error:
+        typer.echo(f"Error: {error}", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(f"Source config valid: {source.source_id} ({source.config_version})")
+    typer.echo(f"Domain config valid: {domain.domain} ({domain.policy_version})")
+    typer.echo(f"Identity policy provisional: {domain.provisional}")
+
+
+@app.command("inspect-source")
+def inspect_source_command(
+    rows: Annotated[Path, typer.Option(exists=True, file_okay=True, dir_okay=False)],
+    headers: Annotated[Path, typer.Option(exists=True, file_okay=True, dir_okay=False)],
+    source_config: Annotated[Path, typer.Option()] = Path("configs/sources/tax_vthh.json"),
+) -> None:
+    """Report counts/hashes only; never publish a dataset, labels or raw row values."""
+    try:
+        source = load_source_config(source_config)
+        report = inspect_source(rows, headers, source)
+    except (ConfigurationError, InspectionError) as error:
+        typer.echo(f"Error: {error}", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(report.model_dump_json(indent=2))
+    if report.blocked_rows:
+        raise typer.Exit(code=2)
