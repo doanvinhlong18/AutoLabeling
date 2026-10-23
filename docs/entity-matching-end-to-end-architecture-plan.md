@@ -33,6 +33,7 @@ Từ **một list VTHH chưa có nhãn**, xây hệ thống tạo nhãn có bằ
 | Model được huấn luyện | Pair matcher đa ngôn ngữ, sigmoid từng cặp | Không buộc chỉ một positive trong candidate group |
 | Embedding serving | Python/Sentence Transformers, không TEI trong target runtime | Tách inference framework khỏi encoder/model |
 | Label review | Streamlit nội bộ gọi FastAPI | UI nhanh, business rules và phân quyền tập trung ở backend |
+| Agent hỗ trợ nhãn (bổ sung 22/10/2026) | Một bounded Python controller + tools chỉ đọc + validator, trước human review | Đề xuất nhãn cặp thật, có budget/unknown; chỉ giữ nếu pilot hơn one-shot LLM hoặc giảm công review |
 | Metadata/review | PostgreSQL + SQLAlchemy + Alembic | Transaction, revision và nhiều reviewers |
 | Dataset/artifact | Local volume + JSONL/Parquet + manifest/hash | Dễ kiểm tra/tái lập; object storage chỉ khi cần |
 | Training | PyTorch + Transformers, teacher–student là thí nghiệm | Chủ động gold/weak/unlabeled losses và QA mask |
@@ -168,9 +169,20 @@ K là hyperparameter theo ngân sách review/recall, không chọn qua test. Lư
 
 ## 6. L3 — Weak labeling và augmentation có kiểm soát
 
+**Bổ sung thiết kế ngày 22/10/2026:** thêm nhánh **Agent hỗ trợ đề xuất nhãn
+trên candidate pairs thật**, tách khỏi LLM augmentation. Chọn MVP một bounded
+Python controller với tools allowlist chỉ đọc, typed contracts và deterministic
+validator; không multi-agent, không tự ghi nhãn/gold. Chi tiết prerequisite,
+contract dự kiến, budget/privacy và pilot A/B/C ở
+[plan Agent hỗ trợ gán nhãn](agent-assisted-labeling-plan.md). Đây chưa phải
+implementation hoặc kết quả cải thiện đã được chứng minh trên dữ liệu VTHH.
+
 ```mermaid
 flowchart TD
     PAIRS["Candidate pairs"] --> LF["Python LFs - rules / conflicts / similarity"]
+    PAIRS --> AGENT["Bounded Agent - evidence / tools chỉ đọc / đề xuất nhãn"]
+    AGENT --> PROPVAL["Deterministic proposal validator - scope / lineage / budget"]
+    PROPVAL --> PROPOSAL
     LF --> AGG["Voting + abstain; label model tùy chọn"]
     AGG --> PROPOSAL["Weak proposals + evidence"]
     ANCHOR["Accepted positive anchors / train only"] --> GEN["Rule / LLM generator; ý tưởng LEMONADE"]
@@ -182,6 +194,14 @@ flowchart TD
 ```
 
 **Công nghệ:** Python LF engine và validator; rules/config được version; LLM provider adapter tùy chọn; Snorkel chỉ sau khi có voting baseline và đã kiểm tra phụ thuộc LF.
+
+Nhánh Agent dùng controller/state machine Python và Pydantic contracts dự kiến,
+không yêu cầu framework orchestration mới; provider/model/local/API chưa chốt.
+Flow: candidate pairs + policy → Agent thu evidence/gọi tools có giới hạn →
+proposal match/non_match/unknown → validator → L4 review/audit. Hết budget,
+thiếu chứng cứ hoặc tool lỗi thì unknown/review, không fallback positive/negative.
+Baseline hiện không chạy nhánh này; consent Explorer không cấp quyền gửi raw
+sang provider. Tách L2 encoder, L3 Agent/generator và L6/L8 pair matcher.
 
 **Evidence tự nhiên:** exact identifiers có kiểm chứng, compatible attributes, numeric/model conflicts, lexical/embedding ranks. LF trả match/non-match/abstain; LF cùng encoder hoặc rule family không là bằng chứng độc lập.
 

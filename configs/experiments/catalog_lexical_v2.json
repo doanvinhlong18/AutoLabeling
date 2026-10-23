@@ -1,0 +1,15 @@
+{
+  "schema_version": "catalog_lexical_experiment.v1",
+  "source_snapshot_schema": "baseline_snapshot.v1",
+  "matching_scope": "cross_company",
+  "method": "bm25_dual_channel_rrf",
+  "channels": ["accent_preserving", "accent_folded"],
+  "normalization_version": "catalog_lexical_views.v1",
+  "tokenizer": "unicode61 remove_diacritics 0",
+  "per_channel_k": 50,
+  "output_k": 50,
+  "evaluation_ks": [10, 20, 50],
+  "rrf_constant": 60,
+  "pilot_queries_per_stratum": 20,
+  "pilot_max_queries": 100
+}

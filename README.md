@@ -27,6 +27,44 @@ CLI cũng chạy bằng `uv run --locked python -m entity_matching --help`.
 
 Exit code: `0` preflight/config hợp lệ; `1` lỗi file/config/header/duplicate IDs; `2` inspect phát hiện blocked rows. Report valid rows chỉ nói schema/scope preflight, không xác nhận quality/mapping labels và không publish artifacts.
 
+## Web đọc trực tiếp data — SQLite / JSON / JSONL
+
+```powershell
+uv run --locked emlab serve-data --data-dir data --port 8787
+```
+
+Mở **`http://127.0.0.1:8787`** bằng Chrome/Edge. Đây là web có backend đọc file
+thật trong `data/`, **không dùng mock hoặc yêu cầu upload/chọn lại file**. Mặc định
+mở inventory của `baseline/real_catalog_v0_published` nếu có. Có duyệt thư mục,
+schema/bảng SQLite, lọc bằng (=), phân trang SQL/JSON/JSONL và xem source record.
+
+Chọn **So sánh cặp** hoặc mở `candidate_pairs.jsonl` để join hai phía với
+`catalog.sqlite3.records`: xem tên hàng, đơn vị tin cậy, quality flags, chiều
+retrieval/rank/BM25 và evidence nguồn thay vì chỉ ID. Nhấn **Hiện nội dung nhạy
+cảm** để xem giá trị; join đối soát scope/hash và không tạo nhãn matching.
+
+Menu **Hiểu dữ liệu** phân biệt input/output chính, giải thích từng file/bảng
+và giới hạn của **baseline BM25 name-only**. Banner và chi tiết cặp nhắc rõ
+pairs chưa nhãn, chất lượng chưa được kiểm chứng bằng gold; QA PASS không phải
+matching accuracy. Không dùng cặp làm nhãn training hoặc tự động gộp VTHH.
+
+Menu **Flow xử lý** mở trang `flow.html`: sơ đồ 9 block baseline thực tế và
+kiến trúc đích L0–L9, kèm bảng công nghệ đã chọn. Click block mở modal input,
+công việc, công nghệ, output và gate. Stack đích là lựa chọn thiết kế, không
+đồng nghĩa đã cài/triển khai; trang không chạy pipeline hoặc tải bản ghi nghiệp vụ.
+Mục **Vai trò LLM** tại `flow.html#llm-role` mô tả LLM augmentation tùy chọn
+ở L3 → validator → human review/QA, input/output và quyền gửi dữ liệu. Baseline
+hiện không gọi LLM; chưa chốt provider/model, không tự tạo nhãn gold.
+Mục **Agent gán nhãn** tại `flow.html#agent-role` tách nhánh đề xuất nhãn cặp
+thật (một Agent + tools chỉ đọc → validator → review/QA) khỏi augmentation, kèm
+budget/unknown và pilot human-only / one-shot LLM / bounded Agent. Đây là thiết
+kế, chưa chạy Agent. Xem `docs/agent-assisted-labeling-plan.md`.
+
+Server chỉ bind loopback, root-confined và read-only; giá trị nghiệp vụ mặc định
+được che ngay ở API. JSONL dùng byte cursor; SQLite đọc từng trang, không COUNT
+toàn bảng. Xem [hướng dẫn web và giới hạn](ui/WEB.md). Bản HTML tĩnh cũ tại
+`ui/index.html` vẫn được giữ riêng, xem [hướng dẫn offline](ui/README.md).
+
 ## Kiểm tra
 
 ```powershell

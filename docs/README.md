@@ -3,7 +3,9 @@
 Tài liệu được chuyển từ MaterialGoodsMatchingEngine ngày 17/10/2026. Không chuyển raw datasets, checkpoints, dependencies hoặc lịch sử Git.
 
 - [Kiến trúc end-to-end](entity-matching-end-to-end-architecture-plan.md): raw → labeling/QA → semi-supervised training → Python serving.
+- [Plan Agent hỗ trợ gán nhãn](agent-assisted-labeling-plan.md): một bounded Agent + tools chỉ đọc → validator → human review, tách augmentation và có pilot A/B/C; mới là thiết kế.
 - [Catalog baseline v0](catalog-baseline.md): real-only cross-company CLI, full corpus/BM25, I/O, resume/publication, privacy và cải tiến. Audit vận hành ở `../CHECKPOINTS.md`.
+- [Lexical v2 theo từng chặng review](lexical-v2-implementation-plan.md): experiment tách biệt v0, hai kênh lexical và development evaluation; LEX00 chỉ có contracts/config, các chặng runtime chờ review.
 - [Kết quả baseline v0](catalog-baseline-results.md): snapshot đã nghiệm thu, số liệu corpus/pilot, hiệu năng và QA; không phải precision/recall.
 - [Giải thích từng file data](catalog-baseline-artifacts.md): kết quả ở đâu, vai trò/dung lượng của 4 file nguồn và 26 artifact baseline, phân biệt published với failed .partial, đọc/giữ/dọn dữ liệu an toàn.
 - [Kế hoạch Phase 01](phase-01-data-processing-implementation-plan.md): M1 data foundation, M2 candidate handoff, checklist D0–D7.

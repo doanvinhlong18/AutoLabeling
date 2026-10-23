@@ -11,6 +11,25 @@ def test_help_does_not_require_external_services():
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
     assert "inspect-source" in result.output
+    assert "serve-data" in result.output
+
+
+def test_serve_data_cli_uses_explicit_root_and_port(monkeypatch, tmp_path):
+    observed = []
+    monkeypatch.setattr(
+        "entity_matching.web.serve_data", lambda root, port: observed.append((root, port))
+    )
+    result = runner.invoke(app, ["serve-data", "--data-dir", str(tmp_path), "--port", "8789"])
+    assert result.exit_code == 0
+    assert observed == [(tmp_path, 8789)]
+
+
+def test_serve_data_start_error_never_echoes_private_path(tmp_path):
+    result = runner.invoke(
+        app, ["serve-data", "--data-dir", str(tmp_path / "fabricated-private-root")]
+    )
+    assert result.exit_code == 1
+    assert "fabricated-private-root" not in result.output
 
 
 def test_validate_config(repository_root):

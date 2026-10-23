@@ -21,6 +21,22 @@ app = typer.Typer(
 )
 
 
+@app.command("serve-data")
+def serve_data_command(
+    data_dir: Annotated[Path, typer.Option()] = Path("data"),
+    port: Annotated[int, typer.Option(min=1024, max=65535)] = 8787,
+) -> None:
+    """Browse real local SQLite, JSON and JSONL files read-only on loopback."""
+    from entity_matching.data_browser import BrowserError
+    from entity_matching.web import serve_data
+
+    try:
+        serve_data(data_dir, port)
+    except (BrowserError, OSError, RuntimeError, ValueError):
+        typer.echo("Error: Cannot start read-only Data Explorer; check root and port", err=True)
+        raise typer.Exit(code=1) from None
+
+
 @app.command("inspect-catalog")
 def inspect_catalog_command(
     dataset_dir: Annotated[Path, typer.Option()],

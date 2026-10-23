@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="entitylab-access-mode" content="__EXPLORER_ACCESS_MODE__">
+  <meta name="color-scheme" content="light">
+  <title>EntityMatchingLab · Flow xử lý dữ liệu</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="data-styles.css">
+  <link rel="stylesheet" href="flow.css">
+  <script src="core.js" defer></script>
+  <script src="flow.js" defer></script>
+  <script src="flow-app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Đến nội dung</a>
+  <aside class="sidebar" aria-label="Điều hướng">
+    <a class="brand" href="/" aria-label="Data Explorer"><span class="brand-mark">e<span>m</span></span><span>entity<span class="brand-light">lab</span><small>REAL DATA WORKSPACE</small></span></a>
+    <div class="workspace-label">PIPELINE MAP <span>READ ONLY</span></div>
+    <nav class="nav-list">
+      <a class="nav-item" href="/"><span class="nav-symbol" aria-hidden="true">▤</span>Duyệt dữ liệu<span class="nav-shortcut">↗</span></a>
+      <a class="nav-item active" href="flow.html" aria-current="page"><span class="nav-symbol" aria-hidden="true">◇</span>Flow xử lý<span class="nav-shortcut">01</span></a>
+      <a class="nav-item" href="#agent-role"><span class="nav-symbol" aria-hidden="true">⇢</span>Agent gán nhãn<span class="nav-shortcut">↗</span></a>
+      <a class="nav-item" href="#llm-role"><span class="nav-symbol" aria-hidden="true">✧</span>Vai trò LLM<span class="nav-shortcut">↗</span></a>
+      <a class="nav-item" href="#stack"><span class="nav-symbol" aria-hidden="true">▦</span>Công nghệ sử dụng<span class="nav-shortcut">02</span></a>
+      <a class="nav-item" href="#handoff"><span class="nav-symbol" aria-hidden="true">⇄</span>Handoff training<span class="nav-shortcut">03</span></a>
+    </nav>
+    <div class="sidebar-note"><span class="note-orbit">◇</span><strong>One flow.<br>Clear boundaries.</strong><p>Input → xử lý → output.<br>Hiện trạng khác kiến trúc đích.</p><span class="outline-tag">NO PIPELINE EXECUTION</span></div>
+    <div class="sidebar-footer"><span class="local-dot"></span><div>Evidence first<small>Không ghi · Không gọi model</small></div></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><div class="breadcrumb">Workspace <span>/</span><strong>Flow xử lý dữ liệu</strong></div><div class="topbar-right"><span class="offline"><span class="local-dot"></span>Tài liệu tương tác</span><span class="avatar">FL</span></div></header>
+    <main id="main" class="flow-page">
+      <div class="page-heading"><div><div class="eyebrow">DATA → CANDIDATES → LABELS → MODEL</div><h1>Từ dữ liệu gốc.<br>Đến model có kiểm chứng<span>.</span></h1><p>Bản đồ các bước xử lý, công nghệ đã chọn và đầu ra bàn giao. Click từng block để xem chi tiết trong modal.</p></div><a class="button button-quiet" href="/">← Về dữ liệu thật</a></div>
+      <aside class="baseline-warning" aria-labelledby="flow-warning"><div><span class="baseline-label">BASELINE BM25 · CHƯA PHẢI MODEL MATCHING</span><h2 id="flow-warning">Có candidate pairs không có nghĩa đã có nhãn tốt.</h2><p>Hiện tại chỉ có lexical BM25 đơn giản; một VTHH có thể đi với nhiều VTHH khác. Pair có thể sai hoặc bỏ sót, score không phải xác suất match. Chưa có gold độc lập để công bố precision/recall; không dùng các cặp này làm nhãn training hay tự động gộp VTHH.</p></div></aside>
+      <aside id="flow-share-warning" class="notice shared-warning" hidden><strong>PHIÊN CHIA SẺ CÓ MẬT KHẨU</strong><p>Trang này chỉ mô tả pipeline, không tải bản ghi nghiệp vụ. Quyền xem dữ liệu thật vẫn theo data root đã duyệt và xác nhận hiển thị từng file. Không chia sẻ link hoặc mật khẩu ngoài nhóm.</p></aside>
+      <div class="flow-summary" aria-label="Cách đọc sơ đồ"><div><span>01 / HIỆN TRẠNG</span><strong>Raw → BM25 → pairs chưa nhãn</strong><p>Đã có code; chưa dùng Agent/LLM.</p></div><div><span>02 / KIẾN TRÚC ĐÍCH</span><strong>Đề xuất nhãn → QA → model</strong><p>Agent cho cặp thật, LLM augmentation là nhánh riêng; chưa triển khai.</p></div><div><span>03 / TƯƠNG TÁC</span><strong>Mỗi block là một hợp đồng</strong><p>Input · công việc · công nghệ · output · gate.</p></div></div>
+      <section id="agent-role" class="panel flow-llm flow-agent" aria-labelledby="agent-title">
+        <div class="flow-section-heading"><div class="eyebrow">AGENT-ASSISTED LABELING · L3 → L4</div><h2 id="agent-title">Agent hỗ trợ gán nhãn cặp thật</h2><p>Chọn thiết kế <strong>một bounded Agent</strong>: thu evidence bằng tools chỉ đọc, kiểm tra khác biệt và đề xuất <code>match / non_match / unknown</code>. Validator và human review/QA quyết định bước chấp nhận nhãn; Agent không tự tạo gold.</p><div class="flow-llm-status"><span class="flow-badge">BASELINE: CHƯA CÓ AGENT</span><span class="flow-badge flow-badge-target">ĐÃ THÊM VÀO PLAN · CHƯA TRIỂN KHAI</span></div></div>
+        <p class="flow-llm-input"><strong>Hai nhánh khác nhau:</strong> candidate pairs thật → Agent đề xuất nhãn; positive anchors đã duyệt thuộc train → LLM augmentation phía dưới. Cặp BM25 chưa nhãn không tự thành positive anchor, và proposal không sửa <code>label=null</code> của baseline.</p>
+        <div id="agent-flow-content" class="flow-llm-content"></div>
+        <div class="flow-agent-tools"><h3>Tools và controller dự kiến — không phải API đã có</h3><p><code>lookup_record</code> · <code>get_source_evidence</code> · <code>compare_attributes</code> · <code>validate_proposal</code></p><p>Python controller + Pydantic contracts; allowlist và kiểm scope/hash ở từng tool call. Khóa số bước, tool calls, timeout, retries, token/cost trước pilot. Tool lỗi, hết budget hoặc thiếu bằng chứng → unknown/review; không tự fallback nhãn. Không shell, SQL tự do hoặc ghi dữ liệu.</p></div>
+        <div class="flow-section-heading"><div class="eyebrow">PILOT BEFORE PROMOTION</div><h3>Đo hiệu quả trước khi giữ Agent</h3><p>B/C dùng cùng model/revision, policy, snapshot và quyền evidence; Agent không được cấp thêm quyền data để làm lệch so sánh. Chọn prompt/rules/budget trên development, không dùng held-out gold/test.</p></div>
+        <div class="flow-llm-boundaries flow-pilot-grid"><div><h3>A · Human-only</h3><p>Reviewer theo cùng policy và evidence được phép; có reference/adjudication độc lập.</p></div><div><h3>B · LLM one-shot</h3><p>Một lần gọi LLM với evidence bundle đầy đủ trong phạm vi được phép; là baseline trước khi thêm controller.</p></div><div><h3>C · Bounded Agent</h3><p>Cùng model, thêm lựa chọn tools có giới hạn. Chỉ giữ nếu hơn B về chất lượng hoặc giảm công review ở budget đã định trước.</p></div></div>
+        <p class="flow-rule"><strong>Đo gì:</strong> chất lượng nhãn theo slice, coverage/unknown và reviewer override, công review, latency, token/cost trên mỗi nhãn đúng được chấp nhận. Chưa có kết quả pilot. Không auto-accept theo confidence hoặc nhiều Agent đồng ý; không multi-agent trong MVP. Provider/model và quyền gửi payload cần duyệt riêng.</p>
+      </section>
+      <section id="llm-role" class="panel flow-llm" aria-labelledby="llm-title">
+        <div class="flow-section-heading"><div class="eyebrow">LLM IN THE DATA FACTORY · L3 → L4</div><h2 id="llm-title">LLM nằm ở đâu trong flow?</h2><p>LLM có thể hỗ trợ reasoning trong <strong>Agent gán nhãn cặp thật</strong> ở mục trên, hoặc làm <strong>generator augmentation</strong> trong nhánh dưới: sinh biến thể có kiểm soát/counterfactual để đề xuất cặp tổng hợp. Cả hai đều không tự xác nhận match hoặc thay người duyệt nhãn.</p><div class="flow-llm-status"><span class="flow-badge">BASELINE: CHƯA DÙNG LLM</span><span class="flow-badge flow-badge-target">ĐÍCH: TÙY CHỌN · CHƯA TRIỂN KHAI</span></div></div>
+        <p class="flow-llm-input"><strong>Đầu vào của nhánh augmentation:</strong> positive anchors đã được chấp nhận trong train, source evidence, identity policy và prompt có version. Agent điều tra cặp thật không cần giả định cặp đó là positive. Không lấy held-out gold/test làm ví dụ, tạo dữ liệu hoặc chỉnh prompt.</p>
+        <div id="llm-flow-content" class="flow-llm-content"></div>
+        <div class="flow-llm-boundaries"><div><h3>Phân biệt các vai trò model</h3><p><strong>L2 encoder:</strong> tạo embedding để retrieval. <strong>L3 Agent/LLM:</strong> điều tra và đề xuất nhãn; <strong>L3 LLM generator:</strong> đề xuất dữ liệu tổng hợp riêng. <strong>L6/L8 pair matcher:</strong> học/chấm từng cặp. Không mặc định dùng Agent/LLM sinh văn bản trong request inference.</p></div><div><h3>Đã chọn vai trò, chưa chốt provider</h3><p>Thiết kế có slot LLM adapter tùy chọn. Model/provider, local hay API, checkpoint, chi phí và chính sách lưu dữ liệu vẫn cần được duyệt; trang này không chọn hộ hoặc gọi LLM.</p></div></div>
+        <p class="flow-rule"><strong>Ranh giới dữ liệu:</strong> quyền chia sẻ Explorer qua tunnel không phải quyền gửi raw VTHH sang LLM. Chỉ gửi payload tối thiểu trong phạm vi được duyệt riêng; loại giá, contacts và thông tin không cần thiết. Không gửi dữ liệu tenant ra API ngoài nếu chưa có phép.</p>
+      </section>
+      <section class="panel flow-map" aria-labelledby="map-title">
+        <div class="flow-map-heading"><div><div class="eyebrow">PIPELINE EXPLORER</div><h2 id="map-title">Một luồng, hai mức trưởng thành.</h2></div><div id="flow-switch" class="flow-switch" role="group" aria-label="Chọn sơ đồ"><button type="button" data-mode="baseline" aria-pressed="true" aria-controls="flow-board">Baseline hiện tại</button><button type="button" data-mode="target" aria-pressed="false" aria-controls="flow-board">Kiến trúc đích L0–L9</button></div></div>
+        <p id="flow-caption" class="flow-caption" aria-live="polite"></p>
+        <div id="flow-board" class="flow-board"></div>
+        <p class="flow-reading-note">↓ Đọc từ trên xuống, trong mỗi hàng từ trái sang phải. Mũi tên là thứ tự xử lý, không phải job đang chạy. Click block mở modal, không xổ nội dung xuống sơ đồ.</p>
+      </section>
+      <section id="stack" class="panel flow-stack" aria-labelledby="stack-title"><div class="flow-section-heading"><div class="eyebrow">TECHNOLOGY DECISIONS</div><h2 id="stack-title">Công nghệ chốt sử dụng</h2><p>Tách rõ stack thực thi trong repo và stack đích được chọn trong tài liệu thiết kế. Không đồng nghĩa đã cài, đã tích hợp hoặc đã chạy production.</p></div><div id="stack-content"></div><div class="flow-not-chosen"><strong>Chưa chốt / chỉ tùy chọn</strong><p>LLM provider, Snorkel, teacher–student/EMA, object storage và monitoring mở rộng không phải thành phần bắt buộc của baseline. Không tuyên bố model/checkpoint hoặc phiên bản dependency đích đã được duyệt; cần compatibility smoke test và khóa version trước khi triển khai.</p></div></section>
+      <section id="handoff" class="panel flow-handoff" aria-labelledby="handoff-title"><div class="flow-section-heading"><div class="eyebrow">TRAINING HANDOFF</div><h2 id="handoff-title">Đang có gì — còn thiếu gì?</h2><p>Đây là ranh giới quan trọng trước khi giao dữ liệu cho người training model.</p></div><div class="flow-handoff-grid"><div><span class="flow-badge">ĐÃ CÓ TRONG BASELINE</span><h3>Đầu vào cho review, chưa phải training set</h3><ul><li>Canonical entities, normalized views, quality và source evidence.</li><li>Candidate pairs đã dedup; retrieval rank, score và chiều tìm kiếm.</li><li>Pair bundles với <code>label_status=unlabeled</code>, <code>label=null</code>.</li><li>Reports và manifest phục vụ audit cấu trúc, không xác nhận pair đúng.</li></ul></div><div><span class="flow-badge flow-badge-target">CẦN LÀM TIẾP</span><h3>Labeling + QA trước, training sau</h3><ol><li>Chốt identity policy; reviewer gán match / non_match / unknown có evidence.</li><li>Tạo gold độc lập và split theo entity/tenant/time phù hợp để chống leakage.</li><li>Đo retrieval riêng; không coi candidate chưa lấy được là negative.</li><li>Đánh giá matcher và calibration trên validation; chỉ đánh giá cuối trên test gold.</li></ol></div></div><p class="flow-rule">Không dùng held-out gold để chọn rules, prompts, thresholds hoặc checkpoints. Không suy positive từ tên giống nhau; không suy negative từ cặp không được retrieve. Baseline hiện chưa có labels/gold/splits cho training.</p></section>
+      <section class="flow-sources" aria-labelledby="sources-title"><h2 id="sources-title">Cơ sở mô tả</h2><p>Baseline: <code>docs/catalog-baseline.md</code>, <code>src/entity_matching/catalog/</code>. Kiến trúc đích: <code>docs/entity-matching-end-to-end-architecture-plan.md</code> (thiết kế 16/10/2026); bổ sung Agent 22/10/2026 tại <code>docs/agent-assisted-labeling-plan.md</code>. Stack đã cài: <code>pyproject.toml</code> + <code>uv.lock</code>. Đây là nội dung mô tả versioned cùng UI, không phải trạng thái job hoặc kiểm định dữ liệu trực tiếp.</p></section>
+    </main>
+    <footer class="page-footer"><span>EntityMatchingLab · Pipeline map.</span><span>Read only · Không gửi dữ liệu ra ngoài</span></footer>
+  </div>
+  <dialog id="flow-dialog" class="guide-dialog" aria-labelledby="flow-detail-title" aria-describedby="flow-detail-subtitle"><header class="dialog-heading"><div><div id="flow-detail-subtitle" class="eyebrow"></div><h2 id="flow-detail-title"></h2></div><button type="button" id="close-flow" class="icon-button" aria-label="Đóng chi tiết block" autofocus>×</button></header><div id="flow-detail-content" class="guide-dialog-content"></div><footer class="guide-dialog-footer"><span>Mô tả tĩnh · Không thực thi pipeline · Không đọc raw data</span><span>Esc để đóng</span></footer></dialog>
+  <noscript><div class="noscript">Bật JavaScript để xem sơ đồ và chi tiết block. Baseline hiện dùng SQLite FTS5/BM25; labeling, training và serving thuộc kiến trúc đích, chưa triển khai đầy đủ.</div></noscript>
+</body>
+</html>

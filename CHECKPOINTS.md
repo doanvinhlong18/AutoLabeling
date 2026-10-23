@@ -305,3 +305,327 @@ Generated business artifacts remain local/Git-ignored. NOT_RUN must include a re
   verification dated 2026-10-20 is not presented as a fresh 2026-10-21 verification.
 - No business rows/IDs copied to docs or stdout; no data removed/moved, source/policy
   changes, commits, branches or external API/LLM calls.
+
+## Read-only joined pair explorer - 2026-10-22 UTC+7
+
+- Resumed the local conversation titled "Tạo UI visualize dữ liệu". Its last
+  unfinished request was joining references to visualize pairs with meaningful
+  names/units/evidence instead of ID-only tables. Existing uncommitted UI/backend
+  work was preserved; scope is inspection of existing artifacts, not a new pipeline.
+- Added a paginated pair API: candidate_pairs.jsonl references are batch-looked-up
+  in catalog.sqlite3.records by entity_id. Candidate/bundle contracts, explicit
+  source identity, tenant scope, record/evidence hashes and retrieval references
+  are checked; ambiguous/missing references fail closed. No join by repeated name.
+- Added side-by-side comparison cards, trusted units, quality flags, directed
+  retrieval/rank/BM25, formatted evidence/provenance and raw record details. Raw
+  units are separately identified, never substituted for missing trusted units.
+  Opening candidate_pairs.jsonl uses the joined view; existing valid pair bundles
+  also render cards. API-side masking, bounded buffers/cursors, read-only SQLite,
+  same-origin/token/path guards and both-file revision checks remain in force.
+- Observed locked-environment validation: uv sync --locked passed; full pytest
+  129 passed, 1 skipped (Windows symlink permission); Node UI 21 passed. Ruff check,
+  Ruff format --check, JavaScript syntax checks and git diff --check passed.
+  Tests use fabricated fixtures only, including broken scope/hash/evidence,
+  duplicate/missing identities, SQL injection, cursor drift and response budgets.
+- Real-data Chromium smoke passed: masked/revealed API responses, names on both
+  sides, evidence details, next/previous cursors, direct-file navigation and
+  responsive widths 320/390/768/1440. No browser runtime errors or external HTTP
+  requests. All 52 current input files retained inventory, size and mtime during
+  this check; full business-data SHA-256/QA was not rerun or claimed.
+- Initial browser smoke hit an older backend without the new API. Identified two
+  local server processes and restarted only the verified EntityMatchingLab
+  serve-data instances; repeated smoke passed. Documented explicit server restart
+  after Python updates. The local read-only web remains on 127.0.0.1:8787.
+- No business rows/IDs in tests, documentation or stdout; no raw data mutation,
+  labeling, normalization/extraction, splits, training, model serving, external
+  API/LLM calls, commits, remotes or branches.
+
+## Data explanations and baseline limitations in UI - 2026-10-22 UTC+7
+
+- Scope: explanatory UI content only, grounded in the artifact guide, baseline
+  results, source contracts/config and producer code. No retrieval/policy changes.
+- Added a data guide separating main source inputs (clone database/entities)
+  from the three candidate outputs (bundles, compact pairs, directed hits), with
+  descriptions for every baseline artifact, row granularity, notable fields and
+  interpretation limits. File-list roles and selected-file/SQLite-table help
+  remain available while business values are masked; no data reads for guide nav.
+- Added a persistent BM25 name-only/unlabeled warning and repeated it in pair
+  details. Explained many-pair membership, no 1:1/clustering guarantee, BM25 not
+  match probability, coverage not recall and technical QA not matching accuracy.
+  Quality is not established by independent gold; no measured poor accuracy was
+  invented. More advanced retrieval/reranking/evidence and controlled review/gold
+  are explicitly future work, not already implemented or guaranteed improvements.
+- Ambiguous manifest names require schema to distinguish clone.v1 from
+  baseline_snapshot.v1. Unknown files/tables do not acquire inferred schemas or
+  tenant defaults. Source paths outside the allowed root are not auto-opened/copied.
+- Observed uv sync --locked pass; full pytest 130 passed, 1 Windows symlink skip;
+  Node UI 27 passed; Ruff check/format, JavaScript syntax and git diff checks pass.
+  Chromium verified guide/file/table help, navigation, persistent warning and
+  responsive 320/390/768/1440px layout with values masked and no external requests.
+  All 52 current data files retained inventory, size and mtime during smoke checks;
+  full dataset hash/QA was not rerun. Local server updated on 127.0.0.1:8787.
+- No raw rows, business identifiers, labels or generated datasets added to Git;
+  no data mutations, new matching methods, model calls/training, commits or branches.
+
+## Password-protected group Internet review - 2026-10-22 UTC+7
+
+- Owner explicitly approved group access to the entire project data/ directory
+  through Cloudflare with a shared username/password. Scope does not include
+  external source directories, workspace files or credentials outside data/.
+- Added opt-in EMLAB_SHARE_PASSWORD authentication with fixed username viewer;
+  strong password validation and a timing-safe digest comparison protect HTML,
+  assets and APIs before exposing the explorer token. Existing loopback binding,
+  Host/Origin/Sec-Fetch-Site/API-token guards and API-side masking remain enabled.
+  Password is supplied only in the dedicated server child environment, not CLI
+  arguments. Auth failures do not log credentials or business request values.
+- Started a separate authenticated server on 127.0.0.1:8789 and an approved
+  Cloudflare Quick Tunnel over HTTPS with an explicit upstream Host rewrite.
+  The original local-only server on 8787 remains available and is not tunneled.
+  Credentials, URL, PIDs, private logs and verification metadata are Git-ignored
+  under artifacts/internet-share/, outside the served root. No secret or public
+  URL is copied into tracked documentation. The temporary link requires the
+  workstation/server/tunnel to remain running; stopping the tunnel revokes it.
+- UI explains the approved data-root scope, shared credential limitations and
+  tunnel transit. Default values remain masked until explicit per-file reveal;
+  archived .partial attempts retain audit-only warnings and no published status.
+- Observed public HTTPS checks: anonymous/wrong-password requests return 401
+  with Basic challenge; authenticated HTML returns 200; API still requires its
+  separate token. Assets require authentication, cross-site requests and paths
+  escaping data/ are blocked; credentials cannot be read through the explorer.
+- Authenticated Chromium smoke through the public URL passed: assets, masked
+  initial view, ten revealed joined pairs, full-root navigation, .partial warning
+  and 390/1440px layouts. No runtime errors or unexpected third-party requests.
+  Three absent overview responses at root/baseline/.partial are expected; the
+  smoke check distinguishes these from unexpected API failures.
+- Locked validation: full pytest 142 passed, 1 Windows symlink-permission skip;
+  Node UI 27 passed; Ruff check/format and git diff --check passed. All 52 data
+  files retained inventory, size and mtime through the share checks; full data
+  SHA-256/QA was not rerun or claimed. No raw data mutation, labeling, training,
+  model calls, commits, branches or remotes.
+
+## Interactive data structures for training handoff - 2026-10-22 UTC+7
+
+- Scope is explanatory, read-only UI only. Grounded the dictionary in actual
+  CanonicalEntity, CandidatePair, PairBundle, SourceEvidence and quality/query
+  contracts, producer JSON keys and SQLite DDL; no pipeline or auth changes.
+- All 29 artifact cards and the three Input/Retrieval/Output blocks now expand
+  with native keyboard-accessible details. File blocks show schema/version,
+  sample granularity, types/nullability/invariants, field meanings/training use,
+  fabricated JSON, join keys/version checks and interpretation limits. The same
+  structure is available in the selected-file guide. Source DDL projections and
+  shortened metadata examples are explicitly marked, not invented full schemas.
+- Distinguished on-disk bundle fields from API joined_pair enrichment, serialized
+  flags/evidence TEXT from JSON objects, record/evidence hashes from file/selection
+  hashes, and provisional policy metadata from approval. Corrected guide fields
+  for policy_status and lookup_report against their producers.
+- Added training handoff: feature/target/provenance lineage, label=null and missing
+  gold/labels/splits, candidate-selection bias, no inferred positives/negatives,
+  identity/tenant/time split design and entity-overlap leakage, held-out gold
+  isolation and separate retrieval/decision evaluation. No labels/splits/metrics
+  or model method are generated or claimed as implemented.
+- Observed 33 Node UI tests and 26 focused HTTP tests pass; JS syntax and
+  git diff --check pass. Six fabricated examples validate against their actual
+  Python/Pydantic models. Public authenticated Chromium verified all 29 blocks,
+  three workflow blocks, Enter/Space, tables/examples and 320/390/768/1440px layouts.
+  Opening the guide made zero additional business API requests, with no runtime
+  errors or unexpected third-party requests. Screenshots contain guide examples
+  only and stay in ignored artifacts. No business values copied into the guide.
+
+## Guide details moved to modal - 2026-10-22 UTC+7
+
+- Replaced inline disclosure cards with compact buttons opening one native
+  dialog: all 29 file structures, three workflow stages and training handoff.
+  Supporting artifacts no longer require an outer disclosure. The selected-file
+  structure button uses the same modal; contract/example content stays unchanged.
+- Detail HTML is created only on demand and cleared on close. Added fixed dialog
+  heading/close control, independent content scrolling, X/Escape/backdrop close,
+  explicit Tab/Shift+Tab containment, background scroll lock and focus restoration
+  without losing the original page layout/scroll position. Unknown keys fail closed.
+- Observed 34 Node UI tests and 26 focused HTTP tests pass; JavaScript syntax
+  and git diff --check pass. HTTPS Chromium verified every file/stage/handoff
+  modal, selected-file entry point, keyboard close/reopen, focus wrapping/return,
+  backdrop, stale-content cleanup and scroll reset, and four viewport widths
+  320/390/768/1440. No inline schema tables/disclosures remain in the guide.
+- Guide modal interactions made no business API calls, retained masked state,
+  and produced no browser errors or unexpected external requests. Screenshots
+  and local verification scripts remain in ignored artifacts outside data/.
+  No new labels/splits/model methods, raw-data changes or authentication changes.
+
+## Explicit shared origin and clicked-link access - 2026-10-22 UTC+7
+
+- Reproduced ORIGIN_FORBIDDEN when a valid shared HTML link is clicked from a
+  different site: the previous Sec-Fetch-Site guard rejected user-activated
+  top-level navigation, as well as the legitimate public HTTPS Origin.
+- Added explicit canonical HTTPS EMLAB_SHARE_ORIGIN, only with a configured
+  strong share password. Allow only that exact additional Origin and narrowly
+  allow user-activated top-level HTML entry navigation. Do not trust forwarded
+  headers, remove Origin, enable CORS or relax API-token/Host/path/masking guards.
+- Fabricated HTTP tests cover authentication, invalid origins/configuration,
+  clicked-link metadata, blocked frames/assets/API and forwarded-header spoofing.
+  Actual public HTTPS checks still require password and API token. Browser
+  clicked-link verification is recorded with the flow-page entry below.
+
+## Pipeline flow page and technology decisions - 2026-10-22 UTC+7
+
+- Added a separate /flow.html page linked from Live Data Explorer. Scope is
+  explanatory UI only: no ingestion/pipeline/model execution, label generation,
+  training or new data access. Description follows implemented catalog code and
+  catalog-baseline.md, with target decisions from the 2026-10-16 architecture plan.
+- Two diagrams distinguish nine implemented baseline blocks from target L0-L9.
+  Each of the 19 blocks opens a native modal showing inputs, work, technology,
+  outputs, gates, interpretation limits and source-code/document references.
+  Keyboard focus is contained/restored; X/Escape/backdrop close, independent
+  detail scrolling and background scroll lock keep the map compact.
+- Technology matrix explicitly separates actual Python/Typer/Pydantic,
+  SQLite FTS5/BM25, JSONL/JSON and vanilla web stack from target Elasticsearch,
+  Sentence Transformers, Streamlit/FastAPI/PostgreSQL, Parquet/PyArrow,
+  PyTorch/Transformers and MLflow. Target choices do not imply installed
+  dependencies, completed integration, an approved checkpoint or production.
+- Preserve warnings: candidates are many-to-many, labels null, BM25 is not a
+  probability and QA PASS is not matching quality. Training handoff lists missing
+  gold/labels/splits and label-review, leakage prevention and evaluation gates;
+  optional LLM/Snorkel/teacher-student methods are not claimed as implemented.
+- Allowlisted new HTML/JS/CSS assets retain the same password/Origin/CSP guards;
+  clicked navigation exception applies to /flow.html only as another HTML entry,
+  not to cross-site assets, API or frames. Restarted verified local and shared
+  loopback servers to load routes; retained the same tunnel, URL, password and
+  approved data root. No source directories or workspace paths added to sharing.
+- Validation observed: 90 focused HTTP/CLI tests; full pytest 199 passed with one
+  Windows symlink-permission skip; 38 Node UI tests; JS syntax, Ruff check/format
+  and git diff --check passed. Fixtures are fabricated; no raw copied into tests.
+- Actual HTTPS Chromium clicked from an intercepted fabricated different-origin
+  launcher (cross-site/navigate/document/?1) and loaded successfully. All 19 block
+  modals, target deep link, keyboard/focus/close behavior and 320/390/768/1440px
+  layouts passed with no business API requests, browser errors or external asset
+  requests. Guide regression also passed all 29 file, 3 workflow and 1 training
+  modal, selected-file detail and the same four viewport widths.
+- Public HTTP probes still return 401 without login and 403 for cross-site assets,
+  frames, unapproved origins and API requests without token. All 52 data files
+  retain inventory/size/mtime; full dataset SHA-256/QA was not rerun or claimed.
+  Browser reports/screenshots/scripts stay in ignored artifacts, outside data/.
+  No commits, branches, remotes, raw-data mutation or model calls.
+
+## Make the LLM role visible in the pipeline UI - 2026-10-22 UTC+7
+
+- User feedback: LLM was only mentioned in L3 notes, not visible enough in the
+  flow. Added a dedicated /flow.html#llm-role section and navigation link,
+  available in both baseline and target views. L3 now explicitly names optional
+  LLM augmentation and the technology table has a separate LLM row.
+- Three compact modal blocks explain the proposed L3a generator -> L3b validator
+  -> L4 human review/QA path, grounded in the existing architecture plan. Each
+  includes inputs, outputs, work, gates, provenance/version requirements and
+  boundaries. Reuses the existing native dialog/focus/close behavior; no inline
+  schema expansion or new backend route.
+- Explain train-only accepted positive anchors, controlled variations and
+  identity-key counterfactual proposals, minimal payload/evidence/policy, prompt
+  and model/provider lineage, bounded retries and reject/review/unknown outcomes.
+  JSON validity, shared parent, generator rationale and BM25 similarity are not
+  sufficient labels. Held-out gold/test must not guide prompts or generation.
+- Distinguish L2 embedding encoder, L3 generative LLM and L6/L8 pair matcher.
+  Baseline still has no LLM calls; provider/model/local-vs-API remains unselected.
+  LLM and synthetic validators are optional planned components, not installed
+  dependencies or completed contracts. Explorer sharing consent does not permit
+  sending raw tenant data to an LLM; provider payload needs separate approval.
+- Validation: 41 Node tests, 13 focused flow HTTP tests, JS syntax, Ruff
+  check/format and git diff --check passed. Actual authenticated HTTPS Chromium
+  verified all 19 existing block modals, the three LLM modals in both modes,
+  keyboard/focus/close behavior, target/LLM deep links and 320/390/768/1440px
+  layouts. Zero business API requests, browser errors or external asset requests.
+  Reports/screenshots remain in ignored artifacts. No server/tunnel restart,
+  new provider, model invocation, labeling, pipeline run or raw-data changes.
+
+## Plan and UI for bounded Agent-assisted labeling - 2026-10-22 UTC+7
+
+- Scope explicitly requested: add the proposed Agent role to plans and web UI,
+  not implement an Agent, provider calls, label writes or training. Added
+  docs/agent-assisted-labeling-plan.md and links in the architecture, docs index,
+  Phase 01 handoff boundary, root README and web guide.
+- The plan separates real candidate pairs -> one bounded read-only-tool Agent
+  -> deterministic proposal validator -> L4 human review/audit from train-only
+  accepted positive anchors -> optional LLM augmentation -> synthetic validator.
+  Phase 01 still ends at unlabeled M2 handoff; baseline label=null is unchanged.
+- Specify planned Python controller/Pydantic contracts, scoped lookup/evidence/
+  comparison tools, tool allowlist, source/tenant/hash checks, budget/timeouts/
+  retries/token/cost caps, redacted trace and prompt-injection boundaries. Tools
+  and proposal fields are explicitly drafts, not implemented API/schema claims.
+  Failures, missing evidence and exhausted budgets do not become forced labels.
+- Require separate provider/data-egress approval and held-out-gold isolation;
+  self-reported confidence, structural QA or multi-agent agreement cannot
+  auto-accept labels. No multi-agent MVP, auto-gold, retraining or entity merge.
+- Pilot A/B/C compares human-only, one-shot LLM and bounded Agent. B/C share
+  model/revision/policy/snapshot and evidence permissions; measure label quality,
+  coverage/unknown/overrides, review effort and cost/latency per correct accepted
+  label. No pilot metrics claimed; keep Agent only under predeclared gates.
+- Added /flow.html#agent-role navigation/section with three native modal blocks,
+  tool/controller constraints and pilot comparison cards. L3 and the technology
+  matrix now explicitly name the Agent branch; LLM section explains both roles
+  rather than implying LLM only generates synthetic pairs. Reused modal renderer
+  and controller; no new assets/routes, dependencies or server/tunnel restart.
+- Validation observed: 44 Node UI tests, 13 focused flow HTTP tests, JavaScript
+  syntax, Ruff check/format and git diff --check passed. Authenticated HTTPS
+  Chromium verified 19 existing block modals, three LLM and three Agent modals
+  in both diagram modes, target/LLM/Agent deep links, keyboard/focus/backdrop,
+  scroll preservation and 320/390/768/1440px layouts. Zero business API requests,
+  browser errors or unexpected external asset requests; screenshots/reports stay
+  in ignored artifacts. No model/provider call, labels, raw-data mutation, Git
+  commits, branches or remotes.
+
+## LEX00 - lexical v2 contracts - 2026-10-23 UTC+7 - RUNNING
+
+- Authorized scope: LEX00 only, then stop for review. Add versioned experiment
+  configuration, development-judgment contracts, fabricated tests and the staged
+  implementation plan. No evaluation, normalization, index or retrieval runtime.
+- Expected: explicit cross-company scope; immutable v0 contracts/config; reject
+  incompatible versions and held-out/test judgments; approved human-reviewed
+  development judgments remain separate from unlabeled candidate pairs.
+- Grounded in existing catalog contracts, retrieval/query implementation, CLI,
+  fixtures, published-baseline documentation and append-only checkpoint rules.
+  Existing uncommitted UI/Agent changes are outside this patch and preserved.
+- Environment: initial `uv sync --locked` exited 2 because the sandbox could not
+  access the shared uv cache. Approved retry exited 0 (19 packages checked).
+- Before changes: `uv run --locked pytest tests/test_catalog_contracts.py
+  tests/test_contracts.py -q` exited 0: 17 passed. This is contract regression
+  evidence, not a full-suite result or matching-quality measurement.
+- LEX01-LEX05 NOT_RUN: subsequent stages require separate review; a real-data
+  pilot additionally requires explicit approval. No raw data or published
+  snapshot was opened, modified or rehashed during this checkpoint.
+
+### LEX00 verification - 2026-10-23 UTC+7 - PASS / WAITING_REVIEW
+
+- Added a separate lexical contracts package, versioned experiment JSON, staged
+  docs plan/index link and 64 fabricated contract tests. No runtime command,
+  index builder, normalization, fusion, evaluator or real-data run was added.
+- Observed versus expected: cross-company scope is mandatory; incompatible
+  versions, protocol drift, same-company/self judgments, duplicates, conflicting
+  reverse labels and inconsistent record scope/hash are rejected. Human-reviewed
+  development judgments round-trip; held-out/test purpose, provisional approval,
+  missing reviewer/approval metadata and raw-row extra fields are rejected.
+- Source/status/hash and approval metadata are declarations only. Comparing them
+  with files, approved access/policy and actual catalog records remains NOT_RUN
+  until the appropriate runtime stage. Schema validity does not prove gold
+  correctness or grant approval to the current provisional domain policy.
+- Initial patch-launcher attempts failed on stdin/argument quoting and a Python
+  wrapper delimiter; failed attempts made no partial edits. Corrected the UTF-8
+  apply_patch invocation, without replacing it with direct filesystem writes.
+- First validation: 80 passed, 1 failed; Ruff lint passed, format check exited 1.
+  A test supplied a JSON timestamp through strict Python-object validation;
+  corrected all JSON gold tests to use JSON validation so intended rejection
+  checks are not masked by datetime errors. Applied Ruff's one wrapping change.
+- Final focused command: `uv run --locked pytest tests/test_lexical_contracts.py
+  tests/test_catalog_contracts.py tests/test_contracts.py -q`, exit 0: 81 passed
+  (64 new lexical tests and 17 existing contract tests).
+- Additional full regression: `uv run --locked pytest`, exit 0: 263 passed,
+  1 skipped in 43.18 seconds. Skip is the existing Windows symlink-permission
+  test, not a lexical or matching-quality skip.
+- `uv run --locked ruff check .`, exit 0. `uv run --locked ruff format --check
+  src/entity_matching/lexical tests/test_lexical_contracts.py`, exit 0: all three
+  changed/new Python files already formatted. `git diff --check`, exit 0.
+- SHA-256 comparison against the pre-change readings confirms unchanged v0
+  config, catalog contracts, foundation and pipeline files. This is source-file
+  integrity evidence, not a revalidation of business data or the published
+  snapshot; the existing whole-source code lock is not claimed unchanged.
+- No real approval/gold file, business labels, provider/model calls, raw-data
+  changes, baseline resume, snapshot replacement, commits, branches or remotes.
+  Existing unrelated uncommitted work remains intact.
+- STOP: LEX00 complete and waiting for user review. LEX01-LEX05 NOT_RUN by design;
+  do not implement the evaluation harness or run a pilot until separately approved.

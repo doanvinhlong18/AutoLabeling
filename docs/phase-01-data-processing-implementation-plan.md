@@ -17,6 +17,13 @@ Chia hai milestone để không kéo hạ tầng model vào quá sớm:
 
 PostgreSQL vẫn là hướng lưu review/revisions ở L4; M1 dùng manifests/file snapshots để không chặn xử lý dữ liệu vì chưa có labeling database. Không cần GPU/LLM/TEI cho M1 và lexical M2.
 
+**Handoff tiếp theo, bổ sung 22/10/2026:**
+[Agent hỗ trợ gán nhãn](agent-assisted-labeling-plan.md) là phase riêng sau M2:
+một bounded Agent + evidence tools chỉ đọc → proposal validator → L4 human
+review/QA; tách khỏi augmentation. Phase 01 vẫn bàn giao pairs **chưa nhãn**,
+không triển khai Agent/model calls, tự tạo gold, training hoặc serving. Các
+prerequisite policy/access/splits/evaluation phải được nghiệm thu riêng.
+
 Đầu ra phải giữ từng bản ghi hóa đơn, không gộp 5.619 dòng thành 2.102 tên rồi mất provenance. Các tên giống nhau chỉ là duplicate/collision evidence, chưa phải cùng SKU hoặc nhãn match.
 
 ## 2. Bằng chứng dữ liệu hiện có
