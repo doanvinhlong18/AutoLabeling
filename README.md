@@ -10,6 +10,7 @@ Repo Python cho data processing, labeling có QA, học bán giám sát và infe
 - Có catalog CLI `inspect-catalog` và `build-baseline`: source validation, context/quality, normalization/evidence, full-corpus FTS5/BM25, cross-company pairs và checkpoint/resume/publication. Xem `docs/catalog-baseline.md` và audit `CHECKPOINTS.md` để phân biệt tests với kết quả chạy thật.
 - Full-source preflight và baseline v0 đã nghiệm thu ngày **20/10/2026**: 2.224.014 records, 8.217 queries, 80.345 pairs chưa nhãn; QA và verifier độc lập pass. Xem [kết quả chạy thật](docs/catalog-baseline-results.md). **Chưa có** identity labels/gold, identity-aware split, learned attribute extraction, training hoặc inference API. Không coi baseline retrieval là hoàn tất labeling hoặc toàn bộ Phase 01.
 - Policy `sellable_sku` là provisional, phải xác nhận trước khi tạo nhãn; chưa suy identity hoặc positive/negative từ tên.
+- Flow labeling đã chốt: [candidate → gold](docs/candidate-to-gold-flow.md). Tools → one-shot LLM → routing/Agent cho ca khó → validator → human review/QA → versioned output; mới là thiết kế, không đổi schema candidate hoặc tự tạo gold.
 
 ## Quick start
 

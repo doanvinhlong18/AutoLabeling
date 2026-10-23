@@ -8,10 +8,17 @@ Liên quan: [kiến trúc L3–L4](entity-matching-end-to-end-architecture-plan.
 [baseline hiện tại](catalog-baseline.md). Trang web mô tả tại
 `/flow.html#agent-role`; không có nút chạy Agent hoặc ghi nhãn.
 
+**Chốt cascade ngày 23/10/2026:** [flow candidate → gold](candidate-to-gold-flow.md)
+là nguồn chốt thứ tự: tools so sánh → one-shot LLM → routing → chỉ ca khó dùng
+bounded Agent → validator → human review/adjudication → QA/gold release → output
+versioned. Ca đơn giản không bỏ qua người duyệt; UI tổng quan ở
+`/flow.html#candidate-to-gold`. Đây vẫn là thiết kế chưa có runtime/model calls.
+
 ## 1. Quyết định và phạm vi
 
-- Thử **một bounded Agent** hỗ trợ điều tra và đề xuất nhãn cho candidate pairs
-  thật, ở L3 trước L4 review/QA. Agent không phải gold annotator tự động.
+- Thử **một bounded Agent** hỗ trợ điều tra candidate pairs thật khó/mâu thuẫn
+  sau one-shot và routing, ở L3 trước L4 review/QA. Không chạy Agent cho mọi cặp
+  hoặc dùng Agent làm gold annotator tự động.
 - MVP dùng controller/state machine Python, typed contracts Pydantic và tool
   adapters có allowlist; đây là stack thiết kế, chưa có dependency/code mới.
   Không bắt đầu bằng multi-agent, không cần chốt framework orchestration mới.
@@ -29,13 +36,18 @@ Liên quan: [kiến trúc L3–L4](entity-matching-end-to-end-architecture-plan.
 
 ```mermaid
 flowchart TD
-    PAIRS["Candidate pairs thật + policy + quyền evidence"] --> AGENT["Một bounded Agent - tool chỉ đọc"]
-    AGENT --> PROP["Proposal match / non_match / unknown + evidence refs"]
-    PROP --> CHECK["Deterministic validator / scope / lineage / budget"]
+    PAIRS["Candidate pairs thật + policy + quyền evidence"] --> COMPARE["Tools so sánh thuộc tính xác định"]
+    COMPARE --> ONESHOT["One-shot LLM đề xuất nhãn"]
+    ONESHOT --> ROUTE["Code kiểm tra / phân luồng"]
+    ROUTE -->|"Ca đơn giản - bỏ qua Agent"| CHECK["Validator độc lập / scope / lineage / budget"]
+    ROUTE -->|"Ca khó / mâu thuẫn"| AGENT["Một bounded Agent - tool chỉ đọc"]
+    ROUTE -->|"Sai quyền / hash / source"| HOLD["BLOCK / REJECT hoặc unresolved theo reason"]
+    AGENT --> CHECK
     CHECK --> REVIEW["L4 - Human review / audit / adjudication"]
-    CHECK --> HOLD["Reject / unknown / review + reason codes"]
-    REVIEW --> LABELS["Accepted revisions theo policy - không tự thành gold"]
-    LABELS --> SNAP["L5 - Versioned snapshots + split / leakage checks"]
+    CHECK --> HOLD
+    REVIEW --> LABELS["Accepted revisions theo policy - chưa tự thành gold"]
+    LABELS --> QA["QA + gold release khi gates đạt"]
+    QA --> SNAP["L5 - Output versioned / split / leakage checks"]
     SNAP --> TRAIN["L6 - Training qua gates riêng"]
     ANCHOR["Positive anchors đã duyệt, thuộc train"] --> GEN["LLM augmentation / counterfactual riêng"]
     GEN --> SYN["Synthetic identity / observability validator"]
@@ -72,8 +84,9 @@ raw/evidence và kết quả tool là **dữ liệu không tin cậy**, không p
 ## 4. Controller, budget và fail-closed
 
 Controller flow dự kiến: validate request/access → collect minimal evidence →
-bounded model/tool loop → structured proposal → deterministic validator →
-review/unknown/reject. Model chỉ đề xuất action thuộc allowlist, controller thực
+compare tools → one-shot LLM → code routing → bounded model/tool loop chỉ khi cần
+→ structured proposal → deterministic validator → review/unknown/reject. Ca đơn
+giản đi từ routing tới validator, không qua Agent. Model chỉ đề xuất action thuộc allowlist, controller thực
 thi và kiểm quyền lại ở mỗi lần gọi; không tin model tự khai đã gọi tool.
 
 Khóa `max_steps`, `max_tool_calls`, `timeout_s`, `max_retries`, `max_tokens` và
@@ -125,9 +138,14 @@ ngoài public logs và Git. Không sửa artifact nguồn để ghi proposal/rev
 
 | Nhánh | Cách làm | So sánh công bằng |
 |---|---|---|
-| A — Human-only | Reviewer theo cùng policy, có evidence/tools được phép | Lưu công review và nhãn adjudicated; tách nhãn tham chiếu độc lập |
-| B — LLM one-shot | Một lần model call với evidence bundle đầy đủ trong phạm vi được phép | B/C cùng model/revision/policy/snapshot và quyền evidence; B không bị thiếu evidence có chủ ý |
-| C — Bounded Agent | Controller chọn đọc evidence/gọi tools trong cùng quyền | Không cấp thêm source/tenant hay stronger model để làm lệch so sánh |
+| A — Human-only / HUMAN_ONLY | Reviewer theo cùng policy, có evidence/tools được phép | Lưu công review và nhãn adjudicated; tách nhãn tham chiếu độc lập |
+| B — LLM one-shot / ONE_SHOT | Một lần model call với evidence bundle đầy đủ trong phạm vi được phép | B/C cùng model/revision/policy/snapshot và quyền evidence; B không bị thiếu evidence có chủ ý |
+| C — Bounded Agent / CASCADE_AGENT | One-shot trước, code routing, controller chỉ điều tra ca khó rồi qua cùng validator/human/QA | Không cấp thêm source/tenant hay stronger model; tính cả chi phí one-shot trước escalation |
+
+Dùng experiment ID rõ ràng khi ghi report: các chữ A/B/C ở trao đổi khác nhau
+không có cùng mapping. ECJ_WORKFLOW là ablation optional riêng, không phải nhánh
+mặc định hoặc ba Agent bắt buộc trong cascade. Tách lợi ích tool bằng one-shot
+nhận evidence tương đương từ code, không quy mọi gain của thêm evidence cho Agent.
 
 Chọn pilot sau khi có reference labeling protocol; gồm tên gần nhưng không đủ
 bằng chứng, numeric/model conflicts, thiếu/untrusted unit, cặp cross-company và
@@ -155,7 +173,8 @@ trước final test. Chưa có số metric hoặc budget đạt chuẩn trong b�
    cross-scope, stale hashes, missing values, prompt injection và invalid outputs.
 3. Chọn/duyệt provider; khóa revision/config, privacy và compatibility smoke test.
    Làm B one-shot trước để có baseline cùng model/evidence.
-4. Thêm controller bounded Agent, budget enforcement và redacted trace; test
+4. Thêm code routing + controller bounded Agent chỉ cho ca khó, budget enforcement
+   và redacted trace; test ca đơn giản vẫn qua validator/human/QA, và
    timeout/tool failures/unknown/retries không ép nhãn hoặc mở rộng quyền.
 5. Chạy pilot A/B/C, review/adjudicate, quyết định giữ/loại Agent theo protocol.
 6. Chỉ sau approval mới nối revisions tới L4/L5 exporters; training/serving là

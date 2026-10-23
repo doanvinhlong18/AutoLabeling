@@ -4,6 +4,12 @@ Ngày thiết kế: **16/10/2026**. Trạng thái: **kiến trúc đề xuất, 
 
 Tài liệu chốt luồng xử lý, kiến trúc từng tầng, công nghệ và thứ tự triển khai. Sơ đồ block tổng thể đã xuất PNG/SVG, không cần Mermaid để xem; các sơ đồ chi tiết vẫn có Mermaid source. Đề cương học thuật và audit LEMONADE nằm ở `weakly-supervised-entity-matching-research-proposal.md`.
 
+**Bổ sung đã chốt 23/10/2026:** [candidate → gold cascade](candidate-to-gold-flow.md)
+chốt thứ tự labeling: compare tools → one-shot LLM → code routing → Agent chỉ
+cho ca khó → independent validator → human review/adjudication → QA/gold release
+→ immutable versioned output. Đây là thiết kế; giữ schema candidate/bundle cũ,
+không biến approval của plan thành quyền gọi model/ghi nhãn hay chạy LEX01.
+
 ## 1. Mục tiêu và quyết định thiết kế
 
 ### 1.1 Mục tiêu
@@ -33,7 +39,7 @@ Từ **một list VTHH chưa có nhãn**, xây hệ thống tạo nhãn có bằ
 | Model được huấn luyện | Pair matcher đa ngôn ngữ, sigmoid từng cặp | Không buộc chỉ một positive trong candidate group |
 | Embedding serving | Python/Sentence Transformers, không TEI trong target runtime | Tách inference framework khỏi encoder/model |
 | Label review | Streamlit nội bộ gọi FastAPI | UI nhanh, business rules và phân quyền tập trung ở backend |
-| Agent hỗ trợ nhãn (bổ sung 22/10/2026) | Một bounded Python controller + tools chỉ đọc + validator, trước human review | Đề xuất nhãn cặp thật, có budget/unknown; chỉ giữ nếu pilot hơn one-shot LLM hoặc giảm công review |
+| Labeling cascade (chốt 23/10/2026) | Compare tools → one-shot LLM → routing/Agent chỉ ca khó → validator → human review/QA | Code giữ quyền scope/budget/publication; không auto-gold; giữ Agent chỉ khi pilot hơn one-shot hoặc giảm công review |
 | Metadata/review | PostgreSQL + SQLAlchemy + Alembic | Transaction, revision và nhiều reviewers |
 | Dataset/artifact | Local volume + JSONL/Parquet + manifest/hash | Dễ kiểm tra/tái lập; object storage chỉ khi cần |
 | Training | PyTorch + Transformers, teacher–student là thí nghiệm | Chủ động gold/weak/unlabeled losses và QA mask |
@@ -179,26 +185,31 @@ implementation hoặc kết quả cải thiện đã được chứng minh trên
 
 ```mermaid
 flowchart TD
-    PAIRS["Candidate pairs"] --> LF["Python LFs - rules / conflicts / similarity"]
-    PAIRS --> AGENT["Bounded Agent - evidence / tools chỉ đọc / đề xuất nhãn"]
-    AGENT --> PROPVAL["Deterministic proposal validator - scope / lineage / budget"]
+    PAIRS["Candidate pairs + evidence"] --> LF["Python compare tools / conflicts - không phải gold"]
+    LF --> ONE["One-shot LLM đề xuất nhãn"]
+    ONE --> ROUTE["Code routing - ca đơn giản / ca khó"]
+    ROUTE -->|"Ca đơn giản"| PROPVAL["Independent validator - scope / lineage / budget"]
+    ROUTE -->|"Ca khó / mâu thuẫn"| AGENT["Bounded Agent - tools chỉ đọc"]
+    ROUTE -->|"Sai quyền / hash"| BLOCK["BLOCK / REJECT"]
+    AGENT --> PROPVAL
     PROPVAL --> PROPOSAL
-    LF --> AGG["Voting + abstain; label model tùy chọn"]
-    AGG --> PROPOSAL["Weak proposals + evidence"]
+    PROPOSAL["Validated proposals / unknown + evidence"] --> QA["L4 - Human review / adjudication"]
     ANCHOR["Accepted positive anchors / train only"] --> GEN["Rule / LLM generator; ý tưởng LEMONADE"]
     GEN --> VALID["Identity / observability / schema validator"]
     VALID --> SYN["Accepted synthetic pairs + lineage"]
     VALID --> REJECT["Reject hoặc review / không ép nhãn"]
-    PROPOSAL --> QA["L4 - Review / audit"]
     SYN --> QA
+    QA --> GOLD["QA + gold release khi đủ gates; versioned output"]
 ```
 
 **Công nghệ:** Python LF engine và validator; rules/config được version; LLM provider adapter tùy chọn; Snorkel chỉ sau khi có voting baseline và đã kiểm tra phụ thuộc LF.
 
 Nhánh Agent dùng controller/state machine Python và Pydantic contracts dự kiến,
 không yêu cầu framework orchestration mới; provider/model/local/API chưa chốt.
-Flow: candidate pairs + policy → Agent thu evidence/gọi tools có giới hạn →
-proposal match/non_match/unknown → validator → L4 review/audit. Hết budget,
+Flow đã chốt: candidate pairs + policy → compare tools → one-shot LLM → code
+routing → chỉ ca khó dùng Agent thu evidence/gọi tools có giới hạn → proposal
+match/non_match/unknown → independent validator → L4 review/audit → QA/gold release.
+Ca đơn giản bỏ qua Agent, không bỏ qua validator/human/QA. Hết budget,
 thiếu chứng cứ hoặc tool lỗi thì unknown/review, không fallback positive/negative.
 Baseline hiện không chạy nhánh này; consent Explorer không cấp quyền gửi raw
 sang provider. Tách L2 encoder, L3 Agent/generator và L6/L8 pair matcher.

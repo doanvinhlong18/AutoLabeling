@@ -139,6 +139,15 @@ không gọi business API, đọc raw, thực thi pipeline hay tải model/CDN.
   feedback về L4. Phân biệt rõ lựa chọn thiết kế từ tài liệu 16/10/2026 với code
   hiện có: Elasticsearch/Sentence Transformers, Streamlit/FastAPI/PostgreSQL,
   Parquet/PyArrow, PyTorch/Transformers và MLflow chưa được coi là đã tích hợp.
+- **Đọc nhanh (23/10/2026):** Flow candidate → gold là nội dung chính. Mỗi bước
+  chỉ có tên + một câu tóm tắt; input/output/gates vẫn nằm trong modal. Agent,
+  augmentation, kiến trúc, stack và handoff chuyển sang mục **Tìm hiểu thêm**,
+  mặc định thu gọn; link hash mở đúng mục, kể cả khi mở trực tiếp hoặc bấm lại.
+  Quy tắc schema/gold/output có phần mở riêng, các nguyên tắc chính luôn hiện.
+  Chữ nội dung chính/modal tăng lên 16px, tiêu đề block 18–20px; dùng rem để theo
+  cỡ chữ của trình duyệt, không khóa zoom. Typography chung áp dụng cả Explorer
+  và demo; file guide trong Explorer mặc định đóng để ưu tiên bảng dữ liệu.
+  Không thay masking, API, source scope, contracts hoặc labeling runtime.
 - **Click block:** modal hiển thị input, output, công việc, công nghệ, gates,
   giới hạn và đường dẫn code/tài liệu đối chiếu. X/Esc/backdrop đóng; giữ focus
   trong modal, trả focus cho block và giữ vị trí scroll khi đóng. Không xổ schema
@@ -152,8 +161,17 @@ không gọi business API, đọc raw, thực thi pipeline hay tải model/CDN.
   retries có giới hạn, thiếu chứng cứ thì unknown và isolation của held-out gold.
   Phân biệt encoder L2, LLM generator L3 và pair matcher L6/L8; provider/model,
   local/API chưa chốt. Quyền chia sẻ Explorer không cấp quyền gửi dữ liệu tới LLM.
+- **Flow candidate → gold đã chốt:** `/flow.html#candidate-to-gold` hiển thị cả ở
+  baseline/target, có modal từng bước: locks → deterministic retrieval → pairs/
+  evidence → compare tools → one-shot LLM → code routing → hai nhánh ca đơn giản
+  bỏ qua Agent / ca khó dùng bounded Agent → validator → human review/adjudication
+  → QA/gold release → immutable versioned output. Hai nhánh đều qua validator,
+  người duyệt và QA; lỗi quyền/hash phải block, không dùng Agent vượt gate. Đây
+  là sơ đồ thiết kế, không có model call, job, business API hoặc label write.
+  Gold judgments/metadata riêng không đổi candidate_pair.v1/pair_bundle.v1 hoặc
+  label=null. Source: `docs/candidate-to-gold-flow.md`.
 - **Agent gán nhãn:** mục riêng `/flow.html#agent-role` có ba modal: một bounded
-  Agent điều tra/đề xuất nhãn cặp thật → deterministic validator → human
+  Agent chỉ điều tra ca khó sau one-shot/routing → deterministic validator → human
   review/QA và pilot A/B/C. Tools chỉ đọc là interfaces dự kiến, không có SQL/shell
   tự do hoặc quyền ghi; có tool/scope/hash checks, budget và unknown/review khi
   lỗi/thiếu bằng chứng. Provider/model chưa chốt, không có Agent/model calls hoặc

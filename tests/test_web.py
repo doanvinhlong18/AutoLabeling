@@ -434,6 +434,11 @@ def test_flow_page_assets_are_read_only_same_origin(server, path):
         assert b"flow-app.js" in payload
         assert b"data-app.js" not in payload
         assert b"demo.js" not in payload
+        assert b'id="candidate-to-gold"' in payload
+        assert b'id="cascade-flow-content"' in payload
+        assert "CHƯA TRIỂN KHAI LABELING / GOLD RUNTIME".encode() in payload
+        assert b"candidate_pair.v1" in payload
+        assert b"pair_bundle.v1" in payload
 
 
 @pytest.mark.parametrize("site", ["cross-site", "same-site"])

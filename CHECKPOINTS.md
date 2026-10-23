@@ -629,3 +629,151 @@ Generated business artifacts remain local/Git-ignored. NOT_RUN must include a re
   Existing unrelated uncommitted work remains intact.
 - STOP: LEX00 complete and waiting for user review. LEX01-LEX05 NOT_RUN by design;
   do not implement the evaluation harness or run a pilot until separately approved.
+
+### LEX00 review clarification - 2026-10-23 UTC+7 - OUTPUT SCHEMA FROZEN
+
+- User clarified that only the process may change, not the downstream/training
+  output schema. Updated the staged plan to make this a compatibility gate.
+- Observed: CandidatePair/PairBundle and the v0 exporter remain unchanged. Keep
+  candidate_pair.v1, pair_bundle.v1, filenames, all existing keys/types and nested
+  retrieval/evidence structures; do not add lexical-specific training fields.
+- New LEX00 schemas are internal experiment config/locks and external development
+  evaluation input, not replacement training output. Existing handoff remains
+  unlabeled; no labeled training snapshot is implemented or claimed.
+- Planned implementation: per-channel diagnostics stay in separate internal
+  artifacts. Preserve lower_is_better using negative fused RRF for exported
+  fusion scores, and identify the method truthfully in the existing method field.
+  Changed candidates/ranks/scores do not imply the same quality or score scale.
+- LEX04 must test exact output keys/types and old-model compatibility, including
+  retrieval objects whose existing list[dict] type alone cannot enforce keys.
+- This clarification changes documentation only; no Python/config/schema/runtime
+  edits or real-data work. Python tests NOT_RUN again because code did not change;
+  the preceding observed test results remain historical evidence. LEX01-LEX05
+  remain NOT_RUN and require review; no permission to advance was inferred.
+
+### LEX00 review clarification - 2026-10-23 UTC+7 - VERSIONED OUTPUT ISOLATION
+
+- User confirmed separate output per retrieval version to preserve datasets for
+  later training comparisons. Recorded version/run isolation in the staged plan.
+- Planned layout: keep the published v0 baseline unchanged; new output uses
+  data/experiments/<retrieval_version>/<run_id>/, with a sibling run_id.partial
+  until QA/publication. Current experiment namespace is catalog_lexical_v2.
+- Re-running a version creates a new run. Existing complete output must not be
+  overwritten or deleted; explicit resume is limited to the matching partial
+  run with unchanged source/config/code/policy locks. No automatic data switch.
+- Dataset/retrieval version is not schema version: retain existing pair/bundle
+  schemas and keep extra run lineage in separate internal metadata. LEX04 must
+  cover overwrite rejection, version/run isolation and resume-lock mismatch.
+- Future training must pin dataset version/run and manifest hash plus labeling,
+  split and training protocol/config/seed for interpretable comparisons. This
+  is a recorded requirement, not a new training/split implementation.
+- Documentation-only clarification; no dataset/output directory created, no
+  Python/config changes or real-data work. Python tests NOT_RUN again because
+  code is unchanged. LEX01-LEX05 still await separate review/approval.
+
+## Approved candidate-to-gold cascade: plans and UI - 2026-10-23 UTC+7 - RUNNING
+
+- User approved the specific cascade and requested plan/checkpoint plus web UI:
+  locked snapshot/policy/access -> deterministic retrieval -> pairs/evidence ->
+  compare tools -> one-shot LLM -> routing -> simple bypass / bounded read-only
+  Agent for difficult pairs -> independent validator -> human review/adjudication
+  -> QA/gold release -> immutable versioned output.
+- Scope is documentation and explanatory UI only. No labeling/Agent runtime,
+  provider calls, real-data pilot, label writes, new output schema or LEX01 work.
+- Grounded in existing plans, renderer/controller/CSS, Node and HTTP tests.
+  Before edits, all 44 Node UI tests passed; recorded v0 core/config file hashes
+  for an unchanged-source comparison. Existing uncommitted checkpoint and lexical
+  plan changes are preserved. Scope/hash failures must block rather than escalate.
+- Expected: visible branch/rejoin, per-block modals, one-shot explicitly uses LLM;
+  simple pairs still go through validator/human/QA. Gold approval is not delegated
+  to Agent; unknown/failure cannot become forced negatives. New info stays in
+  internal artifacts, not candidate schema; complete output never overwritten.
+
+### Approved cascade verification - 2026-10-23 UTC+7 - PASS / WAITING REVIEW
+
+- Observed: docs/candidate-to-gold-flow.md is the approved flow reference. Linked
+  the README/docs index and aligned lexical, Phase 01, architecture and Agent
+  plans plus ui/WEB.md. Updated the explanatory UI at
+  /flow.html#candidate-to-gold, including 12 step modals, alternative simple/hard
+  branches and their common validator/human/QA path. No backend route added.
+- Preserved candidate_pair.v1/pair_bundle.v1 keys, types, nullability and null
+  labels. Proposal/review/gold metadata remain separate planned artifacts;
+  train/test gold exporter contracts need separate approval. Documented per-
+  version/per-run output, partial/QA gates and rejection of complete overwrite.
+- PASS: node --check ui/flow.js and node --check ui/flow-app.js; exit 0 each.
+- PASS: node --test --test-reporter=spec tests/ui.test.cjs; 50 passed, exit 0.
+  Six new tests cover cascade order, branches, modal contracts, authority,
+  unchanged output boundaries and controller allowlisting/no API calls.
+- PASS: uv sync --locked; exit 0. Initial sandbox attempt failed on cache
+  permissions (exit 2); approved retry used the existing external uv cache.
+- PASS: uv run --locked pytest tests/test_web.py -k flow; 13 passed,
+  70 deselected, exit 0. Full uv run --locked pytest: 263 passed, 1 skipped,
+  exit 0; skip is the OS-permission-dependent symlink test.
+- PASS: uv run --locked ruff check . and
+  uv run --locked ruff format --check tests/test_web.py; exit 0 each.
+- PASS: node artifacts/cascade_flow_smoke.mjs; exit 0 after approved retry for
+  external local Chromium/tool paths (initial sandbox EPERM). Static fabricated
+  loopback fixture only: widths 320/390/768/1440, 48 step-modal checks,
+  keyboard/focus/close behavior, baseline/target switching and no page overflow.
+  Observed zero page errors, external page requests or API calls. Screenshots
+  visually reviewed; ignored local smoke artifacts are not dataset output.
+  Public HTTPS deployment NOT_RUN; this does not claim live-site verification.
+- Corrections: a combined edit needed a narrower exact-context patch; no runtime
+  behavior changed by that correction. First expanded Node run was 49/50 because
+  an existing L3 title assertion was stale; updated it, then reran all 50 passing.
+- PASS: git diff --check, exit 0. New flow doc checked separately using
+  git diff --no-index --check -- NUL docs/candidate-to-gold-flow.md: exit 1
+  denotes added content; no whitespace diagnostics. Published v0 config and
+  catalog contracts/foundation/pipeline SHA-256 match the pre-edit capture.
+- NOT_RUN: labeling/model/Agent runtime, provider calls, real-data retrieval,
+  gold creation, training, snapshots, migrations and deployment. No commit,
+  branch, remote or automatic downstream promotion. Existing history retained.
+- STOP: this plan/UI increment is complete and waiting for user review.
+  LEX00 remains complete/waiting review; LEX01-LEX05 remain NOT_RUN. Approval
+  of the cascade is not approval to start the next lexical stage or pilot.
+
+## UI-R01 - Readability and progressive disclosure - 2026-10-23 UTC+7 - PASS / WAITING REVIEW
+
+- Scope: reduce visible prose and increase typography, prioritizing the recently
+  approved Flow page and shared Explorer styles. No pipeline/data contract changes.
+- Expected: primary cascade visible first; secondary explanations available on
+  demand; larger readable copy; preserve safety gates, modal access and deep links.
+- Observed: shorter heading/warning, two implementation-status cards, compact
+  cascade steps with one-sentence summaries and no repeated per-step badges/chips.
+  Agent/augmentation/architecture/stack/handoff/sources are native closed details;
+  output rules have a separate disclosure, with three key principles always shown.
+  Detailed input/output/evidence gates remain in the existing escaped modals.
+- Explorer: shortened introduction and baseline warning; file guide starts closed
+  so records take priority. Shared content/modal text is 16px at default settings,
+  block headings 18-20px, metadata 12-14px, with rem-based small typography.
+  Mobile viewer headings/buttons stack instead of squeezing the file title.
+- PASS: node --check ui/flow.js and node --check ui/flow-app.js, exit 0 each;
+  node --test --test-reporter=spec tests/ui.test.cjs, 52 passed, exit 0.
+  Added progressive-disclosure/typography checks and updated intentional copy
+  assertions; existing contract, escaping, authority and privacy tests remain.
+- PASS: uv sync --locked, exit 0; focused pytest tests/test_web.py -k flow,
+  13 passed/70 deselected, exit 0. Final uv run --locked pytest tests/test_web.py,
+  83 passed, exit 0; uv run --locked ruff check ., exit 0.
+- PASS: node artifacts/cascade_flow_smoke.mjs, exit 0: 48 modal checks over
+  320/390/768/1440px; keyboard/focus/close and baseline/target switching intact;
+  zero flow API requests, external page requests or page errors.
+- PASS: node artifacts/readability_smoke.mjs, exit 0: Flow/Explorer/demo across
+  the same four widths, no page horizontal overflow. Seven disclosures work by
+  Enter/Space; direct hashes, changed hashes and same-hash reopening work.
+  Flow also passes 200% text sizing with modal copy scaling. Explorer uses only
+  fabricated masked API responses. Default Flow main text measures 470 whitespace-
+  separated tokens; this is an operational UI count, not a usability benchmark.
+  Desktop/mobile screenshots reviewed; reports/screenshots/helpers stay ignored.
+- Corrections: Windows patch argument length and unsupported numbered diff hunks
+  required smaller native apply_patch batches; failed attempts did not edit files.
+  Two old Node text/layout expectations were updated, then all 52 passed.
+  Browser found 200%-text overflow at 320px; fixed heading min-width, text wrapping
+  and breadcrumb layout. A fixture token initially failed the existing format
+  guard; corrected only the fabricated token, not production authentication.
+- PASS: git diff --check, exit 0. No tracked Python implementation edits in this
+  increment; Python format check and full pytest NOT_RUN again (HTTP suite run).
+- NOT_RUN: public deployment/live URL verification, real-data reading/pilot,
+  model/provider calls, labeling, training or release. Output schema, null labels,
+  source immutability, masking and version/run isolation remain unchanged.
+- STOP: UI-R01 ready for user review. LEX00 still waits review; LEX01-LEX05 remain
+  NOT_RUN. No commit, branch, remote or downstream promotion.

@@ -12,6 +12,37 @@ kết quả quan sát nằm ở [CHECKPOINTS.md](../CHECKPOINTS.md).
   Chỉ làm LEX00 trong đợt đầu. Chưa được tự chạy pilot trên dữ liệu thật.
 - Không sửa raw, snapshot đã publish, config/schema v0, nhãn hoặc domain policy;
   không tự promote kết quả sang downstream/Web Explorer, commit hoặc tạo branch.
+- Yêu cầu review bổ sung: **chỉ đổi quá trình retrieval, không đổi schema output
+  handoff/downstream**. Các schema mới của LEX00 là config, lock và đầu vào đánh
+  giá nội bộ, không phải schema dữ liệu train thay thế.
+
+Luồng sau retrieval đã chốt tại [candidate → gold](candidate-to-gold-flow.md):
+tools so sánh → one-shot LLM → routing, chỉ ca khó dùng bounded Agent → validator
+→ human review/QA → output versioned. Đây là phase labeling riêng, không bổ sung
+runtime hoặc model calls vào LEX00–LEX05.
+
+## Output compatibility: giữ nguyên contract cũ
+
+- `candidate_pairs.jsonl` tiếp tục dùng `candidate_pair.v1`; `pair_bundles.jsonl`
+  tiếp tục dùng `pair_bundle.v1`. Giữ nguyên tên file, toàn bộ key/type/nullability,
+  cấu trúc pair/left/right, evidence và quy tắc ID/tenant/record references.
+- Không thêm, xóa hoặc đổi tên field, không bump schema version để chứa thông tin
+  lexical mới. `retrieval_hits.jsonl` và các object trong `pair.retrieval` giữ đúng
+  tập key cũ, không dựa vào kiểu `list[dict]` để lén thêm nested fields.
+- Nội dung candidate, rank, score, giá trị method và K có thể thay đổi theo thuật
+  toán; đây là thay đổi kết quả, không phải thay schema. Giữ score_direction là
+  lower_is_better: score export của phương án fusion là âm của tổng RRF; method
+  ghi đúng bm25_dual_channel_rrf, không giả thành điểm BM25. Không coi score giữa
+  các method là cùng thang đo, label hoặc calibrated probability.
+- Rank/score từng kênh, fused diagnostics, config/code locks và báo cáo đánh giá
+  nằm trong artifact nội bộ riêng của experiment, không nhúng field mới vào
+  training/handoff records và không bắt downstream phải đọc chúng.
+- DevelopmentGold là input riêng cho evaluation, không thay CandidatePair hoặc
+  PairBundle, không tự chuyển thành training dataset. Output baseline hiện tại
+  vẫn label=null, label_status=unlabeled; chưa phải labeled training snapshot.
+- LEX04 phải có regression kiểm tra chính xác key/type/schema version ở mọi lớp
+  output và từng retrieval object, ngoài việc validate bằng model cũ. Không yêu
+  cầu consumer hiện tại migrate schema; không hứa byte-identical hay cùng số cặp.
 
 ## Thiết kế đã khóa
 
@@ -19,6 +50,33 @@ Experiment đọc catalog từ snapshot hoàn chỉnh bằng kết nối read-on
 output mới nằm dưới thư mục bị Git-ignore, không trùng/đè/nằm trong snapshot nguồn.
 Khóa manifest snapshot, catalog, query selection, config, code và policy. Resume
 khác khóa phải dừng; output dang dở không phải publication hoàn chỉnh.
+
+### Lưu output riêng theo phiên bản và lần chạy
+
+Quy ước thư mục đã được người dùng xác nhận để giữ dữ liệu đối chứng cho các
+thí nghiệm training sau này:
+
+```text
+data/baseline/real_catalog_v0_published/          # baseline cũ, giữ nguyên
+data/experiments/<retrieval_version>/<run_id>/   # output hoàn chỉnh của run mới
+data/experiments/<retrieval_version>/<run_id>.partial/  # run chưa hoàn chỉnh
+```
+
+- Đợt hiện tại dùng retrieval_version `catalog_lexical_v2`. Mỗi phiên bản có
+  namespace riêng; chạy lại cùng phiên bản cũng tạo run_id mới, không đè run cũ.
+- Output hoàn chỉnh là bất biến. Từ chối đường dẫn đã tồn tại; chỉ được tiếp tục
+  đúng `.partial` bằng resume rõ ràng khi source/config/code/policy locks khớp.
+  Chỉ công bố thư mục hoàn chỉnh sau QA; không tự xóa, ghi đè hay đổi current data.
+- Phiên bản retrieval/dataset khác với schema version: output vẫn theo contract
+  cũ. Version, run ID và lineage bổ sung nằm trong metadata/artifact nội bộ riêng,
+  không thêm field vào candidate/pair records.
+- Khi triển khai training ở bước riêng, mỗi training run phải tham chiếu chính
+  xác dataset version/run và manifest hash, không chỉ một đường dẫn latest.
+  So sánh train cần ghi rõ nguồn, policy, labeling/split versions, training config
+  và seed; giữ protocol đánh giá nhất quán, không dùng held-out gold để chọn rules,
+  threshold hoặc checkpoint. Chưa triển khai labeling/splits/training ở đợt này.
+- LEX04 bổ sung test chống overwrite, run isolation theo version/run_id và resume
+  sai locks; không yêu cầu tạo dataset thật để kiểm chứng các hành vi này.
 
 Config riêng: `configs/experiments/catalog_lexical_v2.json`, schema
 `catalog_lexical_experiment.v1`. Các tham số là protocol cố định của lần thử này,
@@ -81,7 +139,7 @@ thay đổi privacy policy cho các model v0.
 | LEX01 | Metric harness với gold và rankings giả lập | Khớp tính tay; unknown không thành negative; missing/invalid gold không tạo quality score |
 | LEX02 | Views/index trong workspace riêng | Giữ số/model/pack, kiểm tra Unicode và nguồn bất biến; không chạy corpus thật; dừng |
 | LEX03 | Retrieval hai kênh, fusion, provenance, dedup | Scope/top-k/tie-break deterministic, nhãn null; dừng |
-| LEX04 | CLI build/evaluate, export, lock/resume/report | Fixture end-to-end, tamper/failure/privacy và full pytest đạt; dừng |
+| LEX04 | CLI build/evaluate, export, lock/resume/report | Fixture end-to-end, output schema/key compatibility, tamper/failure/privacy và full pytest đạt; dừng |
 | LEX05 | Pilot tối đa 100 query sau phê duyệt riêng | Báo cáo đúng nguồn, vận hành, candidate differences; quality chỉ khi có gold hợp lệ; dừng |
 
 Quality evaluation chỉ dùng development gold có policy được duyệt và source/policy

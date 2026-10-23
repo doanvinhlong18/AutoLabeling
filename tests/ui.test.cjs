@@ -48,7 +48,7 @@ test("LLM role is visible in the page, L3 card and dedicated technology row", ()
   assert.match(html, /L3 LLM generator/);
   assert.match(html, /L6\/L8 pair matcher/);
   assert.match(html, /quyền chia sẻ Explorer qua tunnel không phải quyền gửi raw VTHH sang LLM/);
-  assert.match(flow.renderBoard("target"), /Agent labeling &amp; LLM augmentation/);
+  assert.match(flow.renderBoard("target"), /One-shot, Agent &amp; LLM augmentation/);
   assert.match(flow.renderStack(), /LLM tạo dữ liệu · L3/);
   assert.match(flow.renderStack(), /Chưa chốt provider\/model\/local hay API/);
   assert.doesNotMatch(flow.renderBoard("baseline"), /data-llm-step=/);
@@ -97,7 +97,7 @@ test("Agent plan and UI separate real-pair proposals from synthetic augmentation
   assert.ok(html.indexOf('id="agent-role"') < html.indexOf('id="llm-role"'));
   assert.match(html, /BASELINE: CHƯA CÓ AGENT/);
   assert.match(html, /ĐÃ THÊM VÀO PLAN · CHƯA TRIỂN KHAI/);
-  assert.match(html, /candidate pairs thật → Agent đề xuất nhãn/);
+  assert.match(html, /candidate pairs thật → tools\/one-shot → routing → Agent chỉ ca khó/);
   assert.match(html, /proposal không sửa <code>label=null/);
   for (const method of ["A · Human-only", "B · LLM one-shot", "C · Bounded Agent"]) assert.ok(html.includes(method));
   assert.match(html, /cùng model\/revision, policy, snapshot và quyền evidence/);
@@ -151,6 +151,124 @@ test("Agent modal keys fail closed without exposing unknown data", () => {
   for (const key of ["__proto__", "constructor", "toString", "L3", "generate", "", null, 0, '<img src=x onerror="test">']) assert.equal(flow.renderAgentDetail(key), null);
 });
 
+test("approved candidate-to-gold flow is visible before Agent and retains explicit design status", () => {
+  const fs = require("node:fs");
+  const html = fs.readFileSync(require.resolve("../ui/flow.html"), "utf8");
+  const plan = fs.readFileSync(require.resolve("../docs/candidate-to-gold-flow.md"), "utf8");
+  assert.match(html, /href="#candidate-to-gold"/);
+  assert.match(html, /id="candidate-to-gold"/);
+  assert.ok(html.indexOf('id="candidate-to-gold"') < html.indexOf('id="agent-role"'));
+  for (const text of ["One-shot dùng LLM một lần/pair", "CHƯA TRIỂN KHAI LABELING / GOLD RUNTIME", "không bỏ qua validator, human review hoặc QA", "candidate_pair.v1", "pair_bundle.v1", "label=null", "CASCADE_AGENT"]) assert.ok(html.includes(text), text);
+  for (const text of ["One-shot LLM", "Ca đơn giản", "Bounded Agent", "Validator độc lập", "Human review", "QA + gold release", "không ghi đè", "DevelopmentGold", "ONE_SHOT", "CASCADE_AGENT", "ECJ_WORKFLOW"]) assert.ok(plan.includes(text), text);
+  assert.match(flow.modeInfo("target").caption, /one-shot LLM → routing → Agent chỉ ca khó/);
+  assert.match(flow.renderStack(), /One-shot \+ routing/);
+});
+
+test("cascade renders ordered stages with alternative simple/hard branches and a common validator", () => {
+  const html = flow.renderCascadeFlow();
+  const stageIds = [...html.matchAll(/data-cascade-step="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(stageIds, ["lock", "retrieval", "pairs", "compare", "one-shot", "route", "simple", "agent", "validator", "human", "gold", "publish"]);
+  assert.equal((html.match(/aria-haspopup="dialog"/g) || []).length, 12);
+  assert.equal(new Set(stageIds).size, 12);
+  const branchStart = html.indexOf('class="cascade-branches"');
+  const branchEnd = html.indexOf('class="cascade-rejoin"');
+  assert.ok(branchStart > html.indexOf('data-cascade-step="route"'));
+  const branches = html.slice(branchStart, branchEnd);
+  assert.match(branches, /Hai nhánh thay thế sau routing/);
+  assert.match(branches, /data-cascade-step="simple"/);
+  assert.match(branches, /data-cascade-step="agent"/);
+  assert.doesNotMatch(branches, /data-cascade-step="validator"/);
+  assert.ok(html.indexOf('data-cascade-step="validator"') > branchEnd);
+  assert.match(html, /BLOCK \/ REJECT/);
+  assert.match(html, /Cùng qua validator → người duyệt → QA/);
+  assert.doesNotMatch(html, /<details|<table|<pre|<script|<form/);
+});
+
+test("flow prioritizes the cascade and progressively discloses supporting content", () => {
+  const fs = require("node:fs");
+  const html = fs.readFileSync(require.resolve("../ui/flow.html"), "utf8");
+  const sections = [...html.matchAll(/<details id="([^"]+)"([^>]*)><summary>/g)];
+  assert.deepEqual(sections.map((section) => section[1]), ["output-rules", "agent-role", "llm-role", "pipeline-map", "stack", "handoff", "sources"]);
+  for (const section of sections) assert.doesNotMatch(section[2], /\bopen(?:\s|=|$)/);
+  const explorer = fs.readFileSync(require.resolve("../ui/data.html"), "utf8");
+  assert.match(explorer, /<details id="file-guide" class="file-guide" hidden>/);
+  assert.match(explorer, /Candidate chưa phải nhãn training/);
+  assert.match(html, /Tìm hiểu thêm/);
+  assert.match(html, /Candidate chưa phải nhãn training/);
+  assert.match(html, /Schema output giữ nguyên/);
+  const cascade = flow.renderCascadeFlow();
+  assert.doesNotMatch(cascade, /flow-badge|flow-chips|Xem input, output/);
+  for (const stage of cascade.matchAll(/class="flow-node-brief">([^<]+)</g)) assert.ok(stage[1].length <= 60);
+  assert.equal((cascade.match(/class="flow-node-brief"/g) || []).length, 12);
+  const app = fs.readFileSync(require.resolve("../ui/flow-app.js"), "utf8");
+  assert.match(app, /function openHashSection/);
+  assert.match(app, /byId\(sectionId\)\.open = true/);
+  assert.match(app, /openHashSection\(location\.hash\.slice\(1\)\)/);
+});
+
+test("typography scales with browser preferences and keeps native disclosures keyboard accessible", () => {
+  const fs = require("node:fs");
+  const styles = fs.readFileSync(require.resolve("../ui/styles.css"), "utf8");
+  const flowStyles = fs.readFileSync(require.resolve("../ui/flow.css"), "utf8");
+  const dataStyles = fs.readFileSync(require.resolve("../ui/data-styles.css"), "utf8");
+  assert.match(styles, /body \{[^}]*font-size:1rem;[^}]*line-height:1\.65/);
+  assert.match(styles, /summary:focus-visible/);
+  assert.match(dataStyles, /\.guide-dialog-content p,[^{]+\{ font-size:1rem/);
+  assert.match(flowStyles, /\.cascade-flow \.flow-node-brief \{[^}]*font-size:1rem/);
+  assert.match(flowStyles, /\.flow-disclosure > summary/);
+  for (const css of [styles, flowStyles, dataStyles]) assert.doesNotMatch(css, /font-size:(?:8|9|10|11|12|13)px/);
+});
+
+test("all cascade nodes expose planned contracts through the shared modal without runtime calls", () => {
+  for (const stageId of ["lock", "retrieval", "pairs", "compare", "one-shot", "route", "simple", "agent", "validator", "human", "gold", "publish"]) {
+    const detail = flow.renderCascadeDetail(stageId);
+    assert.ok(detail, stageId);
+    assert.match(detail.subtitle, /Candidate → gold · cascade đã chốt/);
+    for (const text of ["Đã chốt flow · chưa triển khai runtime", "docs/candidate-to-gold-flow.md", "Input · nhận gì?", "Output · bàn giao gì?", "Gate · điều kiện chuyển bước", "Ranh giới & lưu ý"]) assert.ok(detail.body.includes(text), `${stageId}: ${text}`);
+    assert.doesNotMatch(detail.body, /<script|<iframe|<form/);
+  }
+  for (const mode of ["baseline", "target"]) assert.doesNotMatch(flow.renderBoard(mode), /data-cascade-step/);
+});
+
+test("one-shot, routing and bounded Agent keep distinct authority and failure behavior", () => {
+  const oneShot = flow.renderCascadeDetail("one-shot").body;
+  assert.match(oneShot, /Một lần gọi LLM\/pair/);
+  assert.match(oneShot, /one-shot không tự lookup hay chọn công cụ/);
+  assert.match(oneShot, /Chưa chọn provider\/model, chưa gọi LLM/);
+  assert.match(oneShot, /không truy cập nhãn đúng/);
+  const route = flow.renderCascadeDetail("route").body;
+  assert.match(route, /Sai|sai quyền\/hash/);
+  assert.match(route, /BLOCK\/REJECT/);
+  assert.match(route, /không chỉ dựa vào self-reported confidence/);
+  assert.match(route, /Invalid output không được route như proposal hợp lệ/);
+  assert.match(flow.renderCascadeDetail("simple").body, /Không bỏ qua validator, human review hoặc QA/);
+  const agent = flow.renderCascadeDetail("agent").body;
+  for (const text of ["lookup_record", "get_source_evidence", "compare_attributes", "max_steps", "max_cost", "unknown/review", "không tự approve output"]) assert.ok(agent.includes(text), text);
+  assert.match(flow.renderCascadeDetail("validator").body, /Schema valid không chứng minh label đúng/);
+});
+
+test("gold release is human-reviewed, separate from candidates and immutable per version/run", () => {
+  const human = flow.renderCascadeDetail("human").body;
+  assert.match(human, /hai reviewer quyết định ban đầu blind/);
+  assert.match(human, /Held-out gold độc lập/);
+  const gold = flow.renderCascadeDetail("gold").body;
+  for (const text of ["Unknown/failure không bị đổi thành negative", "HOLD release", "DevelopmentGold hiện chỉ nhận development", "không đổi label=null"]) assert.ok(gold.includes(text), text);
+  const publish = flow.renderCascadeDetail("publish").body;
+  for (const text of ["candidate_pair.v1/pair_bundle.v1", "data/experiments/&lt;retrieval_version&gt;/&lt;run_id&gt;/", "data/gold/&lt;gold_version&gt;/&lt;run_id&gt;/", "Từ chối overwrite", "manifest hash", "không tạo folder/dataset"]) assert.ok(publish.includes(text), text);
+});
+
+test("cascade controller mounts local explanations and allowlists modal keys", () => {
+  const fs = require("node:fs");
+  const app = fs.readFileSync(require.resolve("../ui/flow-app.js"), "utf8");
+  const css = fs.readFileSync(require.resolve("../ui/flow.css"), "utf8");
+  assert.match(app, /button\[data-cascade-step\]/);
+  assert.match(app, /flow\.renderCascadeDetail\(button\.dataset\.cascadeStep\)/);
+  assert.match(app, /byId\("cascade-flow-content"\)\.innerHTML = flow\.renderCascadeFlow\(\)/);
+  assert.doesNotMatch(app, /fetch\s*\(|XMLHttpRequest|\/api\//);
+  assert.match(css, /\.cascade-branches/);
+  for (const key of ["__proto__", "constructor", "toString", "L3", "investigate", "", null, 0, '<img src=x onerror="test">']) assert.equal(flow.renderCascadeDetail(key), null);
+});
+
 test("flow documents actual baseline artifact names rather than invented output files", () => {
   const known = new Set([...Object.keys(core.ARTIFACTS), "clone.sqlite3", "entities.jsonl", "quarantine.jsonl"]);
   for (const stage of flow.modeInfo("baseline").stages) {
@@ -178,9 +296,9 @@ test("flow page has local assets, modal details and no business API or external 
   assert.match(explorer, /href="flow.html"/);
   assert.match(html, /<dialog id="flow-dialog"/);
   assert.match(html, /aria-pressed="true"/);
-  assert.match(html, /BASELINE BM25/);
+  assert.match(html, /HIỆN TRẠNG · BM25/);
   assert.match(html, /Không dùng held-out gold/);
-  assert.doesNotMatch(html, /https?:\/\/|<details|onclick=|<script(?! src=)/);
+  assert.doesNotMatch(html, /https?:\/\/|onclick=|<script(?! src=)/);
   assert.doesNotMatch(app, /fetch\(|XMLHttpRequest|\/api\/|localStorage|indexedDB/);
   assert.match(app, /dialog.showModal\(\)/);
   assert.match(app, /preventScroll: true/);

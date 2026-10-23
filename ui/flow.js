@@ -94,9 +94,9 @@
       work: ["Giữ Elasticsearch trong stack đích; phục vụ encoder bằng Python thay TEI ở target runtime.", "Frozen multilingual encoder; kiểm chứng revision, dimension và query/document prefixes trước migration."], gates: ["Đánh giá retrieval trên tập được phép, không dùng held-out test để tune.", "Version encoder/index tương thích, không lẫn tenant/split."], caution: "Hiện baseline dùng SQLite FTS5, không phải Elasticsearch/vector. Exact embedding checkpoint/revision chưa được trang này chốt hay kích hoạt.",
     },
     {
-      id: "L3", group: "Data & Label Factory", title: "Agent labeling & LLM augmentation", brief: "Cặp thật → bounded Agent đề xuất nhãn; augmentation là nhánh riêng, đều qua validator và review.", tech: ["Python LF / voting", "Bounded Agent · thiết kế", "LLM adapter / validators"],
+      id: "L3", group: "Data & Label Factory", title: "One-shot, Agent & LLM augmentation", brief: "Cặp thật → compare tools → one-shot LLM → routing → Agent chỉ ca khó; augmentation là nhánh riêng.", tech: ["Python compare tools / router", "Bounded Agent · thiết kế", "LLM adapter / validators"],
       inputs: [["Candidates + evidence + approved policy", "Cặp thật cho LF/Agent, không cần giả định positive; chỉ dùng evidence đúng scope/hash/version."], ["Accepted train-only positive anchors", "Chỉ cho nhánh augmentation sau split/identity checks, không phải điều kiện điều tra cặp thật."]], outputs: [["Real-pair proposals / validated synthetic pairs", "Hai nhánh giữ provenance riêng; evidence/parent/tool/prompt/model versions và reason codes, unknown khi chưa đủ chứng cứ."]],
-      work: ["LF trả match/non_match/abstain; bắt đầu voting baseline.", "Một bounded Agent có thể lookup record/evidence và gọi compare tools chỉ đọc để đề xuất nhãn cặp thật. Hết budget/tool lỗi/thiếu chứng cứ thì unknown/review; không ghi nhãn trực tiếp.", "Nhánh riêng: LLM sinh biến thể/counterfactual từ positive anchors đã duyệt, chỉ trong train. Tham khảo LEMONADE, không dùng nguyên script chưa audit.", "Serialize payload tối thiểu; lưu evidence/tool/prompt/model versions. Proposal qua deterministic validator rồi L4 review/QA, không tự thành gold."], gates: ["Mọi proposal có scope/hash/lineage và bằng chứng; JSON hợp lệ không đủ chứng minh identity.", "Agent phải có tool allowlist/budget. Pilot A/B/C trước khi quyết định giữ Agent; confidence hay nhiều Agent đồng ý không đủ auto-accept.", "Counterfactual phải đổi identity key; không coi candidate BM25 chưa nhãn là positive anchor.", "Không leakage từ held-out gold; provider/payload cần được duyệt riêng."], caution: "Đây là thiết kế bổ sung 22/10/2026, chưa có Agent/provider/model calls hoặc weak labels trong baseline. Agent gán nhãn thật khác LLM augmentation; xem mục Agent gán nhãn và Vai trò LLM. Chi tiết tại docs/agent-assisted-labeling-plan.md.",
+      work: ["Compare tools chỉ tạo evidence-backed facts; LF/voting là đối chứng riêng, không auto-gold.", "Một lần LLM/pair đề xuất nhãn, sau đó code routing; chỉ ca khó/mâu thuẫn dùng bounded Agent với tools chỉ đọc. Hết budget/tool lỗi/thiếu chứng cứ thì unknown/review.", "Nhánh riêng: LLM sinh biến thể/counterfactual từ positive anchors đã duyệt, chỉ trong train. Tham khảo LEMONADE, không dùng nguyên script chưa audit.", "Hai nhánh ca đơn giản/khó cùng qua validator độc lập → L4 human review/adjudication → QA/gold release; giữ schema cũ và output version/run riêng."], gates: ["Mọi proposal có scope/hash/lineage và bằng chứng; JSON hợp lệ không đủ chứng minh identity.", "Agent có tool allowlist/budget và chỉ là escalation. So ONE_SHOT/CASCADE_AGENT trước promotion; confidence hay nhiều Agent đồng ý không đủ auto-accept.", "Counterfactual phải đổi identity key; không coi candidate BM25 chưa nhãn là positive anchor.", "Không leakage từ held-out gold; provider/payload cần được duyệt riêng."], caution: "Cascade đã chốt 23/10/2026 tại docs/candidate-to-gold-flow.md, chưa có labeling/Agent/provider/model calls. Agent không nằm trong inference L8, không tự quyết gold và không chạy mọi cặp.",
     },
     {
       id: "L4", group: "Data & Label Factory", title: "Human review & QA", brief: "Reviewer xác minh nhãn, xử lý bất đồng và audit chất lượng.", tech: ["Streamlit → FastAPI", "PostgreSQL", "SQLAlchemy / Alembic"],
@@ -131,7 +131,7 @@
   ];
   const AGENT_STEPS = [
     {
-      id: "investigate", label: "L3 · Agent", group: "Agent hỗ trợ nhãn cặp thật", title: "Agent điều tra & đề xuất nhãn", brief: "Một Agent chọn tools chỉ đọc, thu evidence và đề xuất match/non_match/unknown cho cặp thật.", tech: ["Python bounded controller", "Pydantic contracts dự kiến", "Scoped read-only tools"], source: "docs/agent-assisted-labeling-plan.md",
+      id: "investigate", label: "L3 · Agent", group: "Agent hỗ trợ nhãn cặp thật", title: "Agent điều tra & đề xuất nhãn", brief: "Sau one-shot và routing, một Agent chỉ điều tra ca khó bằng tools chỉ đọc để đề xuất match/non_match/unknown.", tech: ["Python bounded controller", "Pydantic contracts dự kiến", "Scoped read-only tools"], source: "docs/agent-assisted-labeling-plan.md",
       inputs: [["Real candidate pair + scoped references", "Hai entity từ approved snapshot; giữ source/tenant và record/evidence hashes. Không suy nhãn từ BM25; không cần positive anchor để điều tra cặp thật."], ["Approved identity/access policy + budget", "Policy SKU/family phải rõ; scope thiếu là lỗi. Provider/model và payload cần duyệt trước model call."]],
       outputs: [["Label proposal · contract dự kiến", "proposal_label=match/non_match/unknown, evidence refs, supporting/conflicting/missing facts, reason codes, model/prompt/tool versions, run status và budget accounting. Không sửa label=null của baseline."]],
       work: ["lookup_record và get_source_evidence lấy allowlisted fields trong đúng snapshot/tenant scope; compare_attributes kiểm mã/số/đơn vị bằng rules xác định.", "Controller kiểm lại allowlist/quyền ở mỗi tool call; không tin model tự khai đã gọi tool. Raw/evidence là untrusted data, không phải instructions.", "Khóa max_steps, max_tool_calls, timeout_s, max_retries, max_tokens và max_cost trước pilot; không multi-agent trong MVP."],
@@ -150,11 +150,109 @@
       id: "review", label: "L4 · QA", group: "Agent hỗ trợ nhãn cặp thật", title: "Human review & pilot A/B/C", brief: "Reviewer audit/adjudicate đề xuất; đo chất lượng và công review trước khi giữ Agent.", tech: ["Streamlit / FastAPI dự kiến", "PostgreSQL revisions", "Independent evaluation protocol"], source: "docs/agent-assisted-labeling-plan.md",
       inputs: [["Real-pair proposals + evidence + audit samples", "Proposal qua validator, cặp khó và mẫu ngẫu nhiên. Reference/adjudication độc lập, không mặc định rationale của Agent đúng."]],
       outputs: [["Reviewed revisions + pilot report", "Accepted/rejected/overridden theo policy; nhãn/gold chỉ được nhận theo quy trình QA. L5 snapshot và L6 training vẫn là gates triển khai riêng."]],
-      work: ["So sánh A human-only, B LLM one-shot, C bounded Agent; B/C cùng model/revision/policy/snapshot và quyền evidence, không cấp C thêm data.", "Đo chất lượng theo slice, coverage/unknown/override, công review và latency/token/cost trên mỗi nhãn đúng được chấp nhận; tính cả failures/adjudication.", "Chỉ giữ Agent nếu hơn B về nhãn hoặc giảm công review ở mức chất lượng/budget định trước; nếu không thì giữ one-shot + tools + review đơn giản hơn."],
+      work: ["So sánh HUMAN_ONLY, ONE_SHOT, CASCADE_AGENT (one-shot + routing, Agent chỉ ca khó); B/C cùng model/revision/policy/snapshot và quyền evidence, không cấp C thêm data.", "Đo chất lượng theo slice, coverage/unknown/override, công review và latency/token/cost trên mỗi nhãn đúng được chấp nhận; tính cả one-shot trước escalation và failures/adjudication.", "Chỉ giữ Agent nếu hơn B về nhãn hoặc giảm công review ở mức chất lượng/budget định trước; nếu không thì giữ one-shot + tools + review đơn giản hơn."],
       gates: ["Khóa sampling/prompt/rules/budget/gates trên development trước final test; held-out gold cô lập khỏi Agent.", "Retrieval recall đo riêng, không suy từ các pairs đã retrieve; không giấu unknown để tăng accuracy.", "Không tự retrain, merge entities hoặc thay gold; feedback đi qua L4/L5 và approval."],
       caution: "Pilot chưa chạy, chưa có metric chứng minh Agent hiệu quả trên VTHH. Không auto-accept bằng confidence/đa số Agent; provider/model/budget chưa chốt và không thay review bằng nút reveal của Explorer.",
     },
   ];
+  const CASCADE_STEPS = [
+    {
+      id: "lock", summary: "Nguồn, policy và quyền đã được duyệt.", label: "01 · Khóa", title: "Snapshot + policy + quyền truy cập được khóa", brief: "Chốt nguồn, identity policy, scope và quyền xử lý trước bất kỳ model call nào.", tech: ["Versioned policy", "Manifest / SHA-256", "Access gates"],
+      inputs: [["Snapshot nguồn + policy/access approval", "Nguồn complete, tenant rõ ràng; identity level và quyền gửi payload cần được duyệt riêng."]],
+      outputs: [["Locked source / policy / access references", "Giữ version/hash và allowlist; không thay dữ liệu gốc hoặc tự duyệt policy."]],
+      work: ["Kiểm snapshot/evidence locks và phân quyền bằng code; thiếu scope thì dừng.", "Khóa sampling/development/held-out protocol trước tune; không dùng gold để chọn prompt/rules."],
+      gates: ["Policy sellable_sku hiện còn provisional: chưa đủ để gán nhãn thật.", "Quyền xem Explorer không phải quyền gửi raw tenant sang LLM/provider."],
+      caution: "Thiết kế chưa triển khai. Agent không tự đổi policy/quyền, truy cập gold hoặc bỏ qua khóa nguồn.",
+    },
+    {
+      id: "retrieval", summary: "Tìm cặp đáng xem; chưa quyết định match.", label: "02 · Retrieve", title: "Retrieval bằng code xác định", brief: "Lấy cặp đáng xem bằng thuật toán có version; không dùng Agent quyết định mọi bước retrieval.", tech: ["SQLite FTS5 / BM25", "Lexical v2 · kế hoạch", "Deterministic ranking"],
+      inputs: [["Locked catalog + query selection", "Chỉ nguồn và tenant được cho phép; corpus và query population được công bố rõ."]],
+      outputs: [["Directed candidate hits", "Entity references, rank/score và retrieval lineage; chưa có nhãn."]],
+      work: ["Baseline hiện có BM25 top-10. Lexical v2 dự kiến hai view giữ dấu/không dấu và RRF theo config riêng.", "Loại cùng company trước top-k; giữ tie-break tái lập và đối chứng v0, không thay snapshot cũ."],
+      gates: ["Scope/version/lineage đúng; không dùng held-out để tune K hoặc rules.", "Không có candidate không chứng minh catalog-wide absence; coverage không phải recall khi chưa có gold phù hợp."],
+      caution: "LEX00 mới có contracts/config, chưa có lexical v2 index/retrieval runtime. Embedding/hybrid không bắt buộc trong đợt lexical này.",
+    },
+    {
+      id: "pairs", summary: "Giữ tham chiếu và bằng chứng nguồn.", label: "03 · Evidence", title: "Candidate pairs + evidence", brief: "Giữ identity, tenant, raw references và bằng chứng nguồn; pair chưa phải positive hay negative.", tech: ["candidate_pair.v1", "pair_bundle.v1", "Source evidence"],
+      inputs: [["Directed hits + catalog references", "Nguồn/record/evidence hash phải cùng snapshot và scope được phép."]],
+      outputs: [["Candidate pairs / pair bundles", "Giữ nguyên tên file, key/type/nullability và label=null, label_status=unlabeled."]],
+      work: ["Dedup cặp theo identity keys, không gộp record chỉ vì tên trùng; giữ chiều retrieval.", "Đánh dấu missing/untrusted evidence thay vì coi giá trị thiếu là quan sát được."],
+      gates: ["Không same-company/self-pair hoặc reference sai hash.", "Thông tin channel/proposal/trace mới nằm trong artifact nội bộ riêng, không thêm field vào schema output chính."],
+      caution: "Điểm BM25/RRF hoặc tên giống không phải nhãn; không sửa label=null của baseline để chứa gold.",
+    },
+    {
+      id: "compare", summary: "Kiểm model, đơn vị và quy cách.", label: "04 · Compare", title: "So sánh thuộc tính bằng tools", brief: "Tools xác định kiểm các thuộc tính có evidence trước khi gọi LLM.", tech: ["Python / rules / Decimal", "Evidence-backed attributes", "Read-only tools"],
+      inputs: [["Candidate pair + authorized evidence", "Model/số/đơn vị/pack chỉ được so sánh khi có dữ kiện và semantics phù hợp."]],
+      outputs: [["Compatible / conflict / missing / untrusted facts", "Facts và evidence refs cho LLM và reviewer, không phải quyết định ground truth."]],
+      work: ["Áp rules versioned; chỉ quy đổi đơn vị khi có bằng chứng và cùng loại đại lượng.", "Không đoán brand/model, không tạo thuộc tính hoặc giá trị để điền chỗ trống."],
+      gates: ["Scope/hash đúng, nguồn input có thể kiểm chứng; unknown khi thiếu evidence.", "Không SQL/shell tùy ý, không ghi raw/labels hoặc đọc label store làm evidence."],
+      caution: "Tools so sánh thuộc tính đầy đủ là bước runtime riêng chưa triển khai; conflict không tự động trở thành non_match nếu policy/evidence chưa đủ.",
+    },
+    {
+      id: "one-shot", summary: "Một lần LLM đề xuất, không tạo gold.", label: "05 · One-shot", title: "One-shot LLM đề xuất nhãn", brief: "Một lần gọi LLM/pair với policy, evidence và kết quả compare đã chuẩn bị; chưa có vòng tự chọn tool.", tech: ["LLM adapter · dự kiến", "Versioned prompt", "Minimal allowed payload"],
+      inputs: [["Policy + evidence bundle + compare facts", "Chỉ field được duyệt; raw/tool text là dữ liệu không tin cậy, không phải lệnh."]],
+      outputs: [["Proposal match / non_match / unknown", "Reason codes, evidence refs, model/prompt version và run status; artifact nội bộ, không phải nhãn chính thức."]],
+      work: ["Code chuẩn bị payload rồi gọi model một lần; one-shot không tự lookup hay chọn công cụ.", "Provider/model/revision và data-egress approval phải được khóa trước pilot; không truy cập nhãn đúng của cặp."],
+      gates: ["Không confidence/JSON-valid nào tự chứng minh label đúng.", "Lỗi model, thiếu evidence hay hết budget không được fallback thành non_match."],
+      caution: "Chưa chọn provider/model, chưa gọi LLM. Proposal không sửa candidate_pair.v1/pair_bundle.v1 và không tự trở thành gold.",
+    },
+    {
+      id: "route", summary: "Code tách ca đơn giản và ca khó.", label: "06 · Route", title: "Kiểm tra / phân luồng bằng code", brief: "Tách ca đơn giản và ca khó theo policy/rules đã version; không dùng Agent làm chủ mọi gate.", tech: ["Deterministic router", "Development-only tuning", "Budget / audit sampling"],
+      inputs: [["One-shot result + evidence status + locks", "Kiểm tối thiểu contract, quyền/hash và lý do chưa đủ evidence."]],
+      outputs: [["Simple / investigate / block or unresolved", "Ca đơn giản bỏ qua Agent; ca khó/mâu thuẫn được điều tra có giới hạn; sai quyền/hash phải BLOCK/REJECT."]],
+      work: ["Chốt route rules trên development trước pilot; không chỉ dựa vào self-reported confidence.", "Tính budget tổng cả one-shot và escalation; giữ mẫu audit ngẫu nhiên của ca đơn giản."],
+      gates: ["Không cho Agent vòng qua lỗi quyền/source/hash hoặc tự tăng budget.", "Route thresholds chưa được duyệt; không lấy held-out gold/test để chọn chúng."],
+      caution: "Invalid output không được route như proposal hợp lệ; giữ lỗi/reason và bounded retry hoặc manual review theo protocol, không ép nhãn.",
+    },
+    {
+      id: "simple", summary: "Giữ proposal, chuyển thẳng validator.", label: "07A · Bypass", title: "Ca đơn giản · bỏ qua Agent", brief: "Giữ proposal và evidence, đi thẳng tới validator độc lập, không auto-accept.", tech: ["No extra model loop", "Same review gates"],
+      inputs: [["Proposal đủ điều kiện route đơn giản", "Rules/locks hợp lệ theo protocol đã duyệt, không phải chỉ vì model nói tự tin."]],
+      outputs: [["Proposal chuyển validator", "Vẫn là đề xuất; chưa có gold hoặc training label."]],
+      work: ["Bỏ qua bước Agent điều tra để tránh trả chi phí vòng lặp không cần thiết.", "Giữ evidence/proposal lineage và mẫu audit để kiểm router có bỏ sót ca khó không."],
+      gates: ["Không bỏ qua validator, human review hoặc QA/gold release.", "Cùng tiêu chuẩn phê duyệt gold với nhánh ca khó."],
+      caution: "Đơn giản không có nghĩa chắc đúng; không auto-gold theo confidence, tên giống hoặc nhiều Agent đồng ý.",
+    },
+    {
+      id: "agent", summary: "Tools chỉ đọc, budget cố định.", label: "07B · Escalate", title: "Ca khó · bounded Agent điều tra", brief: "Một Agent chọn tools chỉ đọc để kiểm tra missing/conflicting evidence trong budget đã khóa.", tech: ["Python bounded controller", "LLM + scoped tools", "No label writes"],
+      inputs: [["Hard pair + prior proposal + authorized evidence", "Cùng source/tenant/policy permissions với one-shot; không cấp thêm gold hoặc scope mới."]],
+      outputs: [["Revised proposal / unknown + run status", "Evidence refs và supporting/conflicting/missing facts, không quyết định phê duyệt cuối."]],
+      work: ["lookup_record, get_source_evidence, compare_attributes do controller kiểm allowlist và scope ở mỗi call.", "Khóa max_steps, max_tool_calls, timeout_s, max_retries, max_tokens và max_cost; ghi trace redacted, không private chain-of-thought."],
+      gates: ["Không SQL/shell/URL tùy ý, không sửa policy, raw, labels hoặc gold.", "Timeout/tool error/hết budget/thiếu bằng chứng → unknown/review; Agent không tự approve output."],
+      caution: "Một Agent cho ca khó, không multi-agent full flow. Tool access và vòng lặp có lợi hay không phải đo bằng pilot, không mặc định tối ưu.",
+    },
+    {
+      id: "validator", summary: "Code kiểm hợp đồng và bằng chứng.", label: "08 · Validate", title: "Validator độc lập", brief: "Hai nhánh nhập lại cùng gate bằng code; Agent không được sửa hoặc bỏ qua validator.", tech: ["Deterministic checks", "Scope / hash / evidence", "Fail closed"],
+      inputs: [["Proposal từ ca đơn giản hoặc Agent", "Contract, authorized evidence, source/policy/version và run/budget status."]],
+      outputs: [["Reviewable proposal / unknown / block", "Tách proposal_label khỏi run_status; quyền/hash/lineage sai không được release."]],
+      work: ["Đối chiếu schema, source/tenant/record/evidence hashes và policy constraints.", "Không chỉ hỏi lại LLM có đúng không; giữ reasons cho người review."],
+      gates: ["Schema valid không chứng minh label đúng; validator không truy cập nhãn đúng để phân xử.", "Unknown còn hợp lệ có thể chuyển human review; input không được phép phải BLOCK/REJECT."],
+      caution: "Validator không tự biến proposal thành gold hoặc tự ghi nhãn; false certainty không được thay cho human/QA gates.",
+    },
+    {
+      id: "human", summary: "Người duyệt quyết định, xử lý bất đồng.", label: "09 · Review", title: "Human review / adjudication", brief: "Người duyệt quyết định theo evidence và policy; bất đồng qua adjudication, thiếu chứng cứ có thể giữ unknown.", tech: ["Human review protocol", "Versioned revisions", "Independent references"],
+      inputs: [["Reviewable proposals + source evidence", "Reviewer có quyền kiểm lại nguồn; rationale LLM không thay nguồn hoặc quyết định người."]],
+      outputs: [["Approved / revised / unresolved judgments", "Reviewer/revision/evidence lineage; chưa tự thành gold release."]],
+      work: ["Đo overrides và công review trên cả ca đơn giản/khó, không chỉ chọn proposal confidence cao.", "Reference evaluation dùng hai reviewer quyết định ban đầu blind với nhau và model, adjudicator xử lý bất đồng."],
+      gates: ["Held-out gold độc lập, không làm input cho one-shot/Agent/router/tools hoặc tuning.", "Không biết nhãn đúng thì unresolved, không gán negative vì không tìm ra match."],
+      caution: "Human review/revisions backend chưa triển khai. Gold dùng train khác reference held-out; không tự chuyển reference thành training data.",
+    },
+    {
+      id: "gold", summary: "Chỉ công bố judgments qua review và QA.", label: "10 · Gold gate", title: "QA + gold release", brief: "Chỉ judgments đạt annotation/QA protocol mới được công bố thành gold; không gold hóa mọi proposal.", tech: ["QA / audit protocol", "Leakage / consistency gates", "Human approval"],
+      inputs: [["Reviewed/adjudicated judgments + lineage", "Policy, evidence, review history và sample/access/split purpose rõ ràng."]],
+      outputs: [["Approved gold release / HOLD / unresolved", "Quyết định trên cặp theo policy, không phải đảm bảo tuyệt đối không lỗi hoặc catalog-wide absence."]],
+      work: ["Kiểm scope/hash, duplicate/conflicting judgments, evidence, review protocol và leakage; audit chất lượng theo gate đã khóa.", "Unknown/failure không bị đổi thành negative; phát hiện overlap/bất nhất phải HOLD release, không sửa test im lặng."],
+      gates: ["Không dùng validator PASS, confidence hoặc agent consensus làm ground truth.", "DevelopmentGold hiện chỉ nhận development; train/test gold exporter cần review contract riêng."],
+      caution: "Chưa có gold release runtime hoặc dataset mới. Gold judgments/review metadata riêng, không đổi label=null trong các file candidate/bundle hiện tại.",
+    },
+    {
+      id: "publish", summary: "Mỗi version/run riêng, không ghi đè.", label: "11 · Publish", title: "Output versioned, không ghi đè", brief: "Code xuất bản sau QA, mỗi version/run có output riêng và khóa lineage để so sánh training sau này.", tech: ["Immutable manifest / hashes", "Version / run isolation", "No automatic promotion"],
+      inputs: [["QA-approved release + source/config/policy locks", "Output complete khác .partial; artifact references không lẫn snapshot/version."]],
+      outputs: [["Versioned candidate/gold references", "Giữ nguyên candidate_pair.v1/pair_bundle.v1; gold judgments và metadata là artifact riêng."]],
+      work: ["Candidate: data/experiments/<retrieval_version>/<run_id>/; gold tương lai: data/gold/<gold_version>/<run_id>/; baseline cũ giữ nguyên.", "Từ chối overwrite; resume đúng .partial khi locks khớp; training sau này pin version/run và manifest hash."],
+      gates: ["Không tự đổi schema/key/type/nullability, xóa output cũ hoặc chuyển downstream sang run mới.", "Không claim output đã đủ để train: labeled export/loader/splits/training là các bước riêng chưa triển khai."],
+      caution: "Chỉ mô tả layout dự kiến; trang này không tạo folder/dataset, ghi nhãn, gọi model hoặc chạy pipeline.",
+    },
+  ].map((stage) => ({ ...stage, group: "Candidate → gold · flow đã chốt", source: "docs/candidate-to-gold-flow.md" }));
   const LLM_STEPS = [
     {
       id: "generate", label: "L3a", group: "LLM hỗ trợ tạo dữ liệu", title: "LLM generator", brief: "Đề xuất biến thể giữ identity hoặc counterfactual có kiểm soát; chưa phải nhãn tin cậy.", tech: ["LLM provider adapter · tùy chọn", "Versioned prompts", "Structured JSON proposal"],
@@ -186,7 +284,8 @@
     ["Chuẩn hóa & evidence", "Python Unicode / casefold · SQLite · JSONL", "pandas · regex/domain rules · Pydantic", "Extractor thuộc tính đầy đủ chưa triển khai; không suy thuộc tính thiếu."],
     ["Candidate retrieval", "SQLite FTS5 / unicode61 · BM25", "Elasticsearch lexical/vector · Sentence Transformers · union/RRF", "Stack đích chọn theo kiến trúc; baseline không gọi Elasticsearch/encoder."],
     ["Labeling & review", "Chỉ candidates chưa nhãn; chưa có review backend", "Python LF/voting · Streamlit → FastAPI · PostgreSQL", "SQLAlchemy/Alembic cho revision; LLM/Snorkel tùy chọn, chưa là dependency."],
-    ["Agent nhãn cặp thật · L3", "Chưa có Agent/model calls; label=null giữ nguyên", "Một bounded Python controller · typed tools chỉ đọc · validator → L4 review", "Thiết kế mới, chưa framework/provider/model; giới hạn tool/budget, unknown và pilot A/B/C trước promotion."],
+    ["One-shot + routing · L3", "Chưa gọi LLM hoặc gán nhãn", "Compare tools → một lần LLM/pair → code routing", "Ca đơn giản không qua Agent nhưng vẫn qua validator/human/QA; provider/payload cần duyệt riêng."],
+    ["Agent nhãn cặp thật · L3", "Chưa có Agent/model calls; label=null giữ nguyên", "Chỉ ca khó sau one-shot → bounded read-only controller → independent validator → L4 review/QA", "Chốt cascade 23/10/2026; budget/unknown, không auto-gold; pilot ONE_SHOT/CASCADE_AGENT trước promotion."],
     ["LLM tạo dữ liệu · L3", "Chưa gọi LLM; chưa có positive anchors/splits cho augmentation", "LLM adapter tùy chọn · prompts có version → validator → review/QA", "Chưa chốt provider/model/local hay API. Proposal không phải gold; quyền gửi dữ liệu cần duyệt riêng."],
     ["Snapshots", "SQLite · JSONL · JSON reports / hashes", "JSONL + Parquet/PyArrow · filesystem volume", "Baseline published không phải labeled training split; object storage chưa bắt buộc."],
     ["Training & đánh giá", "Chưa có model đã train hoặc gold metrics", "PyTorch / Transformers · scikit-learn · MLflow", "Pair matcher sigmoid từng cặp; semi-supervised là hướng thí nghiệm."],
@@ -195,7 +294,7 @@
   ];
   const MODES = {
     baseline: { name: "Baseline hiện tại", status: "Đã có code", caption: "9 block đang có trong repo: source lock → data foundation → lexical BM25 → pairs chưa nhãn → QA/publication → UI chỉ đọc. Không có bước labeling/training/inference model trong luồng này.", stages: baseline },
-    target: { name: "Kiến trúc đích L0–L9", status: "Stack đích · thiết kế", caption: "10 tầng theo thiết kế 16/10/2026; bổ sung Agent 22/10/2026. L3 tách Agent đề xuất nhãn cặp thật và LLM augmentation từ anchors đã duyệt, đều qua validator → L4 review/QA. Chưa triển khai Agent; L0–L2 có baseline hẹp, L3 trở đi còn cần xây và pilot.", stages: target },
+    target: { name: "Kiến trúc đích L0–L9", status: "Stack đích · thiết kế", caption: "10 tầng theo thiết kế 16/10/2026; cascade chốt 23/10/2026: compare tools → one-shot LLM → routing → Agent chỉ ca khó → validator → human review/QA → gold release versioned. Augmentation train-only riêng. Chưa triển khai labeling runtime; schema output cũ giữ nguyên.", stages: target },
   };
   function modeInfo(mode) {
     return Object.hasOwn(MODES, mode) ? MODES[mode] : null;
@@ -233,6 +332,14 @@
   function renderAgentFlow() {
     return renderSubflow(AGENT_STEPS, "agent-step");
   }
+  function renderCascadeDetail(id) {
+    const stage = CASCADE_STEPS.find((entry) => entry.id === id);
+    return stage ? renderStageDetail({ ...stage, id: stage.label }, { name: "Candidate → gold · cascade đã chốt", status: "Đã chốt flow · chưa triển khai runtime" }, true) : null;
+  }
+  function renderCascadeFlow() {
+    const nodes = (stages) => `<ol class="flow-nodes">${stages.map((stage) => `<li class="flow-node"><button type="button" data-cascade-step="${escape(stage.id)}" aria-haspopup="dialog" aria-controls="flow-dialog"><span class="flow-node-top"><span class="flow-node-id">${escape(stage.label.split(" · ")[0])}</span></span><strong class="flow-node-title">${escape(stage.title)}</strong><span class="flow-node-brief">${escape(stage.summary)}</span><span class="flow-node-open" aria-hidden="true">↗</span></button></li>`).join("")}</ol>`;
+    return `<div class="cascade-flow">${nodes(CASCADE_STEPS.slice(0, 6))}<aside class="cascade-blocked"><strong>BLOCK / REJECT</strong> nếu sai quyền, snapshot hoặc hash.</aside><div class="cascade-branches" role="group" aria-label="Hai nhánh thay thế sau routing"><section><h3>Ca đơn giản · không cần Agent</h3>${nodes([CASCADE_STEPS[6]])}</section><section><h3>Ca khó / mâu thuẫn · điều tra có giới hạn</h3>${nodes([CASCADE_STEPS[7]])}</section></div><p class="cascade-rejoin">↓ Cùng qua validator → người duyệt → QA. Không auto-accept.</p>${nodes(CASCADE_STEPS.slice(8))}</div>`;
+  }
   function renderSubflow(stages, attribute) {
     return `<ol class="flow-nodes">${stages.map((stage) => `<li class="flow-node"><button type="button" data-${attribute}="${escape(stage.id)}" aria-haspopup="dialog" aria-controls="flow-dialog"><span class="flow-node-top"><span class="flow-node-id">${escape(stage.label)}</span><span class="flow-badge flow-badge-target">Thiết kế · chưa triển khai</span></span><strong class="flow-node-title">${escape(stage.title)}</strong><span class="flow-node-brief">${escape(stage.brief)}</span>${chips(stage.tech)}<span class="flow-node-open">Xem input, output & gate <span aria-hidden="true">↗</span></span></button></li>`).join("")}</ol>`;
   }
@@ -250,7 +357,7 @@
   function renderStack() {
     return `<div class="flow-stack-scroll" role="region" aria-label="Bảng công nghệ, cuộn ngang trên màn hình nhỏ" tabindex="0"><table class="flow-stack-table"><caption>Stack baseline thực tế so với stack đích đã chọn trong thiết kế</caption><thead><tr><th scope="col">Khối</th><th scope="col">Baseline · đã có</th><th scope="col">Đích · đã chọn thiết kế</th><th scope="col">Ranh giới triển khai</th></tr></thead><tbody>${STACK.map((row) => `<tr>${row.map((value, index) => index === 0 ? `<th scope="row">${escape(value)}</th>` : `<td>${escape(value)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   }
-  const api = { modeInfo, getStage, renderBoard, renderDetail, renderLlmFlow, renderLlmDetail, renderAgentFlow, renderAgentDetail, renderStack };
+  const api = { modeInfo, getStage, renderBoard, renderDetail, renderLlmFlow, renderLlmDetail, renderAgentFlow, renderAgentDetail, renderCascadeFlow, renderCascadeDetail, renderStack };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EntityLabFlow = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

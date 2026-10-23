@@ -19,8 +19,10 @@ PostgreSQL vẫn là hướng lưu review/revisions ở L4; M1 dùng manifests/f
 
 **Handoff tiếp theo, bổ sung 22/10/2026:**
 [Agent hỗ trợ gán nhãn](agent-assisted-labeling-plan.md) là phase riêng sau M2:
-một bounded Agent + evidence tools chỉ đọc → proposal validator → L4 human
-review/QA; tách khỏi augmentation. Phase 01 vẫn bàn giao pairs **chưa nhãn**,
+tools so sánh → one-shot LLM → code routing → bounded Agent chỉ cho ca khó →
+proposal validator → L4 human review/QA; tách khỏi augmentation. Thứ tự được chốt
+tại [flow candidate → gold](candidate-to-gold-flow.md), bổ sung 23/10/2026.
+Phase 01 vẫn bàn giao pairs **chưa nhãn**,
 không triển khai Agent/model calls, tự tạo gold, training hoặc serving. Các
 prerequisite policy/access/splits/evaluation phải được nghiệm thu riêng.
 
