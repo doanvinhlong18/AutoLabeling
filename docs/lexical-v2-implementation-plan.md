@@ -131,8 +131,25 @@ vẫn có thể giữ input. Runtime/CLI phải trả lỗi tổng quát như lo
 log payload, model repr, chained exceptions hoặc lỗi Pydantic thô. Đây không phải
 thay đổi privacy policy cho các model v0.
 
-## Trình tự review và nghiệm thu
+## Lệnh LEX04 (đã viết code, chưa chạy)
 
+```text
+emlab build-lexical-run --snapshot-dir <snapshot đã publish> --run-id <id duy nhất>
+    [--experiments-root data/experiments] [--gold <development gold>] [--resume]
+    [--stop-after-queries N]
+emlab evaluate-lexical-run --run-dir data/experiments/catalog_lexical_v2/<id> [--gold <file>]
+```
+
+Build đọc snapshot v0 chỉ-đọc, khóa manifest/catalog/query selection/config/code/policy,
+chọn pilot theo thứ tự selection v0 (tối đa 20 query/stratum, 100 tổng), dựng index và
+retrieval trong `<id>.partial`, kiểm tra key/type của `candidate_pairs.jsonl`,
+`pair_bundles.jsonl`, `retrieval_hits.jsonl` với schema v0 rồi mới đổi tên thành thư mục
+hoàn chỉnh. Lineage, rank từng kênh và báo cáo đánh giá nằm ở artifact riêng
+(`lock.json`, `lexical_retrievals.jsonl`, `evaluation_report.json`). Exit code 2 nghĩa là
+tạm dừng (build) hoặc `NOT_RUN` (evaluate). Lệnh build vẫn chạy trên toàn bộ catalog thật
+nếu trỏ vào snapshot thật; chỉ chạy pilot thật sau phê duyệt riêng của LEX05.
+
+## Trình tự review và nghiệm thu
 | Chặng | Phần việc | Điều kiện review |
 |---|---|---|
 | LEX00 | Plan, config, schemas, fabricated contract tests | Version/scope/approval sai bị từ chối; v0 không đổi; dừng |

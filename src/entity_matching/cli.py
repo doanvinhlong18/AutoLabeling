@@ -89,6 +89,60 @@ def version() -> None:
     typer.echo(__version__)
 
 
+@app.command("build-lexical-run")
+def build_lexical_run_command(
+    snapshot_dir: Annotated[Path, typer.Option()],
+    run_id: Annotated[str, typer.Option()],
+    experiments_root: Annotated[Path, typer.Option()] = Path("data/experiments"),
+    config: Annotated[Path, typer.Option()] = Path("configs/experiments/catalog_lexical_v2.json"),
+    domain_config: Annotated[Path, typer.Option()] = Path("configs/domains/material_goods.json"),
+    gold: Annotated[Path | None, typer.Option()] = None,
+    resume: Annotated[bool, typer.Option()] = False,
+    stop_after_queries: Annotated[int | None, typer.Option(min=1)] = None,
+) -> None:
+    """Build an isolated lexical v2 run over a published snapshot; counts only."""
+    import json
+
+    from entity_matching.lexical.contracts import LexicalExperimentConfig
+    from entity_matching.lexical.pipeline import LexicalRunError, build_lexical_run
+
+    try:
+        report = build_lexical_run(
+            snapshot_dir,
+            experiments_root,
+            run_id,
+            read_config(config, LexicalExperimentConfig),
+            load_domain_policy(domain_config),
+            gold_path=gold,
+            resume=resume,
+            stop_after_queries=stop_after_queries,
+        )
+    except (ConfigurationError, LexicalRunError, OSError, ValueError):
+        typer.echo("Error: Lexical run validation or execution failed; no run published", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+    if report["status"] == "paused":
+        raise typer.Exit(code=2)
+
+
+@app.command("evaluate-lexical-run")
+def evaluate_lexical_run_command(
+    run_dir: Annotated[Path, typer.Option()],
+    gold: Annotated[Path | None, typer.Option()] = None,
+) -> None:
+    """Score a complete lexical run against development gold; NOT_RUN without valid gold."""
+    from entity_matching.lexical.pipeline import LexicalRunError, evaluate_run
+
+    try:
+        report = evaluate_run(run_dir, gold)
+    except (LexicalRunError, OSError, ValueError):
+        typer.echo("Error: Lexical run evaluation failed", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(report.model_dump_json(indent=2))
+    if report.status == "NOT_RUN":
+        raise typer.Exit(code=2)
+
+
 @app.command("validate-config")
 def validate_config(
     source_config: Annotated[Path, typer.Option()] = Path("configs/sources/tax_vthh.json"),

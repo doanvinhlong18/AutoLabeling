@@ -777,3 +777,146 @@ Generated business artifacts remain local/Git-ignored. NOT_RUN must include a re
   source immutability, masking and version/run isolation remain unchanged.
 - STOP: UI-R01 ready for user review. LEX00 still waits review; LEX01-LEX05 remain
   NOT_RUN. No commit, branch, remote or downstream promotion.
+
+## LEX01 - development evaluation harness - 2026-10-24 UTC+7 - PASS / WAITING_REVIEW
+
+- Authorized scope: LEX01 only after the user reported LEX00 review complete. Add a
+  pure in-memory metric harness over fabricated rankings and development gold, then
+  stop. No views, index, retrieval, CLI, file/DB I/O, real data or provider calls.
+- Expected: recall at K=10/20/50 matches hand calculation; unknown and non_match are
+  never counted as positives or negatives in recall; missing, invalid, mismatched or
+  positive-free gold yields NOT_RUN with a generic reason and no metrics.
+- Added `entity_matching.lexical.evaluation` (ranking input models, report models,
+  `evaluate_development_rankings`) and 34 fabricated tests in
+  `tests/test_lexical_evaluation.py`. Candidate/pair schemas and v0 code unchanged.
+- Observed: hand-calculated micro/macro recall, query hit rate and judged/unjudged
+  coverage match at each K; moving a positive across the K=10 boundary changes only
+  the affected prefixes; judgment order does not change the report. Gold missing,
+  malformed bytes, held-out/test purpose, provisional policy, same-company, conflicting
+  or extra-field judgments report gold_invalid; snapshot or policy lock drift report
+  source_mismatch/policy_mismatch; no match judgment reports no_approved_positives;
+  a positive query without a ranking reports rankings_incomplete and scope drift
+  reports rankings_inconsistent. An empty ranking for a judged query counts as a miss.
+- Reports carry only counts, the method label and gold ID; tests assert no entity or
+  scope identifiers or raw gold bytes appear. The report states that recall covers
+  approved positives only and is not corpus-wide recall. These are harness behaviors on
+  fabricated data, not retrieval quality measurements.
+- Not claimed: gold correctness, reviewer independence or leakage; record hash/scope
+  checks against the real catalog remain NOT_RUN until the runtime stage.
+- Commands (project .venv invoked directly because uv could not open its shared cache
+  under the sandbox, so the `uv run --locked` form was not run this increment):
+  focused pytest 34 passed; `ruff check .` passed; `ruff format --check` initially
+  flagged the two new files for blank lines, applied ruff format, then passed;
+  `git diff --check` exit 0; full pytest 297 passed, 1 skipped (existing Windows
+  symlink permission skip).
+- Correction: the apply_patch launcher dropped double quotes and truncated multi-line
+  arguments; failed attempts made no partial edits. A temporary probe file was created
+  and deleted. Patches were then applied through the same patch tool with escaped
+  quotes and smaller batches.
+- NOT_RUN: LEX02-LEX05, real-data pilot, retrieval, labeling, training, deployment. No
+  commit, branch or remote.
+- STOP: LEX01 complete and waiting for user review; LEX02 not started.
+## LEX02 - lexical views and index code - 2026-10-24 UTC+7 - CODE_WRITTEN / NOT_EXECUTED
+
+- Authorized scope: LEX01 reviewed by the user; LEX02 code generation only. The user
+  will run every command. No pytest, ruff, format check, build or other command that
+  executes the new code was run by the agent, so nothing here is a PASS.
+- Added `entity_matching.lexical.views` (accent-folded view: replace d-stroke, NFD,
+  drop combining marks, NFC; digits/models/packs untouched; FTS match-expression
+  builder) and `entity_matching.lexical.index` (builds a separate SQLite FTS5 index
+  with one channel table per view, tokenizer `unicode61 remove_diacritics 0`).
+- Design: the source catalog is opened read-only and hashed before and after the build;
+  a digest mismatch with the locked catalog hash, a changed source, an empty catalog or
+  a workspace equal to, inside or containing the source directory is refused. Output is
+  written to `lexical.sqlite3.building` then renamed; existing output or leftovers are
+  refused, never overwritten. Failures are generic and carry no record content.
+  `verify_lexical_index` rechecks version, tokenizer, count, per-record folding, views
+  digest and per-channel coverage.
+- Added fabricated tests `tests/test_lexical_views.py` and `tests/test_lexical_index.py`
+  covering Unicode composition, d-stroke, digit/model/pack preservation, channel
+  differences, determinism, source immutability, overwrite/overlap/lock refusals,
+  cleanup, tamper detection and error privacy. They are written but NOT_RUN.
+- Review-by-reading only: assumptions not verified by execution include FTS5 external
+  content rebuild/integrity-check behavior, `_docsize` shadow-table coverage check,
+  sqlite error types on corrupt files and Ruff formatting of the new files.
+- Existing v0 code, configs, published snapshot and real data untouched; the real corpus
+  was not opened and no index was built. No output schema change. LEX03-LEX05 NOT_RUN.
+- Expected user verification: `uv run --locked pytest tests/test_lexical_views.py
+  tests/test_lexical_index.py`, `uv run --locked ruff check .`, `ruff format --check`
+  on the new files and `git diff --check`, then the full pytest suite.
+- STOP: LEX02 code awaits user execution and review; LEX03 not started.
+## LEX03 - two-channel retrieval, fusion and pair dedup code - 2026-10-24 UTC+7 - CODE_WRITTEN / NOT_EXECUTED
+
+- Authorized scope: LEX03 code generation only, same as LEX02. The user runs all
+  commands. The agent ran no pytest, ruff, format check or retrieval; nothing below is a
+  PASS. LEX02 also remains unexecuted, and LEX03 depends on its index.
+- Added `entity_matching.lexical.retrieval`: `LexicalRetriever` verifies then opens the
+  LEX02 index read-only; per channel it takes the BM25 top-50 after excluding the query's
+  own company in SQL (before the limit), with entity-ID tie-break; `fuse_channels` sums
+  exact `Fraction(1, 60+rank)` over channels that returned the candidate, ignores BM25
+  scores, breaks ties by entity ID and truncates to output K=50. Exported score is the
+  negative fused RRF (`lower_is_better`); method keeps `bm25_dual_channel_rrf`; per-channel
+  rank/score stay in an internal `channels` field.
+- Added `entity_matching.lexical.pairs`: `dedupe_pairs` collapses A->B and B->A into one
+  undirected, unlabeled pair (`label` None, `label_status` unlabeled) with per-direction
+  provenance (rank, score, method, K, channel evidence); output order is independent of
+  input order. `to_ranking_set` adapts retrievals to the LEX01 `RankingSet`.
+- These are new internal experiment models. They are NOT `candidate_pair.v1` or
+  `pair_bundle.v1`, and nothing writes files or touches v0 code; mapping to the frozen
+  v0 output schemas and key/type regression is deferred to LEX04.
+- Added fabricated tests `tests/test_lexical_retrieval.py` and `tests/test_lexical_pairs.py`
+  (hand-computed RRF, tie-break, same-company exclusion, accent channel recovery, output
+  cap, determinism, unknown-query privacy, tampered index, reverse-hit dedup, scope drift).
+  They are written but NOT_RUN.
+- Review-by-reading only. Unverified assumptions: FTS5 `rank` equality for identical
+  documents (cap/tie test), FTS5 behavior when a query matches nothing, strict-mode
+  validation of nested dict payloads in the pair tests, and Ruff format/lint of new files.
+- Real corpus not opened; no index built; v0, published snapshot and configs unchanged.
+  LEX04-LEX05 NOT_RUN. No commit, branch or remote.
+- Expected user verification: `uv run --locked pytest tests/test_lexical_views.py
+  tests/test_lexical_index.py tests/test_lexical_retrieval.py tests/test_lexical_pairs.py`,
+  `uv run --locked ruff check .`, `uv run --locked ruff format --check` on new files,
+  `git diff --check`, then full pytest.
+- STOP: LEX03 code awaits user execution and review; LEX04 not started.
+## LEX04 - lexical run pipeline, export and CLI code - 2026-10-25 UTC+7 - CODE_WRITTEN / NOT_EXECUTED
+
+- Authorized scope: LEX04 code generation only; the user runs every command. The agent
+  ran no pytest, ruff, format check, CLI command or build. Nothing below is a PASS. LEX02
+  and LEX03 also remain unexecuted and LEX04 depends on both.
+- Added `entity_matching.lexical.pipeline` and two CLI commands, `build-lexical-run` and
+  `evaluate-lexical-run`. Build reads a published v0 snapshot read-only, verifies its
+  manifest and the catalog/query-selection digests, and writes
+  `data/experiments/catalog_lexical_v2/<run_id>.partial` then renames to `<run_id>`.
+  It refuses unsafe run IDs, existing complete runs, workspace overlap with the snapshot,
+  non-identity policy, a changed snapshot and a changed lock on resume.
+- Locks: source snapshot (manifest/catalog/query-selection hashes), config, lexical code
+  and policy are written to `lock.json`; resume must match exactly. Pilot selection is the
+  first 20 per stratum in v0 selection order, at most 100, no backfill, stored and
+  re-checked on resume. Queries are checkpointed one by one in `results.sqlite3`.
+- Output compatibility: `candidate_pairs.jsonl`, `pair_bundles.jsonl` and
+  `retrieval_hits.jsonl` are written with the existing v0 models and key sets
+  (`candidate_pair.v1`, `pair_bundle.v1`, `retrieval` objects with the original seven
+  keys, `label` null, `lower_is_better`, score = negative fused RRF). `verify_outputs`
+  rejects added or missing keys, wrong types and count mismatches before publication.
+  Per-channel ranks, lock and evaluation report live only in internal artifacts
+  (`lexical_retrievals.jsonl`, `lock.json`, `evaluation_report.json`).
+- Evaluation: `evaluate_run` verifies every artifact digest in the run manifest, then
+  applies the LEX01 harness; missing, invalid or mismatched gold yields NOT_RUN. Errors in
+  both commands are generic and carry no records, paths or chained exceptions.
+- Added `tests/test_lexical_pipeline.py` (fabricated snapshot built by the existing v0
+  fixtures; isolation, schema key/type regression, pause/resume determinism, lock drift,
+  tamper detection, failure sanitization, gold scoring, CLI). Written, NOT_RUN. The docs
+  plan has a short LEX04 command section.
+- Review-by-reading only. Unverified: Ruff lint/format of all new code and tests; the
+  session-scoped v0 snapshot fixture and `shutil.copytree` copying SQLite artifacts; that
+  the v0 fixture yields hits with distinct pairs so the dedup/gold tests find a candidate;
+  FTS5 behavior carried over from LEX02/LEX03; `retrieve_many` unused by the pipeline.
+- Known scope limits: the run uses the v0 snapshot's catalog and query selection as is;
+  it does not compare against v0 K=10 results (LEX05 reporting). Training-run pinning,
+  v0-vs-v2 diff reporting and real-data execution are NOT_RUN. No commit or branch.
+- Expected user verification: `uv sync --locked`; `uv run --locked pytest
+  tests/test_lexical_pipeline.py`, then all lexical tests, then full `uv run --locked
+  pytest`; `uv run --locked ruff check .`; `ruff format --check` on new/changed files;
+  `git diff --check`. Do not point `build-lexical-run` at the real snapshot until LEX05
+  is approved.
+- STOP: LEX04 code awaits user execution and review; LEX05 not started.
