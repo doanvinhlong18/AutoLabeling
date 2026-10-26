@@ -7,6 +7,7 @@ Repo Python cho data processing, labeling có QA, học bán giám sát và infe
 - Có src-layout Python package, strict Pydantic schemas, source/domain configs và CPU-only CLI.
 - Có D1 **preflight read-only**: đọc JSON arrays, kiểm tra header uniqueness, nối scope, kiểm tra record IDs và trả counts/hashes không chứa raw values.
 - Có tests bằng fabricated fixtures, không chứa raw doanh nghiệp.
+- Có annotation contracts cho blind human review: references/context, packet, submission, revision và release manifest; pure validation có tests. Chưa có importer/exporter, annotation runtime hoặc gold thật. Xem `docs/annotation-contracts.md`; guideline/experiment contract mới vẫn là nháp chờ nhóm duyệt.
 - Có catalog CLI `inspect-catalog` và `build-baseline`: source validation, context/quality, normalization/evidence, full-corpus FTS5/BM25, cross-company pairs và checkpoint/resume/publication. Xem `docs/catalog-baseline.md` và audit `CHECKPOINTS.md` để phân biệt tests với kết quả chạy thật.
 - Full-source preflight và baseline v0 đã nghiệm thu ngày **20/10/2026**: 2.224.014 records, 8.217 queries, 80.345 pairs chưa nhãn; QA và verifier độc lập pass. Xem [kết quả chạy thật](docs/catalog-baseline-results.md). **Chưa có** identity labels/gold, identity-aware split, learned attribute extraction, training hoặc inference API. Không coi baseline retrieval là hoàn tất labeling hoặc toàn bộ Phase 01.
 - Policy `sellable_sku` là provisional, phải xác nhận trước khi tạo nhãn; chưa suy identity hoặc positive/negative từ tên.
