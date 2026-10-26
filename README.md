@@ -1,6 +1,6 @@
 # EntityMatchingLab
 
-Repo Python cho data processing, labeling có QA, học bán giám sát và inference cho Entity Matching. Khởi tạo local ngày **17/10/2026**; chưa có remote hoặc commit.
+Repo Python cho data processing, labeling có QA, học bán giám sát và inference cho Entity Matching. Khởi tạo local ngày **17/10/2026**. Trạng thái triển khai dưới đây cập nhật **26/10/2026**; kết quả lịch sử không thay kiểm nhận artifact trong checkout hiện tại.
 
 ## Trạng thái hiện tại
 
@@ -9,9 +9,10 @@ Repo Python cho data processing, labeling có QA, học bán giám sát và infe
 - Có tests bằng fabricated fixtures, không chứa raw doanh nghiệp.
 - Có annotation contracts cho blind human review: references/context, packet, submission, revision và release manifest; pure validation có tests. Chưa có importer/exporter, annotation runtime hoặc gold thật. Xem `docs/annotation-contracts.md`; guideline/experiment contract mới vẫn là nháp chờ nhóm duyệt.
 - Có catalog CLI `inspect-catalog` và `build-baseline`: source validation, context/quality, normalization/evidence, full-corpus FTS5/BM25, cross-company pairs và checkpoint/resume/publication. Xem `docs/catalog-baseline.md` và audit `CHECKPOINTS.md` để phân biệt tests với kết quả chạy thật.
-- Full-source preflight và baseline v0 đã nghiệm thu ngày **20/10/2026**: 2.224.014 records, 8.217 queries, 80.345 pairs chưa nhãn; QA và verifier độc lập pass. Xem [kết quả chạy thật](docs/catalog-baseline-results.md). **Chưa có** identity labels/gold, identity-aware split, learned attribute extraction, training hoặc inference API. Không coi baseline retrieval là hoàn tất labeling hoặc toàn bộ Phase 01.
+- Có lexical v2 runtime hai kênh/RRF và CLI `inspect-handoff` đối chiếu read-only source/run/record/evidence/counts. [Handoff verifier và pilot config](docs/candidate-handoff-verification.md) có fabricated tests; trạng thái real pilot phải đọc report tương ứng, không suy từ tests.
+- Tài liệu [baseline v0 ngày 20/10/2026](docs/catalog-baseline-results.md) ghi 2.224.014 records, 8.217 queries, 80.345 pairs chưa nhãn. Đây là evidence lịch sử; source clone ở checkout hiện tại đã preflight toàn bộ nhưng Long chưa có baseline/lexical output theo xác nhận của Sơn ngày 26/10. **Chưa có** identity labels/gold, identity-aware split, learned attribute extraction, training hoặc inference API. Không coi baseline retrieval là hoàn tất labeling hoặc toàn bộ Phase 01.
 - Policy `sellable_sku` là provisional, phải xác nhận trước khi tạo nhãn; chưa suy identity hoặc positive/negative từ tên.
-- Flow labeling đã chốt: [candidate → gold](docs/candidate-to-gold-flow.md). Tools → one-shot LLM → routing/Agent cho ca khó → validator → human review/QA → versioned output; mới là thiết kế, không đổi schema candidate hoặc tự tạo gold.
+- Gold v1 ưu tiên human-only: candidate/evidence → blind review/adjudication → QA → versioned release. Task chọn theo ủy quyền: catalog↔catalog cross-company unordered sellable SKU; detailed guideline/experiment protocol còn nháp. [Cascade LLM/Agent](docs/candidate-to-gold-flow.md) là hướng mở rộng sau, chưa provider runtime hoặc approval gọi model.
 
 ## Quick start
 

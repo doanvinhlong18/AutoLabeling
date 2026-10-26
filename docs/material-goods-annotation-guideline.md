@@ -4,7 +4,7 @@ Version: `material_goods.guideline.draft.v1`, 26/10/2026. **DRAFT, chưa đượ
 
 ## 1. Task giả định và identity level
 
-Nháp cho **cross-company catalog identity, unordered pairs** tương thích candidate hiện tại. Mỗi record có source identity/scope riêng; việc khác company không làm mất tenant restrictions. Định nghĩa D4/matcher chính thức vẫn cần nhóm chốt.
+Task đã chọn theo ủy quyền của Sơn ngày 26/10: **cross-company catalog identity, unordered pairs** tương thích data/candidate hiện tại. Mỗi record có source identity/scope riêng; việc khác company không làm mất tenant restrictions. Detailed policy và exact matcher interface vẫn cần nhóm chốt.
 
 Giả định identity là **sellable SKU**: cùng hàng hóa ở cùng biến thể/quy cách bán. Brand/manufacturer khi có evidence rõ, model, vật liệu/kích thước/màu liên quan, số lượng mỗi pack và cấu trúc pack là tiêu chí identity nếu domain cần. Model hoặc tên trùng một mình không chứng minh mọi thuộc tính bị thiếu đều trùng.
 

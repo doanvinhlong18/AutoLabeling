@@ -10,7 +10,7 @@ Tài liệu được chuyển từ MaterialGoodsMatchingEngine ngày 17/10/2026.
 - [Experiment contract gold v1 nháp](gold-v1-experiment-contract.md): task/matcher alignment, absolute versus fraction budgets, sampling/split, targets và decisions còn chờ duyệt.
 - [Guideline annotation nháp](material-goods-annotation-guideline.md): định nghĩa judgment/evidence và 20 ví dụ giả cho calibration; không thay policy provisional hiện tại hoặc tạo business gold.
 - [Catalog baseline v0](catalog-baseline.md): real-only cross-company CLI, full corpus/BM25, I/O, resume/publication, privacy và cải tiến. Audit vận hành ở `../CHECKPOINTS.md`.
-- [Lexical v2 theo từng chặng review](lexical-v2-implementation-plan.md): experiment tách biệt v0, hai kênh lexical và development evaluation; LEX00 chỉ có contracts/config, các chặng runtime chờ review.
+- [Lexical v2 theo từng chặng review](lexical-v2-implementation-plan.md): kế hoạch lịch sử và cập nhật thực thi 26/10; runtime hai kênh/RRF hiện có, real technical pilot tách biệt v0, quality evaluation vẫn cần human reference.
 - [Kết quả baseline v0](catalog-baseline-results.md): snapshot đã nghiệm thu, số liệu corpus/pilot, hiệu năng và QA; không phải precision/recall.
 - [Giải thích từng file data](catalog-baseline-artifacts.md): kết quả ở đâu, vai trò/dung lượng của 4 file nguồn và 26 artifact baseline, phân biệt published với failed .partial, đọc/giữ/dọn dữ liệu an toàn.
 - [Kế hoạch Phase 01](phase-01-data-processing-implementation-plan.md): M1 data foundation, M2 candidate handoff, checklist D0–D7.

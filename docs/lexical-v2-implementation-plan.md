@@ -1,5 +1,7 @@
 # Lexical v2: triển khai theo từng chặng review
 
+**Cập nhật 26/10/2026:** runtime lexical v2 đã có trong repo và được kiểm bằng fabricated tests. Sơn giao bắt đầu hoàn thành checklist, chọn catalog↔catalog và xác nhận Long chưa có published output; technical pilot tối đa 100 queries đang được kiểm riêng theo [handoff verifier](candidate-handoff-verification.md). Người dùng cũng đã yêu cầu commit sau mỗi task lớn hoàn tất. Các điểm dừng/quyền cũ bên dưới mô tả kế hoạch ngày 23/10; không thay authorization mới, không tự cấp policy approval, nhãn thật hoặc provider access. Full annotation pool vẫn cần B1 protocol.
+
 Ngày chốt kế hoạch: **23/10/2026, UTC+7**. Chỉ nâng candidate retrieval, chưa
 quyết định match. Baseline v0 là đối chứng bất biến. Checkpoint thực thi và các
 kết quả quan sát nằm ở [CHECKPOINTS.md](../CHECKPOINTS.md).

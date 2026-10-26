@@ -1,13 +1,14 @@
 # Flow đã chốt: candidate → one-shot → Agent theo nhu cầu → gold
 
+**Cập nhật thực thi 26/10/2026:** người dùng đã giao bắt đầu checklist và commit sau task lớn hoàn tất. Gold v1 ưu tiên **human-only**: candidate/evidence → blind review/adjudication → QA → release, theo [experiment contract nháp](gold-v1-experiment-contract.md), [annotation contracts](annotation-contracts.md) và [handoff verifier](candidate-handoff-verification.md). Cascade dưới đây giữ làm thiết kế mở rộng, không là dependency bắt buộc của gold v1. Technical pilot chưa nhãn được triển khai riêng; policy/protocol/human QA chưa tự được duyệt. Không có quyền gọi provider từ cập nhật này.
+
 Ngày chốt: **23/10/2026, UTC+7**. Người dùng duyệt flow dưới đây để cập nhật
 plan và UI giải thích; **chưa cho phép triển khai labeling runtime, gọi model,
 ghi nhãn hoặc chạy dữ liệu thật**. Đây là thiết kế ưu tiên kiểm soát chi phí và
 chất lượng, không phải phương án đã chứng minh tối ưu bằng benchmark.
 
 Tài liệu này là nguồn chốt thứ tự của cascade; plan Agent, kiến trúc L3–L5 và
-UI phải theo cùng flow. Chặng lexical hiện tại vẫn là LEX00 chờ review; LEX01–05
-không được tự mở rộng sang labeling. UI: `/flow.html#candidate-to-gold`.
+UI mô tả cascade theo flow này. Runtime lexical hiện đã có trong code; kết quả chạy thật phải kiểm artifact/report, không suy từ kế hoạch LEX00. Lexical không tự tạo match labels. UI lịch sử: `/flow.html#candidate-to-gold`.
 
 ## 1. Flow chính
 
