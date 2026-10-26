@@ -171,6 +171,130 @@ def calibration_report_command(store_dir: Annotated[Path, typer.Option()]) -> No
     typer.echo(json.dumps(report, indent=2))
 
 
+@app.command("prepare-calibration")
+def prepare_calibration_command(
+    snapshot_dir: Annotated[Path, typer.Option()],
+    run_dir: Annotated[Path, typer.Option()],
+    output: Annotated[Path, typer.Option()],
+    protocol: Annotated[Path, typer.Option()] = Path(
+        "configs/annotation/calibration_development_v1.json"
+    ),
+    guideline: Annotated[Path, typer.Option()] = Path(
+        "docs/material-goods-annotation-guideline.md"
+    ),
+) -> None:
+    """Prepare approved development packets; never create judgments or gold."""
+    import json
+    from datetime import UTC, datetime
+
+    from entity_matching.annotation.calibration_packets import (
+        CalibrationPacketError,
+        CalibrationProtocol,
+        prepare_calibration,
+    )
+
+    try:
+        config = CalibrationProtocol.model_validate_json(protocol.read_bytes())
+        report = prepare_calibration(
+            snapshot_dir,
+            run_dir,
+            output,
+            config,
+            guideline_path=guideline,
+            created_at=datetime.now(UTC),
+        )
+    except (OSError, ValueError, TypeError, CalibrationPacketError):
+        typer.echo("Error: Development calibration packet preparation failed", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+
+
+@app.command("inspect-calibration")
+def inspect_calibration_command(
+    release_dir: Annotated[Path, typer.Option()],
+    expected_manifest: Annotated[str, typer.Option()],
+    protocol: Annotated[Path, typer.Option()] = Path(
+        "configs/annotation/calibration_development_v1.json"
+    ),
+) -> None:
+    """Verify a calibration release using a coordinator's trusted digest."""
+    import json
+
+    from entity_matching.annotation.calibration_packets import (
+        CalibrationPacketError,
+        CalibrationProtocol,
+        load_calibration_release,
+    )
+
+    try:
+        config = CalibrationProtocol.model_validate_json(protocol.read_bytes())
+        plan, packets = load_calibration_release(
+            release_dir, config, expected_manifest_sha256=expected_manifest
+        )
+        report = {
+            "status": "PASS",
+            "purpose": "development",
+            "sample_pairs": len(plan.selected),
+            "reviewers": len(packets),
+            "reserved_development_records": len(plan.reserved_development_records),
+            "labels_created": 0,
+        }
+    except (OSError, ValueError, TypeError, CalibrationPacketError):
+        typer.echo("Error: Calibration release verification failed", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+
+
+@app.command("init-calibration-store")
+def init_calibration_store_command(
+    release_dir: Annotated[Path, typer.Option()],
+    store_dir: Annotated[Path, typer.Option()],
+    expected_manifest: Annotated[str, typer.Option()],
+    protocol: Annotated[Path, typer.Option()] = Path(
+        "configs/annotation/calibration_development_v1.json"
+    ),
+) -> None:
+    """Coordinator bootstrap from verified packets; repeated calls preserve history."""
+    import json
+
+    from entity_matching.annotation.calibration_packets import (
+        CalibrationPacketError,
+        CalibrationProtocol,
+        load_calibration_release,
+    )
+    from entity_matching.annotation.contracts import contract_sha256
+    from entity_matching.annotation.review_store import (
+        ReviewStoreError,
+        create_review_store,
+        inspect_review_store,
+        register_review_packet,
+    )
+
+    try:
+        config = CalibrationProtocol.model_validate_json(protocol.read_bytes())
+        plan, packets = load_calibration_release(
+            release_dir, config, expected_manifest_sha256=expected_manifest
+        )
+        root = store_dir.resolve()
+        release = release_dir.resolve(strict=True)
+        if root == release or release in root.parents or root in release.parents:
+            raise ValueError("Mutable review storage must be separate from the packet release")
+        if not root.exists():
+            create_review_store(root, plan.context, config.reviewer_ids)
+        for packet in packets:
+            register_review_packet(
+                root,
+                packet,
+                assigned_reviewer_id=packet.reviewer_id,
+                expected_packet_sha256=contract_sha256(packet),
+            )
+        report = inspect_review_store(root)
+    except (OSError, ValueError, TypeError, CalibrationPacketError, ReviewStoreError):
+        typer.echo("Error: Calibration store bootstrap failed", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+
+
 @app.command("build-lexical-run")
 def build_lexical_run_command(
     snapshot_dir: Annotated[Path, typer.Option()],

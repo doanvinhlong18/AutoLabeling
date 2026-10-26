@@ -113,3 +113,28 @@ Reports local: `nhatky/b0-handoff-inspection.json`, `b0-pilot-publication-verifi
 - Tạo annotation pool đủ scope sau B1; 100-query technical pilot không thay pool đó.
 - Triển khai và kiểm sampling/packets/importer/revisions/adjudication/QA/export/loader từng bước; human review thật của Sơn và Long không được thay bằng fixtures hoặc model output.
 - Phát hành gold chỉ sau human QA và quyền/phạm vi sử dụng tương ứng; unknown không thành negative, held-out không dùng chọn rule/prompt/model.
+
+## Cập nhật tiếp — sampling, review runtime và calibration sẵn sàng
+
+Sơn chọn v1-small300 resolved labels (200train/50dev/50held-out), sau đó **duyệt guideline và calibration50 development** qua câu trả lời trực tiếp. Approval chỉ scope này, ghi tại `configs/annotation/calibration_development_v1.json`; pool500queries/class floors/final audit/QA vẫn chờ chốt. Global retrieval policy không đổi.
+
+- [Sampling planner](annotation-sampling.md):30 fabricated tests, giữ group cả hai phía, conditional inclusion probabilities và replay verifier; config full-study sampling còn nháp.
+- [Review store/calibration](annotation-review-store.md):46 fabricated tests cho transaction/import/replay/correction/history/tamper/checkpoint/process interruption và initial development metrics.
+- [Packet/form](calibration-operator-guide.md):22 fabricated tests, gồm source-backed reference/evidence, manifest/approval scope, reviewer separation, development reservations, HTML injection escaping và Node form/download logic. Browser visual/interaction QA chạy trên fabricated HTTP fixture; direct-file URL bị in-app browser policy chặn, không bypass hoặc claim đã kiểm.
+- Full suite mới nhất **645 passed,1 Windows skip in75.25s**, exit0; lint/format PASS trước actual preparation. Exact skipped security test có Linux evidence từ A02; không suy mọi đường I/O mới đều có cross-platform symlink test.
+
+### Real calibration acceptance
+
+| Mục | Observed |
+|---|---|
+| Release | `data/annotation/calibration-v1`, complete/development |
+| Sample |50 pairs,12 disjoint rank/unit strata,4–5 mỗi stratum |
+| Source-backed displayed records |80 distinct records, fields/status/hash/quality đúng catalog |
+| Development reservations |1.715 records/29 connected components; chưa true-identity-disjoint proof |
+| Packet/ZIP |2 riêng, Sơn reviewer-01/Long reviewer-02, cùng tasks/thứ tự riêng; ZIP chưa gửi ra ngoài |
+| Store |2 packets/50tasks/0 submissions/0 revisions; mutable, tách release |
+| Independent artifact checks |Raw4files/baseline24/lexical10/calibration10 artifacts digest PASS; raw mutations0 |
+| Release manifest SHA-256 |`e0811c63d1de34a1366ade6212ef25cfce7d46619647162ed7bec1057c14e3ff` |
+| Human/calibration quality |WAITING_INPUT; empty kappa NOT_ESTIMABLE/no_paired_judgments; timing NOT_RECORDED, quality NOT_EVALUATED |
+
+Đây là mốc **sẵn sàng cho human calibration**, không là gold hoặc full B2 pool/split acceptance. Cần Sơn và Long ghi50 initial judgments mỗi người; sau đó import, report disagreements/unknown/yield/time và chốt protocol còn mở. Chi tiết thao tác tại [operator guide](calibration-operator-guide.md). Không lấy UI test giả hoặc packet generation làm human approvals/judgments.

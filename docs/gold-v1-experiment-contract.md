@@ -2,6 +2,8 @@
 
 Version tài liệu: `gold_v1_experiment.draft.v1`, ngày 26/10/2026. **DRAFT, chưa approved**, chưa là config kích hoạt annotation. A03 hoàn tất ở mức bản nháp; task đã chọn theo ủy quyền của Sơn, còn matcher/budgets/QA targets và detailed policy cần nhóm xác nhận trước annotation thật.
 
+**Cập nhật scope:** Sơn đã chọn v1-small300 resolved labels và duyệt guideline/calibration50 development. [Bộ calibration](calibration-operator-guide.md) đã chuẩn bị và kiểm riêng, chưa có judgments. Approval này không đóng full experiment/pool/split/class-floor/QA protocol trong tài liệu nháp này.
+
 ## 1. Task và nguồn
 
 | Mục | Nháp dựa repo hiện tại | Cần chốt |

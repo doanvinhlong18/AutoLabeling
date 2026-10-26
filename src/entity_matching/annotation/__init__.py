@@ -1,1 +1,1 @@
-"""Contracts for human annotation; no labeling, storage or provider runtime."""
+"""Human annotation contracts, grouped planning, offline packets and review history."""
