@@ -99,9 +99,7 @@ def test_views_digest_changes_when_a_record_changes(tmp_path, workspace, config)
     changed = [*ROWS[:-1], ("entity-d", "scope-three", "4" * 64, "den led 12w")]
     second_digest = make_catalog(second_path, changed)
 
-    first = build_lexical_index(
-        first_path, workspace, config, expected_catalog_sha256=first_digest
-    )
+    first = build_lexical_index(first_path, workspace, config, expected_catalog_sha256=first_digest)
     second = build_lexical_index(
         second_path, tmp_path / "other", config, expected_catalog_sha256=second_digest
     )
@@ -219,9 +217,7 @@ def test_build_refuses_an_empty_catalog_and_cleans_up(tmp_path, workspace, confi
     assert not (workspace / (INDEX_NAME + ".building")).exists()
 
 
-def test_build_failure_on_unreadable_source_is_generic_and_cleans_up(
-    tmp_path, workspace, config
-):
+def test_build_failure_on_unreadable_source_is_generic_and_cleans_up(tmp_path, workspace, config):
     path = tmp_path / "broken" / "catalog.sqlite3"
     path.parent.mkdir()
     path.write_bytes(b"not a database secret-marker-name" * 200)
@@ -272,9 +268,7 @@ def test_verify_detects_folded_view_that_no_longer_matches_the_normalizer(
         verify_lexical_index(workspace, config)
 
 
-def test_verify_detects_consistent_but_altered_views_through_the_digest(
-    source, workspace, config
-):
+def test_verify_detects_consistent_but_altered_views_through_the_digest(source, workspace, config):
     build(source, workspace, config)
     tamper(
         workspace,
@@ -317,7 +311,7 @@ def test_verify_reports_unreadable_index_generically(workspace, config):
 
 
 def test_error_messages_do_not_expose_records(source, workspace, config):
-    path, digest = source
+    _path, digest = source
     build(source, workspace, config)
     tamper(workspace, "UPDATE records SET folded='x' WHERE entity_id='entity-a'")
 
