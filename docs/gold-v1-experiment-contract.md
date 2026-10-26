@@ -15,7 +15,9 @@ Version tài liệu: `gold_v1_experiment.draft.v1`, ngày 26/10/2026. **DRAFT, c
 
 Sơn đã giao chọn phương án phù hợp và xác nhận Long chưa có baseline/lexical run. Chọn catalog–catalog vì clone hiện có là MaterialGoods và lookup tables; invoice task cần thêm nguồn khác. Đây là quyết định task theo ủy quyền, không là approval chi tiết về policy/QA. Technical pilot 100 queries đã complete: 4.801 lexical pairs chưa nhãn, handoff PASS theo [checkpoint](gold-v1-implementation-checkpoint.md), giữ provisional retrieval-only. Không gọi pilot là full annotation pool.
 
-## 2. Hai recipe đang cần chọn
+## 2. Target đã chọn và recipe còn cần chốt
+
+Sơn chọn **v1-small: 300 resolved judgments (200 train / 50 dev / 50 held-out)** ngày 26/10/2026, ưu tiên kiểm chứng quy trình sớm. Theo số lượng, mốc này chưa bao phủ train M=500 trong proposal. Lựa chọn target không phê duyệt positive floors, detailed guideline, sampling/split/QA hoặc cam kết có đủ 300 resolved từ 300 candidates. [Sampling planner/config nháp](annotation-sampling.md) chuẩn bị tooling độc lập trong khi chờ protocol.
 
 | Recipe | Bằng chứng | Input cần khóa |
 |---|---|---|

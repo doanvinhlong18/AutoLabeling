@@ -6,6 +6,7 @@ Tài liệu được chuyển từ MaterialGoodsMatchingEngine ngày 17/10/2026.
 - [Plan Agent hỗ trợ gán nhãn](agent-assisted-labeling-plan.md): một bounded Agent + tools chỉ đọc → validator → human review, tách augmentation và có pilot A/B/C; mới là thiết kế.
 - [Flow candidate → gold đã chốt](candidate-to-gold-flow.md): compare tools → one-shot LLM → routing → Agent chỉ cho ca khó → validator → human review/QA → output versioned; thiết kế chưa có runtime, giữ schema output cũ.
 - [Annotation contracts v1](annotation-contracts.md): typed packet/submission/revision/release references và pure validation bằng fabricated tests; chưa có importer/exporter, review runtime hoặc gold thật.
+- [Sampling/split theo nhóm](annotation-sampling.md): deterministic planner, cả hai phía records/lineage, conditional sampling probabilities và replay verifier; chưa chạy split thật khi protocol còn nháp.
 - [Kiểm nhận lexical handoff](candidate-handoff-verification.md): CLI read-only đối chiếu snapshot/run, record/evidence lineage và counts; technical pilot chưa nhãn, không thay annotation pool.
 - [Checkpoint triển khai gold v1 — 26/10](gold-v1-implementation-checkpoint.md): contracts/drafts/tests đã hoàn tất, technical pilot thật và hashes/limits; không là gold release hoặc báo cáo chất lượng nhãn.
 - [Experiment contract gold v1 nháp](gold-v1-experiment-contract.md): task/matcher alignment, absolute versus fraction budgets, sampling/split, targets và decisions còn chờ duyệt.
