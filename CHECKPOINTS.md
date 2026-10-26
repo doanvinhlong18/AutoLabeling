@@ -920,3 +920,51 @@ Generated business artifacts remain local/Git-ignored. NOT_RUN must include a re
   `git diff --check`. Do not point `build-lexical-run` at the real snapshot until LEX05
   is approved.
 - STOP: LEX04 code awaits user execution and review; LEX05 not started.
+## LEX05 - pilot comparison report code - 2026-10-25 UTC+7 - CODE_WRITTEN / NOT_EXECUTED
+
+- Authorized scope: LEX04 reviewed by the user; LEX05 code generation only. The user
+  runs every command. The agent ran no pytest, ruff, format check or retrieval; nothing
+  below is a PASS. LEX02, LEX03 and LEX04 also remain unexecuted and LEX05 depends on
+  all three.
+- Added `entity_matching.lexical.report` with `build_pilot_report`, `PilotReport`,
+  `PrefixComparison`, `StratumSummary` and `ChannelCoverage`. The function reads a
+  complete lexical run (verified by the LEX04 `verify_run` gate), loads
+  `lexical_retrievals.jsonl` and `pilot_selection.jsonl`, computes per-K candidate-set
+  counts and optionally compares against the v0 baseline `candidate_pairs.jsonl`.
+- Comparison design: v0 baseline pairs are matched to pilot queries by the directed
+  retrieval references inside each `candidate_pair.v1` row; no join by repeated name.
+  A missing or unreadable v0 file yields `v0_baseline_compared=False` and all v0 fields
+  None; this is not an error. Missing v0 entry for a query is treated as an empty set.
+- Quality evaluation is optional and uses the existing LEX01 harness
+  (`evaluate_development_rankings`). No gold → `evaluation.status = NOT_RUN /
+  gold_missing`; invalid gold → `gold_invalid`; no approved positives → `not_run`.
+  The report itself is always `operational_counts_only_not_matching_quality`.
+- Added CLI command `report-lexical-run` to `cli.py`:
+  `emlab report-lexical-run --run-dir <run> [--snapshot-dir <v0>] [--gold <file>]`.
+  Exit code 0 when complete (evaluation COMPLETED or not provided with gold);
+  exit code 2 when evaluation is NOT_RUN; exit code 1 on any error.
+- Added `tests/test_lexical_report.py` with 23 fabricated tests covering: schema
+  version and method, operational counts against manifest, prefix comparisons with and
+  without baseline, set-arithmetic invariants (shared + exclusive = union), overlap rate
+  bounds, stratum totals, channel coverage, evaluation COMPLETED/NOT_RUN paths, error
+  propagation for missing/partial/tampered run, privacy (no entity IDs or scope IDs in
+  report JSON), and graceful fallback for missing or corrupt v0 baseline file. Written,
+  NOT_RUN.
+- Review-by-reading only. Unverified assumptions: Ruff lint/format of the two new files;
+  that the fabricated catalog produces at least one retrieval with candidates (otherwise
+  the gold tests are skipped); exact JSON keys of the v0 `candidate_pairs.jsonl` used
+  for the retrieval reference join; that `stratum` in `pilot_selection.jsonl` is always
+  an int (the pipeline writes it as an int from `QuerySelection.stratum`). The v0 pilot
+  stratum comparison uses the full v0 candidate set (not a K-filtered v0 rank list),
+  which is noted in the schema comment; this is a design constraint because v0 hits are
+  stored as undirected pairs without per-direction ranks.
+- Existing v0 code, configs, published snapshot and real data untouched; no index built;
+  no output schema change. LEX01-LEX04 remain unexecuted. No commit, branch or remote.
+- Expected user verification: `uv sync --locked`; `uv run --locked pytest
+  tests/test_lexical_report.py`; `uv run --locked ruff check .`; `uv run --locked ruff
+  format --check src/entity_matching/lexical/report.py tests/test_lexical_report.py
+  src/entity_matching/cli.py`; `git diff --check`; then full `uv run --locked pytest`.
+- Do not point `report-lexical-run` at the real snapshot until the real
+  `build-lexical-run` pilot has been approved and executed (LEX05 pilot approval is
+  separate from LEX05 code review).
+- STOP: LEX05 code awaits user execution and review; real pilot NOT_RUN.

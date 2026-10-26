@@ -155,6 +155,63 @@ def test_build_cli_sanitizes_and_pauses(tmp_path, repository_root):
     assert "fabricated-code" not in result.output
 
 
+def test_build_cli_rejects_output_under_project_data(tmp_path, repository_root, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result = CliRunner().invoke(
+        app,
+        [
+            "build-baseline",
+            "--output",
+            "data/baseline/forbidden",
+            "--config",
+            str(repository_root / "configs/baselines/catalog_v0.json"),
+        ],
+    )
+    assert result.exit_code == 1
+    assert "--output must be outside the project data directory" in result.output
+
+
+def test_watch_baseline_cli_renders_aggregate_progress_only(tmp_path):
+    output = tmp_path / "watched"
+    partial = output.with_name("watched.partial")
+    partial.mkdir()
+    (partial / "progress.json").write_text(
+        json.dumps(
+            {
+                "stage": "retrieval",
+                "completed_queries": 25,
+                "total_queries": 100,
+                "session_seconds": 65.2,
+            }
+        ),
+        encoding="utf-8",
+    )
+    result = CliRunner().invoke(app, ["watch-baseline", "--output", str(output), "--once"])
+    assert result.exit_code == 0, result.output
+    assert "Retrieval [" in result.output
+    assert "25/100 ( 25.0%)" in result.output
+    assert "01:05" in result.output
+    assert "fabricated-company" not in result.output
+
+
+def test_baseline_progress_callback_reports_aggregate_query_counts(tmp_path):
+    source = make_catalog(tmp_path / "source")
+    reported = []
+    result = build_baseline(
+        source,
+        tmp_path / "progress-callback",
+        BaselineConfig(top_k=1),
+        policy(),
+        progress_callback=lambda completed, total, seconds: reported.append(
+            (completed, total, seconds)
+        ),
+    )
+    assert result["status"] == "complete"
+    assert [completed for completed, _, _ in reported] == list(range(result["queries"] + 1))
+    assert {total for _, total, _ in reported} == {result["queries"]}
+    assert all(seconds >= 0 for _, _, seconds in reported)
+
+
 def test_rank_cursor_matches_reference_sort_and_handles_accented_tokens(tmp_path):
     source = make_catalog(tmp_path / "source")
     output = tmp_path / "ranked"

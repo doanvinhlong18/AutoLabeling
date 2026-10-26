@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
@@ -19,6 +20,7 @@ class BaselineConfig(StrictModel):
     queries_per_company: int = Field(default=200, ge=1, le=200)
     checkpoint_queries: int = Field(default=100, ge=1, le=100)
     batch_size: int = Field(default=2000, ge=1, le=10000)
+    dataset_dir: Path | None = None
 
 
 class FileDigest(StrictModel):

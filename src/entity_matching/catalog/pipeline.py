@@ -7,6 +7,7 @@ import shutil
 import sqlite3
 import time
 from bisect import insort
+from collections.abc import Callable
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -117,7 +118,12 @@ def retrieve(catalog, query_id: str, top_k: int) -> list[tuple]:
     return [(entity_id, score) for score, entity_id in selected]
 
 
-def run_retrieval(directory: Path, config, stop_after_queries=None) -> dict:
+def run_retrieval(
+    directory: Path,
+    config,
+    stop_after_queries=None,
+    progress_callback: Callable[[int, int, float], None] | None = None,
+) -> dict:
     catalog = read_only(directory / "catalog.sqlite3")
     results = sqlite3.connect(directory / "retrieval.sqlite3")
     results.execute("PRAGMA journal_mode=DELETE")
@@ -136,6 +142,8 @@ def run_retrieval(directory: Path, config, stop_after_queries=None) -> dict:
     started = time.monotonic()
     start_completed = completed
     try:
+        if progress_callback is not None:
+            progress_callback(completed, total, 0.0)
         for position, entity_id in catalog.execute(
             "SELECT position,entity_id FROM queries WHERE position>=? ORDER BY position",
             (completed,),
@@ -155,6 +163,8 @@ def run_retrieval(directory: Path, config, stop_after_queries=None) -> dict:
                 (position, entity_id, "hits" if hits else "abstain", len(hits)),
             )
             completed += 1
+            if progress_callback is not None:
+                progress_callback(completed, total, time.monotonic() - started)
             if completed % config.checkpoint_queries == 0:
                 results.commit()
                 write_json(
@@ -420,7 +430,13 @@ def export_pairs(directory: Path, config, snapshot_id: str, policy) -> dict:
 
 
 def build_baseline(
-    dataset_dir: Path, output: Path, config, policy, resume=False, stop_after_queries=None
+    dataset_dir: Path,
+    output: Path,
+    config,
+    policy,
+    resume=False,
+    stop_after_queries=None,
+    progress_callback: Callable[[int, int, float], None] | None = None,
 ) -> dict:
     dataset_dir = dataset_dir.resolve()
     output = output.resolve()
@@ -434,7 +450,7 @@ def build_baseline(
     manifest, source_lock = lock_source(dataset_dir)
     fingerprint = {
         "source_lock": source_lock,
-        "config_sha256": hashlib.sha256(encoded(config.model_dump())).hexdigest(),
+        "config_sha256": hashlib.sha256(encoded(config.model_dump(mode="json"))).hexdigest(),
         "code_sha256": code_digest(),
         "policy_sha256": hashlib.sha256(encoded(policy.model_dump())).hexdigest(),
     }
@@ -460,7 +476,7 @@ def build_baseline(
         if not resume:
             validate_tables(dataset_dir, manifest)
             write_json(partial / "source_lock.json", source_lock)
-            write_json(partial / "baseline_config.json", config.model_dump())
+            write_json(partial / "baseline_config.json", config.model_dump(mode="json"))
             write_json(
                 partial / "policy_status.json", policy.model_dump() | {"mode": "retrieval_only"}
             )
@@ -502,7 +518,12 @@ def build_baseline(
                 "artifacts": artifact_digests(partial),
             }
             write_json(partial / "prepared.json", prepared)
-        retrieval = run_retrieval(partial, config, stop_after_queries)
+        retrieval = run_retrieval(
+            partial,
+            config,
+            stop_after_queries,
+            progress_callback=progress_callback,
+        )
         if retrieval["status"] == "paused":
             return retrieval | {"snapshot_id": snapshot_id}
         verify_prepared(partial, prepared)
