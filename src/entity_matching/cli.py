@@ -107,6 +107,70 @@ def version() -> None:
     typer.echo(__version__)
 
 
+@app.command("inspect-review-store")
+def inspect_review_store_command(
+    store_dir: Annotated[Path, typer.Option()],
+    expected_head: Annotated[str | None, typer.Option()] = None,
+) -> None:
+    """Verify a coordinator's review store; report counts and hashes only."""
+    import json
+
+    from entity_matching.annotation.review_store import ReviewStoreError, inspect_review_store
+
+    try:
+        report = inspect_review_store(store_dir, expected_head_sha256=expected_head)
+    except ReviewStoreError:
+        typer.echo("Error: Review store verification failed", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+
+
+@app.command("import-review-submission")
+def import_review_submission_command(
+    store_dir: Annotated[Path, typer.Option()],
+    submission: Annotated[Path, typer.Option()],
+    previous: Annotated[Path, typer.Option()],
+    reviewer_id: Annotated[str, typer.Option()],
+) -> None:
+    """Coordinator import with an explicit reviewer assignment and predecessor map."""
+    import json
+
+    from entity_matching.annotation.contracts import ReviewSubmission
+    from entity_matching.annotation.review_store import ReviewStoreError, import_review_submission
+
+    try:
+        payload = ReviewSubmission.model_validate_json(submission.read_bytes())
+        predecessors = json.loads(previous.read_bytes())
+        if not isinstance(predecessors, dict):
+            raise TypeError("Predecessors must be an explicit object")
+        report = import_review_submission(
+            store_dir,
+            payload,
+            assigned_reviewer_id=reviewer_id,
+            expected_previous=predecessors,
+        )
+    except (OSError, ValueError, TypeError, ReviewStoreError):
+        typer.echo("Error: Review submission import failed", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+
+
+@app.command("calibration-report")
+def calibration_report_command(store_dir: Annotated[Path, typer.Option()]) -> None:
+    """Aggregate initial development judgments; held-out/train are rejected."""
+    import json
+
+    from entity_matching.annotation.calibration import calibration_report
+    from entity_matching.annotation.review_store import ReviewStoreError
+
+    try:
+        report = calibration_report(store_dir)
+    except ReviewStoreError:
+        typer.echo("Error: Development calibration report failed", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+
+
 @app.command("build-lexical-run")
 def build_lexical_run_command(
     snapshot_dir: Annotated[Path, typer.Option()],

@@ -1,5 +1,7 @@
 # Annotation contracts v1 — nền tảng human-only
 
+**Cập nhật triển khai:** contracts giữ nguyên. [Sampling planner](annotation-sampling.md) và [review store/calibration](annotation-review-store.md) được thêm ở các bước riêng, kiểm bằng fabricated fixtures. Mô tả runtime chưa có của mốc A04 bên dưới là lịch sử; packet/evidence exporter, adjudication và gold loader vẫn chưa có.
+
 Ngày 26/10/2026. Phạm vi triển khai A04: **typed contracts và pure validation trên references**, không có file/DB importer, catalog lookup, task assignment service, annotation UI, provider hoặc gold exporter runtime.
 
 Module: `entity_matching.annotation.contracts`. Tests dùng references và approvals giả trong `tests/annotation_fixtures.py`; không có nhãn hay approval nghiệp vụ thật được tạo trong bước này.
