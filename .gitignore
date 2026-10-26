@@ -18,6 +18,7 @@ data/
 artifacts/
 models/
 logs/
+nhatky/
 mlruns/
 mlartifacts/
 *.sqlite
