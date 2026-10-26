@@ -175,10 +175,11 @@ def _pairs(run, catalog, seen, selected, snapshot_id, policy_version):
                 raise HandoffError("Candidate retrieval provenance is invalid")
             comparable = {key: value for key, value in hit.items() if key not in {"method", "k"}}
             seen.execute(
-                "INSERT INTO directions VALUES (?,?,?,0)",
+                "INSERT INTO directions VALUES (?,?,?,?,0)",
                 (
                     hit["query_entity_id"],
                     hit["target_entity_id"],
+                    hit["rank"],
                     _fingerprint(comparable),
                 ),
             )
@@ -207,6 +208,11 @@ def _hits(run, seen, selected):
         count += 1
     if seen.execute("SELECT COUNT(*) FROM directions WHERE seen=0").fetchone()[0]:
         raise HandoffError("Candidate directions are missing from retrieval hits")
+    if seen.execute(
+        "SELECT 1 FROM directions GROUP BY query_id "
+        "HAVING MIN(rank)<>1 OR MAX(rank)<>COUNT(*) LIMIT 1"
+    ).fetchone():
+        raise HandoffError("Retrieval ranks must be contiguous within each query")
     return count
 
 
@@ -233,6 +239,12 @@ def inspect_handoff(snapshot_dir: Path, run_dir: Path) -> dict:
         manifest, lock = verify_run(run)
         if manifest.get("retrieval_version") != RETRIEVAL_VERSION:
             raise HandoffError("Unsupported retrieval version")
+        if not {
+            "candidate_pairs.jsonl",
+            "pair_bundles.jsonl",
+            "retrieval_hits.jsonl",
+        } <= set(manifest["artifacts"]):
+            raise HandoffError("Handoff artifacts must be bound by the run manifest")
         run_digest = digest_file(run / "manifest.json")
         if lock.source_snapshot != source:
             raise HandoffError("Lexical run was built from a different source snapshot")
@@ -245,7 +257,7 @@ def inspect_handoff(snapshot_dir: Path, run_dir: Path) -> dict:
                 seen.executescript(
                     "CREATE TABLE pairs(pair_id TEXT UNIQUE,left_id TEXT,right_id TEXT,UNIQUE(left_id,right_id));"
                     "CREATE TABLE records(entity_id TEXT PRIMARY KEY);"
-                    "CREATE TABLE directions(query_id TEXT,target_id TEXT,fingerprint TEXT,seen INTEGER,PRIMARY KEY(query_id,target_id));"
+                    "CREATE TABLE directions(query_id TEXT,target_id TEXT,rank INTEGER,fingerprint TEXT,seen INTEGER,PRIMARY KEY(query_id,target_id),UNIQUE(query_id,rank));"
                 )
                 pairs = _pairs(
                     run, catalog, seen, selected, manifest["snapshot_id"], lock.policy_version
@@ -270,6 +282,7 @@ def inspect_handoff(snapshot_dir: Path, run_dir: Path) -> dict:
             )
             or summary["label_status"] != "unlabeled"
             or summary["dataset_purpose"] != "exploratory_not_gold"
+            or type(summary["no_hit_rate"]) is not float
             or not math.isclose(
                 summary["no_hit_rate"], counts["no_hit_queries"] / len(selected), abs_tol=1e-12
             )

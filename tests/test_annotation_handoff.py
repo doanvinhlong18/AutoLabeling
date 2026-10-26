@@ -226,6 +226,49 @@ def test_unknown_retrieval_version_is_rejected(handoff):
     assert_rejected(snapshot, run)
 
 
+@pytest.mark.parametrize(
+    "artifact", ["candidate_pairs.jsonl", "pair_bundles.jsonl", "retrieval_hits.jsonl"]
+)
+def test_manifest_cannot_omit_handoff_artifact_digests(handoff, artifact):
+    snapshot, run = handoff
+    path = run / "manifest.json"
+    manifest = json.loads(path.read_bytes())
+    del manifest["artifacts"][artifact]
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    assert_rejected(snapshot, run)
+
+
+@pytest.mark.parametrize("mutation", ["duplicate_rank", "rank_gap"])
+def test_coordinated_hit_rank_corruption_is_rejected(handoff, mutation):
+    snapshot, run = handoff
+    hits = rows(run / "retrieval_hits.jsonl")
+    query_id = hits[0]["query_entity_id"]
+    changed = [hit for hit in hits if hit["query_entity_id"] == query_id][1]
+    target_id = changed["target_entity_id"]
+    changed["rank"] = 1 if mutation == "duplicate_rank" else 50
+    pairs = rows(run / "candidate_pairs.jsonl")
+    bundles = rows(run / "pair_bundles.jsonl")
+    for pair in [*pairs, *[bundle["pair"] for bundle in bundles]]:
+        for hit in pair["retrieval"]:
+            if hit["query_entity_id"] == query_id and hit["target_entity_id"] == target_id:
+                hit["rank"] = changed["rank"]
+    write_rows(run / "candidate_pairs.jsonl", pairs)
+    write_rows(run / "pair_bundles.jsonl", bundles)
+    write_rows(run / "retrieval_hits.jsonl", hits)
+    reseal(run)
+    assert_rejected(snapshot, run)
+
+
+def test_no_hit_rate_cannot_be_boolean(handoff):
+    snapshot, run = handoff
+    path = run / "manifest.json"
+    manifest = json.loads(path.read_bytes())
+    assert manifest["summary"]["no_hit_rate"] == 0.0
+    manifest["summary"]["no_hit_rate"] = False
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    assert_rejected(snapshot, run)
+
+
 @pytest.mark.parametrize("kind", ["missing", "partial", "same", "nested"])
 def test_incomplete_or_overlapping_roots_are_rejected(handoff, kind):
     snapshot, run = handoff

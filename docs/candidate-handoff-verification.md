@@ -18,7 +18,7 @@ Inspector mở source catalog read-only, dùng SQLite tạm ở thư mục hệ 
 - Pilot query IDs/positions/strata tồn tại trong query selection đã khóa, không duplicate.
 - Candidate và bundle đủ schema frozen v0, cùng pair/snapshot/policy và luôn `unlabeled`; một unordered cross-company pair chỉ xuất hiện một lần.
 - Từng bundle record khớp chính xác scope/hash/name/trusted unit/quality flags/evidence trong catalog. Unit untrusted vẫn không được biến thành evidence observed.
-- Mỗi candidate có một hoặc hai retrieval directions hợp lệ; query nằm trong selection, rank/K/method/score direction đúng contract. Directed hits đối chiếu một-một với candidate provenance, không thiếu/duplicate.
+- Candidate/bundle/hit files bắt buộc có digest trong run manifest. Mỗi candidate có một hoặc hai retrieval directions hợp lệ; query nằm trong selection, rank/K/method/score direction đúng contract. Directed hits đối chiếu một-một với candidate provenance, không thiếu/duplicate; rank duy nhất và liên tục từ 1 trong từng query.
 - Counts và no-hit rate trong manifest khớp artifacts; no-hit không được padding thành negative. Hashes được kiểm lại cuối quá trình để phát hiện thay đổi.
 
 PASS là integrity/content reconciliation với nguồn đã khóa. Không tính lại BM25/RRF từ đầu, không xác minh người xuất manifest có thẩm quyền, không chứng minh candidate đúng về ngữ nghĩa hoặc đủ recall/coverage. Cần giữ manifest hash được nhận qua kênh tin cậy. Đánh giá quality vẫn `NOT_RUN` nếu chưa có independent human reference phù hợp.
@@ -31,4 +31,4 @@ Pilot dùng policy hiện tại ở chế độ retrieval-only/provisional, outp
 
 ## Kiểm chứng
 
-50 tests dùng fabricated catalog: published happy path/read-only, unsealed và re-sealed corruption, mất/duplicate rows, nested evidence drift, coordinated pair/bundle drift, source/run mismatch, summary/provenance drift, incomplete/overlap roots và sanitized CLI errors. Không business records trong fixtures hoặc Git.
+56 tests dùng fabricated catalog: published happy path/read-only, unsealed và re-sealed corruption, mất/duplicate rows, nested evidence drift, coordinated pair/bundle/rank drift, manifest digest omission, source/run mismatch, summary/provenance drift, incomplete/overlap roots và sanitized CLI errors. Không business records trong fixtures hoặc Git.
