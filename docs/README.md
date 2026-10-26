@@ -7,6 +7,7 @@ Tài liệu được chuyển từ MaterialGoodsMatchingEngine ngày 17/10/2026.
 - [Flow candidate → gold đã chốt](candidate-to-gold-flow.md): compare tools → one-shot LLM → routing → Agent chỉ cho ca khó → validator → human review/QA → output versioned; thiết kế chưa có runtime, giữ schema output cũ.
 - [Annotation contracts v1](annotation-contracts.md): typed packet/submission/revision/release references và pure validation bằng fabricated tests; chưa có importer/exporter, review runtime hoặc gold thật.
 - [Kiểm nhận lexical handoff](candidate-handoff-verification.md): CLI read-only đối chiếu snapshot/run, record/evidence lineage và counts; technical pilot chưa nhãn, không thay annotation pool.
+- [Checkpoint triển khai gold v1 — 26/10](gold-v1-implementation-checkpoint.md): contracts/drafts/tests đã hoàn tất, technical pilot thật và hashes/limits; không là gold release hoặc báo cáo chất lượng nhãn.
 - [Experiment contract gold v1 nháp](gold-v1-experiment-contract.md): task/matcher alignment, absolute versus fraction budgets, sampling/split, targets và decisions còn chờ duyệt.
 - [Guideline annotation nháp](material-goods-annotation-guideline.md): định nghĩa judgment/evidence và 20 ví dụ giả cho calibration; không thay policy provisional hiện tại hoặc tạo business gold.
 - [Catalog baseline v0](catalog-baseline.md): real-only cross-company CLI, full corpus/BM25, I/O, resume/publication, privacy và cải tiến. Audit vận hành ở `../CHECKPOINTS.md`.

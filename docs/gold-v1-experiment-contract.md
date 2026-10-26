@@ -13,7 +13,7 @@ Version tài liệu: `gold_v1_experiment.draft.v1`, ngày 26/10/2026. **DRAFT, c
 | Labels | `match`, `non_match`, `unknown` | Guideline calibration và semantic evidence minimum |
 | Baseline retrieval | Lexical v2 hai kênh + RRF, output contract v0 giữ nguyên | Sơn xác nhận Long chưa có output; chuẩn bị technical pilot riêng, annotation pool vẫn cần protocol |
 
-Sơn đã giao chọn phương án phù hợp và xác nhận Long chưa có baseline/lexical run. Chọn catalog–catalog vì clone hiện có là MaterialGoods và lookup tables; invoice task cần thêm nguồn khác. Đây là quyết định task theo ủy quyền, không là approval chi tiết về policy/QA. Tạo pilot tối đa 100 queries để kiểm B0 theo [handoff verifier](candidate-handoff-verification.md), giữ provisional retrieval-only. Không gọi pilot là full annotation pool.
+Sơn đã giao chọn phương án phù hợp và xác nhận Long chưa có baseline/lexical run. Chọn catalog–catalog vì clone hiện có là MaterialGoods và lookup tables; invoice task cần thêm nguồn khác. Đây là quyết định task theo ủy quyền, không là approval chi tiết về policy/QA. Technical pilot 100 queries đã complete: 4.801 lexical pairs chưa nhãn, handoff PASS theo [checkpoint](gold-v1-implementation-checkpoint.md), giữ provisional retrieval-only. Không gọi pilot là full annotation pool.
 
 ## 2. Hai recipe đang cần chọn
 
