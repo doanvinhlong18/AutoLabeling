@@ -83,6 +83,24 @@ def build_baseline_command(
         raise typer.Exit(code=2)
 
 
+@app.command("inspect-handoff")
+def inspect_handoff_command(
+    snapshot_dir: Annotated[Path, typer.Option()],
+    run_dir: Annotated[Path, typer.Option()],
+) -> None:
+    """Check lexical pairs/bundles/hits against a locked snapshot, without raw output."""
+    import json
+
+    from entity_matching.annotation.handoff import HandoffError, inspect_handoff
+
+    try:
+        report = inspect_handoff(snapshot_dir, run_dir)
+    except HandoffError:
+        typer.echo("Error: Candidate handoff validation failed", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+
+
 @app.command()
 def version() -> None:
     """Show the package version."""
