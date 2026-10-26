@@ -15,25 +15,32 @@ Storage cần quyền filesystem phù hợp; held-out cần ACL/process riêng. 
 ```python
 from pathlib import Path
 from entity_matching.annotation.review_store import (
-    create_review_store, register_review_packet, reviewer_checkpoint,
-    import_review_submission, inspect_review_store,
+    create_review_store,
+    register_review_packet,
+    reviewer_checkpoint,
+    import_review_submission,
+    inspect_review_store,
 )
 
 # context, packet, trusted_packet_hash đã được coordinator kiểm từ nguồn tin cậy.
 store = Path("data/annotation/reviews/development-v1")
 create_review_store(store, context, ("reviewer-a", "reviewer-b"))
 register_review_packet(
-    store, packet, assigned_reviewer_id="reviewer-a",
+    store,
+    packet,
+    assigned_reviewer_id="reviewer-a",
     expected_packet_sha256=trusted_packet_hash,
 )
 checkpoint = reviewer_checkpoint(
-    store, assigned_reviewer_id="reviewer-a",
+    store,
+    assigned_reviewer_id="reviewer-a",
     expected_packet_sha256=trusted_packet_hash,
 )
 result = import_review_submission(
-    store, submission, assigned_reviewer_id="reviewer-a",
-    expected_previous={item.task_id: checkpoint[item.task_id]
-                       for item in submission.judgments},
+    store,
+    submission,
+    assigned_reviewer_id="reviewer-a",
+    expected_previous={item.task_id: checkpoint[item.task_id] for item in submission.judgments},
 )
 inspect_review_store(store, expected_head_sha256=result["head_sha256"])
 ```
