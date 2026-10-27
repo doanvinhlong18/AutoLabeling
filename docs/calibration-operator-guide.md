@@ -2,6 +2,8 @@
 
 **Lưu ý thay đổi 27/10:** Sơn làm rõ [LLM gán nhãn trước → Agent review/hỗ trợ ca khó → hai người duyệt cuối](llm-agent-human-review-workflow.md). Gói dưới đây vẫn là **blind calibration v1 ngày26/10**, không hiển thị kết quả LLM/Agent, chưa thực hiện luồng assisted mới. Giữ release/approval; cần protocol/contracts/form mới, không ghi nhãn model vào packet cũ.
 
+**Prototype mới đã có:** [prepare-assisted/run-assisted và form riêng](llm-agent-acceptance.md) đã kiểm trên fixtures. Tái sử dụng50cặp thật cần approval assisted/payload/model/budget mới và model run thật trước khi Sơn/Long review sau máy; không sửa packet/approval blind bên dưới.
+
 Ngày 26/10/2026. Sơn đã duyệt guideline SKU/unknown và calibration **development-only**; approval lưu trong `configs/annotation/calibration_development_v1.json`, pin chính xác guideline/source/run hashes. Pool500, class floors, final audit và release authority vẫn chờ chốt. Global retrieval domain policy giữ provisional; không suy approval này thành quyền phát hành gold.
 
 ## Trạng thái bàn giao

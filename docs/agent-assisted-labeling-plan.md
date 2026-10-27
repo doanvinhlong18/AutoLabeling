@@ -2,6 +2,8 @@
 
 **Làm rõ scope 27/10/2026:** [luồng hiện hành](llm-agent-human-review-workflow.md) là **LLM gán nhãn ban đầu → Agent review/hỗ trợ ca khó → Sơn và Long duyệt cuối**. Agent không là annotator đầu tiên hoặc người phê duyệt gold. Routing/độ sâu review/budget chưa chốt; chi tiết cascade phía dưới là lịch sử, không tự thay quyết định mới. Chưa có LLM/Agent runtime/model calls; assisted human review khác independent blind reference.
 
+**Implementation tiếp theo cùng ngày:** [prototype assisted](llm-agent-acceptance.md) đã có controller/tools/contracts/adapters/form/evaluation, kiểm bằng fabricated/scripted demo. Mô tả “chưa runtime” phía trên là mốc trước implementation; vẫn chưa live model run/business quality/QA/gold.
+
 Ngày bổ sung: **22/10/2026**, UTC+7. Trạng thái: **thiết kế được bổ sung vào
 lộ trình, chưa triển khai Agent, model calls hoặc labeling workflow**.
 

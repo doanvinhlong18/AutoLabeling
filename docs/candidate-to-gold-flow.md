@@ -1,5 +1,7 @@
 # Flow candidate → gold và lịch sử thay đổi
 
+**Checkpoint implementation27/10:** [cơ chế LLM/Agent assisted development](llm-agent-acceptance.md) đã có code và scripted demo. Model/provider calls thật, human assisted review và semantic quality chưa được nghiệm thu. Các trạng thái “chưa runtime” tại mốc quyết định bên dưới là lịch sử trước implementation.
+
 **Quyết định hiện hành 27/10/2026, sau khi Sơn làm rõ:** **LLM gán nhãn ban đầu → Agent review/hỗ trợ ca khó → Sơn và Long duyệt cuối → adjudication/QA → gold**. Xem [luồng LLM/Agent/human](llm-agent-human-review-workflow.md). Agent không thay LLM annotator hoặc human authority; code validators kiểm source/contract/evidence. Thay ưu tiên human-only26/10 và sửa diễn giải Agent trực tiếp gán nhãn ở20e1053. Routing/độ sâu review Agent còn chốt; phần dưới là cascade lịch sử, chưa là runtime hoặc kết quả thật.
 
 **Cập nhật thực thi 26/10/2026:** người dùng đã giao bắt đầu checklist và commit sau task lớn hoàn tất. Gold v1 ưu tiên **human-only**: candidate/evidence → blind review/adjudication → QA → release, theo [experiment contract nháp](gold-v1-experiment-contract.md), [annotation contracts](annotation-contracts.md) và [handoff verifier](candidate-handoff-verification.md). Cascade dưới đây giữ làm thiết kế mở rộng, không là dependency bắt buộc của gold v1. Technical pilot chưa nhãn được triển khai riêng; policy/protocol/human QA chưa tự được duyệt. Không có quyền gọi provider từ cập nhật này.

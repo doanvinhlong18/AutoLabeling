@@ -1,6 +1,6 @@
 # EntityMatchingLab
 
-Repo Python cho data processing, labeling có QA, học bán giám sát và inference cho Entity Matching. Khởi tạo local ngày **17/10/2026**. Mốc triển khai dưới đây là **26/10/2026**, quyết định đổi workflow cập nhật **27/10/2026**; kết quả lịch sử không thay kiểm nhận artifact trong checkout hiện tại.
+Repo Python cho data processing, labeling có QA, học bán giám sát và inference cho Entity Matching. Khởi tạo local ngày **17/10/2026**. Trạng thái cập nhật **27/10/2026**; các mốc26/10 và baseline cũ là lịch sử, không thay kiểm nhận artifact trong checkout hiện tại.
 
 ## Trạng thái hiện tại
 
@@ -14,7 +14,8 @@ Repo Python cho data processing, labeling có QA, học bán giám sát và infe
 - Cập nhật tiếp: software suite **645 passed/1 Windows skip**; scoped approval và bộ calibration50 development pairs đã sẵn sàng cho Sơn/Long, có development reservations và review store trống. Chưa có human submissions hoặc full annotation pool cho300 resolved labels.
 - Tài liệu [baseline v0 ngày 20/10/2026](docs/catalog-baseline-results.md) ghi 2.224.014 records, 8.217 queries, 80.345 pairs chưa nhãn. Đây là evidence lịch sử; source clone ở checkout hiện tại đã preflight toàn bộ nhưng Long chưa có baseline/lexical output theo xác nhận của Sơn ngày 26/10. **Chưa có** identity labels/gold, identity-aware split, learned attribute extraction, training hoặc inference API. Không coi baseline retrieval là hoàn tất labeling hoặc toàn bộ Phase 01.
 - Global retrieval policy `sellable_sku` vẫn provisional; guideline đã được Sơn duyệt riêng cho calibration development trong config scoped approval. Chưa là full gold policy/QA approval; không suy identity labels từ tên hoặc similarity.
-- **Làm rõ luồng ngày 27/10:** candidate/evidence → sampling → **LLM gán nhãn ban đầu → Agent review và hỗ trợ ca khó → Sơn và Long duyệt cuối** → adjudication/QA → versioned release. Code validator kiểm contract/source/evidence giữa các stage. [Luồng hiện hành](docs/llm-agent-human-review-workflow.md) thay ưu tiên human-only26/10 và sửa diễn giải Agent trực tiếp gán nhãn. LLM/Agent runtime và assisted form/contracts chưa có; bộ calibration cũ vẫn blind mode, model/payload rights/budgets chưa chốt. Task catalog↔catalog cross-company unordered sellable SKU giữ nguyên.
+- **Làm rõ luồng ngày 27/10:** candidate/evidence → sampling → **LLM gán nhãn ban đầu → Agent review và hỗ trợ ca khó → Sơn và Long duyệt cuối** → adjudication/QA → versioned release. Code validator kiểm contract/source/evidence giữa các stage. [Luồng hiện hành](docs/llm-agent-human-review-workflow.md) thay ưu tiên human-only26/10 và sửa diễn giải Agent trực tiếp gán nhãn. Prototype phần mềm đã bổ sung ở checkpoint dưới; chưa live model/business labels. Bộ calibration cũ vẫn blind mode, model/payload rights/budgets chưa chốt. Task catalog↔catalog cross-company unordered sellable SKU giữ nguyên.
+- **Triển khai tiếp 27/10:** đã có [cơ chế assisted development và hướng dẫn nghiệm thu](docs/llm-agent-acceptance.md): LLM stage, bounded Agent/tools/validators, DeepSeek/Ollama adapters, source-backed preparation, immutable run loader, hai form assisted và evaluator/comparator. Demo20cặp dùng scripted provider, không model thật; chuẩn bị/live calls cần protocol/payload/budget/key phù hợp. [So sánh API/local](docs/model-provider-decision.md). Blind v1 và raw/candidate không đổi; chưa adjudication/QA/gold thật. Kiểm thử mới: **725 passed/1 Windows skip**, thêm80tests assisted; fixtures không là matching accuracy.
 
 ## Quick start
 

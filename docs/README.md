@@ -3,7 +3,9 @@
 Tài liệu được chuyển từ MaterialGoodsMatchingEngine ngày 17/10/2026. Không chuyển raw datasets, checkpoints, dependencies hoặc lịch sử Git.
 
 - [Kiến trúc end-to-end](entity-matching-end-to-end-architecture-plan.md): raw → labeling/QA → semi-supervised training → Python serving.
-- [Luồng LLM → Agent → human ngày 27/10](llm-agent-human-review-workflow.md): LLM gán nhãn ban đầu, Agent review/hỗ trợ ca khó, Sơn và Long duyệt cuối; roles/lineage/gaps/điều kiện run thật. Đây là quyết định hiện hành, chưa có model runtime.
+- [Luồng LLM → Agent → human ngày 27/10](llm-agent-human-review-workflow.md): LLM gán nhãn ban đầu, Agent review/hỗ trợ ca khó, Sơn và Long duyệt cuối; roles/lineage/gaps/điều kiện run thật. Quyết định hiện hành đã có prototype, chưa live model run.
+- [Nghiệm thu cơ chế LLM/Agent](llm-agent-acceptance.md): prototype development đã chạy demo scripted, source preparation, provider adapters, assisted review và evaluation CLI; chưa có live model/business quality hoặc gold.
+- [DeepSeek API hay local](model-provider-decision.md): hardware hiện có, chi phí hai stage theo giả định, cấu hình nháp và điều kiện pilot.
 - [Plan Agent hỗ trợ gán nhãn](agent-assisted-labeling-plan.md): thiết kế cascade lịch sử; ưu tiên mới dẫn tại đầu tài liệu, chưa có runtime/provider calls.
 - [Flow candidate → gold](candidate-to-gold-flow.md): dẫn quyết định LLM/Agent/human hiện hành; giữ cascade/routing23/10 để truy lịch sử, không đổi schema candidate cũ.
 - [Annotation contracts v1](annotation-contracts.md): typed packet/submission/revision/release references; importer/history runtime cập nhật ở review store, chưa có gold thật.

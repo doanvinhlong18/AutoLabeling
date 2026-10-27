@@ -2,6 +2,8 @@
 
 Sơn làm rõ ngày **27/10/2026**, Asia/Saigon: “llm gán nhãn, agent duyệt và hỗ trợ các nhãn khó; tôi và Long sẽ duyệt cuối”. LLM là bước gán nhãn ban đầu; Agent là bước review/hỗ trợ điều tra, không thay LLM annotator hoặc người duyệt cuối. Tài liệu chốt thứ tự/vai trò, chưa ghi nhận model run thật.
 
+**Cập nhật sau khi Sơn giao implementation:** [cơ chế assisted development](llm-agent-acceptance.md) đã có contracts/controller/readonly tools, DeepSeek/Ollama adapters, source-backed preparation, offline assisted forms và evaluation/comparison CLI. Đã chạy scripted demo, chưa model calls/human review/semantic QA thật. [API/local](model-provider-decision.md) vẫn là đề xuất để Sơn chốt.
+
 Diễn giải Agent trực tiếp gán nhãn ở commit `20e1053` đã được đính chính bằng lời làm rõ này. Luồng mới thay ưu tiên human-only ngày 26/10; cách routing/cấp budget cho Agent chưa chốt. Cascade ngày 23/10 có phần thứ tự LLM trước/Agent sau phù hợp, nhưng giả định chỉ ca khó mới qua Agent chưa tự thành quyết định mới. Báo cáo26/10 giữ là snapshot lịch sử.
 
 ## 1. Luồng đang hướng tới
@@ -53,6 +55,8 @@ Failure không là một nhãn. Timeout, tool error, invalid output hoặc hết
 
 ## 4. Khả năng tái sử dụng và phần phải bổ sung
 
+Bảng dưới là gap tại mốc quyết định; các contracts/controller/form/adapter development đã được bổ sung trong [checkpoint implementation](llm-agent-acceptance.md). Source/provider/protocol thật, assisted append-only history, adjudication và gold acceptance vẫn là gate riêng.
+
 | Đã có và có thể tái sử dụng | Phải bổ sung / kiểm chứng |
 |---|---|
 | Source preflight, lexical runtime và real pilot 100 queries/4.801 pairs | Chốt scope annotation pool và mẫu cho pilot LLM→Agent→human |
@@ -85,7 +89,8 @@ Held-out labels không được dùng chọn prompt/rule/model/router/threshold.
 ## 7. Trạng thái triển khai tại quyết định
 
 - **Có:** raw/source/lexical pilot, evidence, sampler, hai packet blind và review store. Kiểm gần nhất: 2 packets/50 tasks/0 submissions/0 revisions.
-- **Chưa có:** LLM annotator/Agent reviewer runtime, provider calls/proposals/reviews máy thật, assisted form/contracts/import lineage, adjudication/gold publisher/loader và gold thật.
+- **Đã thêm sau quyết định:** prototype LLM/Agent controller, providers, assisted contracts/forms và evaluator; scripted demo không model thật. Source-backed preparation yêu cầu approval assisted mới; chưa chạy trên business data trong phiên này.
+- **Chưa có:** live model/proposals/reviews máy thật, human assisted submissions thật, assisted append-only correction store/adjudication/gold publisher/loader và gold thật.
 - **Không thay đổi:** raw, candidate outputs, calibration release/ZIP, guideline và scoped approval đã pin. Không có nhãn nào được tạo chỉ bằng việc đổi flow.
 - **Báo cáo/slide:** mốc26/10 là lịch sử; khi trình bày slide07/10/14/15/16 cần nói LLM gán nhãn→Agent review/ca khó→Sơn/Long duyệt cuối là thay đổi27/10, chưa là implementation đã hoàn tất.
 
