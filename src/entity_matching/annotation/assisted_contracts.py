@@ -79,6 +79,7 @@ class AssistedConfig(AnnotationContract):
     call_timeout_seconds: int = Field(ge=1, le=120)
     pair_timeout_seconds: int = Field(ge=1, le=1200)
     max_cost_usd: Decimal = Field(gt=0, le=100)
+    max_run_cost_usd: Decimal = Field(gt=0, le=1000)
     input_usd_per_million: Decimal = Field(ge=0, le=1000)
     output_usd_per_million: Decimal = Field(ge=0, le=1000)
     pricing_reference: Nonblank

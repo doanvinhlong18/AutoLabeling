@@ -54,6 +54,7 @@ def fake_config(**changes):
                 "call_timeout_seconds": 30,
                 "pair_timeout_seconds": 180,
                 "max_cost_usd": "0.5",
+                "max_run_cost_usd": "2",
                 "input_usd_per_million": "0.3",
                 "output_usd_per_million": "1.2",
                 "pricing_reference": "fabricated-pricing-not-billing",

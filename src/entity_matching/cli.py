@@ -21,6 +21,163 @@ app = typer.Typer(
 )
 
 
+@app.command("assisted-demo")
+def assisted_demo_command(
+    output: Annotated[Path, typer.Option()],
+    cases: Annotated[Path, typer.Option()] = Path(
+        "tests/fixtures/annotation_calibration_cases.json"
+    ),
+) -> None:
+    """Run a scripted fabricated LLM/Agent/human-packet demo, never a real model."""
+    import json
+
+    from entity_matching.annotation.assisted_contracts import AssistedError
+    from entity_matching.annotation.assisted_demo import fabricated_demo
+
+    try:
+        report = fabricated_demo(output, cases)
+    except AssistedError:
+        typer.echo("Error: Fabricated assisted demo failed", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+
+
+@app.command("run-assisted")
+def run_assisted_command(
+    inputs: Annotated[Path, typer.Option()],
+    config: Annotated[Path, typer.Option()],
+    permits: Annotated[Path, typer.Option()],
+    output: Annotated[Path, typer.Option()],
+) -> None:
+    """Explicitly run an approved development batch via DeepSeek or local Ollama."""
+    import json
+
+    from entity_matching.annotation.assisted_contracts import (
+        AssistedConfig,
+        AssistedError,
+        ExecutionPermit,
+    )
+    from entity_matching.annotation.assisted_io import AssistedBatch, publish_assisted_run
+    from entity_matching.annotation.model_provider import DeepSeekProvider, OllamaProvider
+
+    try:
+        batch = AssistedBatch.model_validate_json(inputs.read_bytes())
+        settings = AssistedConfig.model_validate_json(config.read_bytes())
+        grants = tuple(
+            ExecutionPermit.model_validate_json(json.dumps(row))
+            for row in json.loads(permits.read_bytes())
+        )
+        if settings.provider not in {"deepseek", "ollama"}:
+            raise AssistedError("Scripted runs use the demo command")
+        report = publish_assisted_run(
+            output,
+            batch,
+            settings,
+            DeepSeekProvider() if settings.provider == "deepseek" else OllamaProvider(),
+            permits=grants,
+        )
+    except (AssistedError, OSError, ValueError, TypeError, KeyError):
+        typer.echo(
+            "Error: Assisted development run failed; check approved inputs/config/permits", err=True
+        )
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+    if report["failed"]:
+        raise typer.Exit(code=2)
+
+
+@app.command("prepare-assisted")
+def prepare_assisted_command(
+    snapshot_dir: Annotated[Path, typer.Option()],
+    run_dir: Annotated[Path, typer.Option()],
+    calibration_dir: Annotated[Path, typer.Option()],
+    calibration_protocol: Annotated[Path, typer.Option()],
+    config: Annotated[Path, typer.Option()],
+    assisted_approval: Annotated[Path, typer.Option()],
+    guideline: Annotated[Path, typer.Option()],
+    output: Annotated[Path, typer.Option()],
+) -> None:
+    """Prepare new assisted inputs from verified calibration; no model calls or labels."""
+    import json
+
+    from entity_matching.annotation.assisted_contracts import AssistedConfig, AssistedError
+    from entity_matching.annotation.assisted_preparation import (
+        AssistedPreparationApproval,
+        prepare_assisted_inputs,
+    )
+    from entity_matching.annotation.calibration_packets import CalibrationProtocol
+
+    try:
+        report = prepare_assisted_inputs(
+            snapshot_dir,
+            run_dir,
+            calibration_dir,
+            output,
+            CalibrationProtocol.model_validate_json(calibration_protocol.read_bytes()),
+            AssistedConfig.model_validate_json(config.read_bytes()),
+            AssistedPreparationApproval.model_validate_json(assisted_approval.read_bytes()),
+            guideline_path=guideline,
+        )
+    except (AssistedError, OSError, ValueError, TypeError):
+        typer.echo(
+            "Error: Assisted source preparation or scoped approval verification failed", err=True
+        )
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+
+
+@app.command("evaluate-assisted")
+def evaluate_assisted_command(
+    run_dir: Annotated[Path, typer.Option()],
+    expected_manifest: Annotated[str, typer.Option()],
+    reference: Annotated[Path | None, typer.Option()] = None,
+) -> None:
+    """Verify the run then report fixture metrics, independent evaluation or alignment."""
+    import json
+
+    from entity_matching.annotation.assisted_contracts import AssistedError
+    from entity_matching.annotation.assisted_evaluation import AssistedReference, evaluate_assisted
+    from entity_matching.annotation.assisted_io import load_assisted_run
+
+    try:
+        batch, _, results, _, report = load_assisted_run(
+            run_dir, expected_manifest_sha256=expected_manifest
+        )
+        if reference is not None:
+            truth = AssistedReference.model_validate_json(reference.read_bytes())
+            report = evaluate_assisted(batch.inputs, results, reference=truth)
+    except (AssistedError, OSError, ValueError, TypeError):
+        typer.echo("Error: Assisted run or evaluation reference verification failed", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+
+
+@app.command("compare-assisted-reviews")
+def compare_assisted_reviews_command(
+    run_dir: Annotated[Path, typer.Option()],
+    expected_manifest: Annotated[str, typer.Option()],
+    first: Annotated[Path, typer.Option()],
+    second: Annotated[Path, typer.Option()],
+) -> None:
+    """Validate two human JSON exports and report disagreements; never accept gold."""
+    import json
+
+    from entity_matching.annotation.assisted_contracts import AssistedError, AssistedSubmission
+    from entity_matching.annotation.assisted_human import compare_assisted_reviews
+    from entity_matching.annotation.assisted_io import load_assisted_run
+
+    try:
+        _, _, _, packets, _ = load_assisted_run(run_dir, expected_manifest_sha256=expected_manifest)
+        submissions = tuple(
+            AssistedSubmission.model_validate_json(path.read_bytes()) for path in (first, second)
+        )
+        report = compare_assisted_reviews(packets, submissions)
+    except (AssistedError, OSError, ValueError, TypeError):
+        typer.echo("Error: Assisted human review verification failed", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
+
+
 @app.command("serve-data")
 def serve_data_command(
     data_dir: Annotated[Path, typer.Option()] = Path("data"),

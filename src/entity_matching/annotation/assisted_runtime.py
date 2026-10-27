@@ -95,15 +95,14 @@ def _tool(item, action):
     }
 
 
-def run_assisted_pair(
+def validate_execution(
     item: AssistedInput,
     config: AssistedConfig,
     provider,
     *,
     permit: ExecutionPermit | None = None,
-    clock=time.monotonic,
-) -> AssistedResult:
-    """Provider-independent protocol. Only verified development evidence may enter this MVP."""
+):
+    """Pure preflight: revalidate every permit before a batch makes any call."""
     try:
         item, config = checked(item), checked(config)
         if provider.name != config.provider:
@@ -134,7 +133,19 @@ def run_assisted_pair(
             raise ValueError("Conservative output price is required")
     except (ValueError, TypeError, AttributeError, KeyError):
         raise AssistedError("Assisted input, provider or execution permission is invalid") from None
+    return item, config
 
+
+def run_assisted_pair(
+    item: AssistedInput,
+    config: AssistedConfig,
+    provider,
+    *,
+    permit: ExecutionPermit | None = None,
+    clock=time.monotonic,
+) -> AssistedResult:
+    """Provider-independent protocol. Only verified development evidence may enter this MVP."""
+    item, config = validate_execution(item, config, provider, permit=permit)
     started = clock()
     calls, tools = [], []
     initial = agent = None

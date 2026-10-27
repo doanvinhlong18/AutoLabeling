@@ -64,6 +64,7 @@ class DeepSeekProvider:
                     "messages": messages,
                     "max_tokens": max_tokens,
                     "thinking": {"type": "disabled"},
+                    "temperature": 0,
                     "stream": False,
                     "response_format": {"type": "json_object"},
                 },

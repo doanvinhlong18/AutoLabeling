@@ -1,0 +1,20 @@
+{
+  "schema_version": "assisted_config.v1",
+  "version": "ollama-assisted-development.draft.v1",
+  "provider": "ollama",
+  "annotator_model": "qwen3:4b",
+  "agent_model": "qwen3:4b",
+  "max_agent_steps": 4,
+  "max_tool_calls": 2,
+  "max_retries": 0,
+  "max_output_tokens": 512,
+  "max_request_bytes": 16000,
+  "max_total_tokens": 50000,
+  "call_timeout_seconds": 120,
+  "pair_timeout_seconds": 600,
+  "max_cost_usd": "0.02",
+  "max_run_cost_usd": "1.00",
+  "input_usd_per_million": "0",
+  "output_usd_per_million": "0",
+  "pricing_reference": "Local API-token charge zero only; excludes electricity/hardware/time; no measured performance"
+}
