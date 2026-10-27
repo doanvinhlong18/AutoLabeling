@@ -1,6 +1,6 @@
 # Annotation contracts v1 — nền tảng human-only
 
-**Đổi workflow 27/10:** [Agent-first](agent-first-human-review-workflow.md) cần assisted contracts/proposal lineage mới. Contracts v1 bên dưới vẫn là blind-reference và không bị đổi semantics; hiện chưa nhận output Agent hoặc ghi exposure của human reviewer.
+**Làm rõ workflow 27/10:** [LLM annotator → Agent reviewer/hỗ trợ ca khó → Sơn và Long duyệt cuối](llm-agent-human-review-workflow.md) cần initial proposal, Agent review và assisted human lineage riêng. Contracts v1 bên dưới vẫn blind-reference, không đổi semantics và chưa nhận output máy/exposure.
 
 **Cập nhật triển khai:** contracts giữ nguyên. [Sampling planner](annotation-sampling.md), [review store/calibration](annotation-review-store.md) và [packet/evidence/form calibration](calibration-operator-guide.md) được thêm ở các bước riêng. Mô tả runtime chưa có của mốc A04 bên dưới là lịch sử; adjudication và gold publisher/loader vẫn chưa có. Scope/task hiện đã chọn theo ủy quyền, guideline chỉ mới approved cho calibration development.
 

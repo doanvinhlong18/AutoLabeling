@@ -1,6 +1,6 @@
 # Experiment contract nháp cho gold v1
 
-**Cập nhật 27/10/2026:** [quyết định Agent-first](agent-first-human-review-workflow.md) thay ưu tiên human-only của draft 26/10 bên dưới. Sơn và Long review sau proposal của Agent; assisted labels không tự là independent reference đo accuracy Agent. Task/target đã chọn giữ nguyên, protocol assisted, model/payload/budget và QA còn phải chốt. Đây chưa là approval/config để gọi provider hoặc tái diễn giải approval blind calibration cũ.
+**Cập nhật 27/10/2026 sau làm rõ:** [LLM gán nhãn → Agent review/hỗ trợ ca khó → Sơn và Long duyệt cuối](llm-agent-human-review-workflow.md) thay ưu tiên human-only26/10. Lưu nhãn LLM gốc, Agent review và human revisions riêng; assisted labels không tự là independent reference đo accuracy LLM/Agent. Task/target giữ nguyên, protocol assisted/model/payload/budget/QA còn chốt; không tái diễn giải approval blind cũ hoặc tự gọi provider.
 
 Version tài liệu: `gold_v1_experiment.draft.v1`, ngày 26/10/2026. **DRAFT, chưa approved**, chưa là config kích hoạt annotation. A03 hoàn tất ở mức bản nháp; task đã chọn theo ủy quyền của Sơn, còn matcher/budgets/QA targets và detailed policy cần nhóm xác nhận trước annotation thật.
 

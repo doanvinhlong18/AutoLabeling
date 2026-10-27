@@ -1,6 +1,6 @@
 # Plan — Agent hỗ trợ gán nhãn VTHH
 
-**Đổi scope 27/10/2026:** luồng hiện hành là [Agent-first rồi Sơn và Long review](agent-first-human-review-workflow.md). Agent trở thành bước gán nhãn đề xuất trong luồng chính; giả định one-shot trước và chỉ ca khó mới dùng Agent ở phần dưới là thiết kế cascade lịch sử, không còn mặc định. Chưa triển khai Agent runtime/model calls. Assisted human review khác independent blind reference; protocol/provider/budget còn cần chốt.
+**Làm rõ scope 27/10/2026:** [luồng hiện hành](llm-agent-human-review-workflow.md) là **LLM gán nhãn ban đầu → Agent review/hỗ trợ ca khó → Sơn và Long duyệt cuối**. Agent không là annotator đầu tiên hoặc người phê duyệt gold. Routing/độ sâu review/budget chưa chốt; chi tiết cascade phía dưới là lịch sử, không tự thay quyết định mới. Chưa có LLM/Agent runtime/model calls; assisted human review khác independent blind reference.
 
 Ngày bổ sung: **22/10/2026**, UTC+7. Trạng thái: **thiết kế được bổ sung vào
 lộ trình, chưa triển khai Agent, model calls hoặc labeling workflow**.

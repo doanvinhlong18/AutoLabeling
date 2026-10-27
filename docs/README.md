@@ -3,9 +3,9 @@
 Tài liệu được chuyển từ MaterialGoodsMatchingEngine ngày 17/10/2026. Không chuyển raw datasets, checkpoints, dependencies hoặc lịch sử Git.
 
 - [Kiến trúc end-to-end](entity-matching-end-to-end-architecture-plan.md): raw → labeling/QA → semi-supervised training → Python serving.
-- [Luồng Agent-first ngày 27/10](agent-first-human-review-workflow.md): Agent đề xuất nhãn trước, Sơn và Long review sau; vai trò, phần tái sử dụng/gap, assisted/reference distinction và điều kiện model run thật. Đây là quyết định hiện hành, chưa có Agent runtime.
+- [Luồng LLM → Agent → human ngày 27/10](llm-agent-human-review-workflow.md): LLM gán nhãn ban đầu, Agent review/hỗ trợ ca khó, Sơn và Long duyệt cuối; roles/lineage/gaps/điều kiện run thật. Đây là quyết định hiện hành, chưa có model runtime.
 - [Plan Agent hỗ trợ gán nhãn](agent-assisted-labeling-plan.md): thiết kế cascade lịch sử; ưu tiên mới dẫn tại đầu tài liệu, chưa có runtime/provider calls.
-- [Flow candidate → gold](candidate-to-gold-flow.md): dẫn quyết định Agent-first mới; giữ cascade one-shot/routing/Agent ca khó của ngày 23/10 để truy lịch sử, giữ schema candidate cũ.
+- [Flow candidate → gold](candidate-to-gold-flow.md): dẫn quyết định LLM/Agent/human hiện hành; giữ cascade/routing23/10 để truy lịch sử, không đổi schema candidate cũ.
 - [Annotation contracts v1](annotation-contracts.md): typed packet/submission/revision/release references; importer/history runtime cập nhật ở review store, chưa có gold thật.
 - [Sampling/split theo nhóm](annotation-sampling.md): deterministic planner, cả hai phía records/lineage, conditional sampling probabilities và replay verifier; chưa chạy split thật khi protocol còn nháp.
 - [Review store và calibration](annotation-review-store.md): transactional import/replay/corrections, history/checkpoint verification và initial development agreement; chưa adjudication/gold publisher.
