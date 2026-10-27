@@ -1,6 +1,6 @@
 # EntityMatchingLab
 
-Repo Python cho data processing, labeling có QA, học bán giám sát và inference cho Entity Matching. Khởi tạo local ngày **17/10/2026**. Trạng thái triển khai dưới đây cập nhật **26/10/2026**; kết quả lịch sử không thay kiểm nhận artifact trong checkout hiện tại.
+Repo Python cho data processing, labeling có QA, học bán giám sát và inference cho Entity Matching. Khởi tạo local ngày **17/10/2026**. Mốc triển khai dưới đây là **26/10/2026**, quyết định đổi workflow cập nhật **27/10/2026**; kết quả lịch sử không thay kiểm nhận artifact trong checkout hiện tại.
 
 ## Trạng thái hiện tại
 
@@ -14,7 +14,7 @@ Repo Python cho data processing, labeling có QA, học bán giám sát và infe
 - Cập nhật tiếp: software suite **645 passed/1 Windows skip**; scoped approval và bộ calibration50 development pairs đã sẵn sàng cho Sơn/Long, có development reservations và review store trống. Chưa có human submissions hoặc full annotation pool cho300 resolved labels.
 - Tài liệu [baseline v0 ngày 20/10/2026](docs/catalog-baseline-results.md) ghi 2.224.014 records, 8.217 queries, 80.345 pairs chưa nhãn. Đây là evidence lịch sử; source clone ở checkout hiện tại đã preflight toàn bộ nhưng Long chưa có baseline/lexical output theo xác nhận của Sơn ngày 26/10. **Chưa có** identity labels/gold, identity-aware split, learned attribute extraction, training hoặc inference API. Không coi baseline retrieval là hoàn tất labeling hoặc toàn bộ Phase 01.
 - Global retrieval policy `sellable_sku` vẫn provisional; guideline đã được Sơn duyệt riêng cho calibration development trong config scoped approval. Chưa là full gold policy/QA approval; không suy identity labels từ tên hoặc similarity.
-- Gold v1 ưu tiên human-only: candidate/evidence → blind review/adjudication → QA → versioned release. Task chọn theo ủy quyền: catalog↔catalog cross-company unordered sellable SKU; detailed guideline/experiment protocol còn nháp. [Cascade LLM/Agent](docs/candidate-to-gold-flow.md) là hướng mở rộng sau, chưa provider runtime hoặc approval gọi model.
+- **Đổi luồng ngày 27/10:** candidate/evidence → sampling → Agent đề xuất nhãn → validator → Sơn và Long review → adjudication/QA → versioned release. [Quyết định Agent-first](docs/agent-first-human-review-workflow.md) thay ưu tiên human-only ngày 26/10; Agent runtime và assisted form/contracts chưa có. Bộ calibration hiện tại vẫn là blind mode; provider/model, payload rights và budgets chưa chốt. Task catalog↔catalog cross-company unordered sellable SKU giữ nguyên.
 
 ## Quick start
 

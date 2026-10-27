@@ -1,5 +1,7 @@
 # Calibration 50 cặp — hướng dẫn Sơn và Long
 
+**Lưu ý thay đổi 27/10:** Sơn yêu cầu [Agent gán nhãn trước rồi hai người review](agent-first-human-review-workflow.md). Gói và hướng dẫn dưới đây vẫn là **blind calibration v1 ngày 26/10**, không hiển thị proposal và chưa thực hiện luồng assisted mới. Giữ nguyên release/approval; cần protocol/contracts/form phiên bản mới trước khi coi đây là bộ review sau Agent. Không ghi nhãn model vào packet cũ.
+
 Ngày 26/10/2026. Sơn đã duyệt guideline SKU/unknown và calibration **development-only**; approval lưu trong `configs/annotation/calibration_development_v1.json`, pin chính xác guideline/source/run hashes. Pool500, class floors, final audit và release authority vẫn chờ chốt. Global retrieval domain policy giữ provisional; không suy approval này thành quyền phát hành gold.
 
 ## Trạng thái bàn giao

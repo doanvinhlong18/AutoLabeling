@@ -1,4 +1,6 @@
-# Flow đã chốt: candidate → one-shot → Agent theo nhu cầu → gold
+# Flow candidate → gold và lịch sử thay đổi
+
+**Quyết định hiện hành 27/10/2026:** Sơn đổi sang **Agent đề xuất nhãn trước → Sơn và Long review sau → adjudication/QA → gold**. Xem [luồng Agent-first](agent-first-human-review-workflow.md) cho sampling/validator, exposure, contracts cần bổ sung và điều kiện chạy. Quyết định này thay ưu tiên human-only 26/10 và giả định chỉ ca khó mới qua Agent 23/10. Các mục bên dưới là snapshot cascade lịch sử, không tự áp thứ tự cũ cho luồng mới. Chưa có Agent runtime hoặc nhãn model thật.
 
 **Cập nhật thực thi 26/10/2026:** người dùng đã giao bắt đầu checklist và commit sau task lớn hoàn tất. Gold v1 ưu tiên **human-only**: candidate/evidence → blind review/adjudication → QA → release, theo [experiment contract nháp](gold-v1-experiment-contract.md), [annotation contracts](annotation-contracts.md) và [handoff verifier](candidate-handoff-verification.md). Cascade dưới đây giữ làm thiết kế mở rộng, không là dependency bắt buộc của gold v1. Technical pilot chưa nhãn được triển khai riêng; policy/protocol/human QA chưa tự được duyệt. Không có quyền gọi provider từ cập nhật này.
 
@@ -10,7 +12,7 @@ chất lượng, không phải phương án đã chứng minh tối ưu bằng b
 Tài liệu này là nguồn chốt thứ tự của cascade; plan Agent, kiến trúc L3–L5 và
 UI mô tả cascade theo flow này. Runtime lexical hiện đã có trong code; kết quả chạy thật phải kiểm artifact/report, không suy từ kế hoạch LEX00. Lexical không tự tạo match labels. UI lịch sử: `/flow.html#candidate-to-gold`.
 
-## 1. Flow chính
+## 1. Flow cascade ngày 23/10 — lịch sử
 
 ```mermaid
 flowchart TD

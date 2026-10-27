@@ -1,5 +1,7 @@
 # Experiment contract nháp cho gold v1
 
+**Cập nhật 27/10/2026:** [quyết định Agent-first](agent-first-human-review-workflow.md) thay ưu tiên human-only của draft 26/10 bên dưới. Sơn và Long review sau proposal của Agent; assisted labels không tự là independent reference đo accuracy Agent. Task/target đã chọn giữ nguyên, protocol assisted, model/payload/budget và QA còn phải chốt. Đây chưa là approval/config để gọi provider hoặc tái diễn giải approval blind calibration cũ.
+
 Version tài liệu: `gold_v1_experiment.draft.v1`, ngày 26/10/2026. **DRAFT, chưa approved**, chưa là config kích hoạt annotation. A03 hoàn tất ở mức bản nháp; task đã chọn theo ủy quyền của Sơn, còn matcher/budgets/QA targets và detailed policy cần nhóm xác nhận trước annotation thật.
 
 **Cập nhật scope:** Sơn đã chọn v1-small300 resolved labels và duyệt guideline/calibration50 development. [Bộ calibration](calibration-operator-guide.md) đã chuẩn bị và kiểm riêng, chưa có judgments. Approval này không đóng full experiment/pool/split/class-floor/QA protocol trong tài liệu nháp này.
