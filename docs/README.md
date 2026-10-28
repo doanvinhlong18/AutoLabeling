@@ -3,7 +3,7 @@
 Tài liệu được chuyển từ MaterialGoodsMatchingEngine ngày 17/10/2026. Không chuyển raw datasets, checkpoints, dependencies hoặc lịch sử Git.
 
 - [Tổng kết đề tài và tiến độ ngày 28/10](tong-ket-de-tai-28-10-2026.md): quá trình mở rộng từ ứng dụng VTHH sang Entity Matching ít nhãn, kiến trúc toàn đồ án, bằng chứng tiến độ, điều kiện còn thiếu và hướng dẫn theo đủ 20 slide. Bản Word 27 trang nằm trong artifacts local.
-- [Kịch bản trình bày tối 28/10](kich-ban-trinh-bay-28-10-2026.md): bản ngắn 5–7 phút, thứ tự mở slide, lời thoại, câu chuyển ý, câu hỏi cần chốt và phương án rút gọn một phút. Bản Word 3 trang nằm cùng thư mục artifacts của báo cáo đầy đủ.
+- [Kịch bản trình bày tối 28/10](kich-ban-trinh-bay-28-10-2026.md): bản ngắn khoảng 6–8 phút, thứ tự mở slide, lời thoại có giải thích cách đếm số liệu, câu hỏi cần chốt và phương án rút gọn một phút. Bản Word 4 trang gồm 3 trang lời thoại và 1 trang phương pháp/dẫn chứng, nằm cùng thư mục artifacts của báo cáo đầy đủ.
 - [Kiến trúc end-to-end](entity-matching-end-to-end-architecture-plan.md): raw → labeling/QA → semi-supervised training → Python serving.
 - [Luồng LLM → Agent → human ngày 27/10](llm-agent-human-review-workflow.md): LLM gán nhãn ban đầu, Agent review/hỗ trợ ca khó, Sơn và Long duyệt cuối; roles/lineage/gaps/điều kiện run thật. Quyết định hiện hành đã có prototype, chưa live model run.
 - [Nghiệm thu cơ chế LLM/Agent](llm-agent-acceptance.md): prototype development đã chạy demo scripted, source preparation, provider adapters, assisted review và evaluation CLI; chưa có live model/business quality hoặc gold.
