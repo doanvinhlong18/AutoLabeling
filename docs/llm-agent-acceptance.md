@@ -67,7 +67,9 @@ Mọi input cần permit pin exact input/config/context/provider; toàn batch đ
 
 ## 4. Sơn và Long duyệt sau máy
 
-Mỗi người nhận riêng HTML/JSON reviewer slot; source evidence và guideline nhúng trong HTML. Chọn explicit label, có thể khác cả LLM/Agent; unknown phải có reason. Draft lưu theo packet SHA trong browser, JSON giữ timestamp nếu nội dung không đổi. Không tự gửi/import. Đo thời gian review riêng; timestamp export không là công đọc từng cặp.
+Mỗi người nhận riêng HTML/JSON reviewer slot; source evidence và guideline nhúng trong HTML. Form cập nhật28/10 hiển thị hai hàng hóa và unit tin cậy cạnh nhau, kết quả sau Agent nổi bật, LLM ban đầu cùng giải thích giữ riêng. Người duyệt chọn **Đồng ý và tiếp** để xác nhận nhãn sau Agent, hoặc **Sửa nhãn** rồi chọn nhãn/lý do và **Lưu nhãn và tiếp**. Unknown cần reason; khi đồng ý unknown, lấy reason hợp lệ đang có ở đề xuất Agent, nếu chưa có thì yêu cầu người duyệt chọn. Không tự tính máy là human acceptance.
+
+Xem cặp, mở phần sửa hoặc chỉ chọn nhãn chưa lưu không tăng số đã duyệt. Lựa chọn đang sửa là draft riêng; export chỉ chứa các quyết định đã xác nhận/lưu. Hủy sửa giữ quyết định đã lưu trước đó. Sau lưu chuyển sang cặp chưa duyệt tiếp theo; sidebar có lọc đã/chưa duyệt. Chỉ số giữ/sửa đếm nhãn human giống/khác nhãn Agent, không phải accuracy. Draft cũ cùng packet được giữ; keys vẫn gắn packet SHA, timestamp export giữ nguyên khi judgments không đổi. Không tự gửi/import. Đo thời gian review riêng; timestamp export không là công đọc từng cặp.
 
 ```powershell
 uv run --locked emlab compare-assisted-reviews --run-dir <RUN_ASSISTED> `
@@ -105,6 +107,16 @@ Agent effect tách wrong→correct, correct→wrong và wrong→wrong trên comp
 - Browser visual/interaction QA dùng HTTP localhost với data giả; Node harness kiểm draft/download/replay. Không suy đã kiểm mọi browser/direct-file behavior.
 
 Checklist local: `nhatky/CHECKLIST_LLM_AGENT.md`; nhật ký ghi focused/full checks và commit. Training/serving, full extractor và gold publisher là các bước khác.
+
+## Cập nhật giao diện duyệt ngày 28/10/2026
+
+Theo yêu cầu Sơn, human xem kết quả LLM/Agent đã có rồi **đồng ý hoặc sửa nhãn**, không phải chọn nhãn từ đầu cho mọi cặp. Layout tách danh sách tiến độ, hai hàng hóa và unit tin cậy, nhãn sau Agent cùng nhãn LLM gốc, khu vực quyết định human; evidence/guideline xem thêm khi cần.
+
+- Focused assisted **80 passed**; full `uv run --locked pytest -q` **725 passed,1 skipped trong67.07giây**. Skip Windows symlink cũ; không thêm skip mới. Ruff check/format PASS106files; dependencies không đổi. Đây là kiểm thử phần mềm với fabricated fixtures, không matching accuracy.
+- Node harness kiểm accept post-Agent, sửa nhãn rồi lưu, cancel, draft chưa lưu không vào export, unknown reason, bản lưu cũ, isolation theo packet, opaque task IDs, filter và hoàn tất toàn bộ; JSON output vẫn qua typed submission validator. Thời điểm export giữ nguyên khi judgments không đổi.
+- Browser QA trên demo giả dùng tab riêng: mở chưa duyệt không tự nhận nhãn; đồng ý tăng progress và chuyển cặp; sửa unknown phải có reason và lưu rồi mới đếm. Bản bàn giao mới không kế thừa các thao tác QA do packet/run khác; trang cũ không bị sửa hoặc xóa draft.
+- Demo local mới `artifacts/assisted-review-ui-2026-10-28/run-v2`, manifest SHA256 `ee561b44fa01f6990d597e785a349158ce3486b99e33c733610d9eaf9e95e779`, publish/reload/evaluation PASS. 20fixturepairs/45scriptedcalls/5tools là kịch bản phần mềm. Chưa provider thật, human nghiệp vụ hoặc gold. Run28/10 tách bản nghiệm thu27/10; không ghi đè artifacts đã seal.
+- Bằng chứng bố cục `artifacts/assisted-review-ui-2026-10-28/review-layout-final.png`. Comparator vẫn stateless, chưa assisted append-only corrections/adjudication. Việc đổi giao diện không bỏ các gate nguồn/quyền/semantic QA.
 
 ## 7. Checkpoint nghiệm thu27/10/2026
 
