@@ -161,6 +161,10 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 - [x] G02b — Planner reservation-aware version riêng: giữ 1.715 records/29 groups ở development;
   thử metadata plan 200 train/300 development/50 held-out candidates, replay PASS; chưa final split 10k.
   Xem [reserved sampling](../docs/reserved-sampling.md).
+- [x] G02c — Tích hợp chọn lọc báo cáo lexical của Long (`22e7c43`), sửa directed-rank
+  cutoff, baseline snapshot/hash và monitor failure. Schema report v2 ghi rõ v0
+  chỉ có top-10; chạy read-only pilot 100 queries/4.801 pairs, quality NOT_RUN.
+  Xem [đánh giá và kết quả tích hợp](../docs/lexical-report-integration.md).
 
 - [ ] Reuse lexical/evidence đã kiểm; đo diversity, rank/unit/missing slices; không
   coi pilot 100 queries là full annotation pool. Embedding chỉ thêm nếu có lợi ích đo được.
@@ -310,9 +314,9 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 | G00 | PASS | Checklist/gates, local links và ignore isolation PASS | `63faa17` |
 | G01 | PASS (offline foundation) | Contracts mới + guideline v0 + protocol D01–D03 draft + 12 fabricated cases; 28 focused / 778 full passed, 1 Windows skip; Ruff 113 files PASS; chưa runtime integration/approval nghiệp vụ | `efa13c8` |
 | G03 | PASS (offline MVP) | 31 tools tests + 28 contracts tests = 59 focused; full 809 passed, 1 Windows skip; Ruff 116 files PASS. Tools library chưa nối Agent runtime; chưa quality trên business data | `7a8a178` |
-| G02 | IN_PROGRESS (G02a/G02b PASS kỹ thuật) | G02a `3b70146`; G02b reservations + conditional sampling/replay, 35 focused / 824 full passed, 1 Windows skip; Ruff 121 files PASS. Final pool/targets/split vẫn mở | `a25b0c5` |
+| G02 | IN_PROGRESS (G02a/G02b/G02c kỹ thuật) | G02a `3b70146`; G02b `a25b0c5`; G02c report Long đã sửa, 30 focused / 877 full passed, 1 Windows skip, Ruff PASS; pilot read-only. Final pool/targets/split vẫn mở | Commit G02c trong Git history |
 | G04 | PASS (offline UI MVP) | Blind/assisted timing/checkpoint/opt-in backup; strict blind evidence + legacy HTML compatibility. 53 focused / 830 full passed, 1 Windows skip; Ruff 125 files PASS. Browser QA fabricated, sealed 24-pair run verified và fresh views tạo không API | `0a64570` |
-| G05 | IN_PROGRESS (G05a offline; live NOT_RUN) | Fixture-only harness nối schema/extractor/validator, alias và bounded repair; 17 focused / 847 full passed, 1 Windows skip; Ruff check/format PASS. API keys khóa; chưa adapter Sonnet/dollar budget/publisher, không gọi API | Commit G05a trong Git history |
+| G05 | IN_PROGRESS (G05a offline; live NOT_RUN) | Fixture-only harness nối schema/extractor/validator, alias và bounded repair; 17 focused / 847 full passed, 1 Windows skip; Ruff check/format PASS. API keys khóa; chưa adapter Sonnet/dollar budget/publisher, không gọi API | `d4c5780` |
 | G06–G10 | TODO | Chờ dependencies, human/reference và gates tương ứng; không claim gold | — |
 
 Sau mỗi task lớn cập nhật: expected → observed → commands/results → known limits →

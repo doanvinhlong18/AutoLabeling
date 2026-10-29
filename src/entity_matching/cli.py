@@ -14,11 +14,13 @@ from entity_matching.config import (
     read_config,
 )
 from entity_matching.ingestion.inspection import InspectionError, inspect_source
+from entity_matching.lexical.report_commands import register_reporting_commands
 
 app = typer.Typer(
     no_args_is_help=True,
     help="EntityMatchingLab: versioned data contracts and read-only ingestion preflight.",
 )
+register_reporting_commands(app)
 
 
 @app.command("assisted-demo")
