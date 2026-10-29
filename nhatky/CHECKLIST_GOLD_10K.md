@@ -172,10 +172,14 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
   1.200 queries: pool **63.655 unique pairs** / 1.300 queries, vượt quota 30k.
   Checkpoint/resume và independent source/bundle checker PASS, không gọi API.
   [Kết quả và lệnh chạy](../docs/expanded-pool-30k.md).
+- [x] G02f — Chuẩn bị **10.000 unique candidate work items**: 8k train / 1k dev /
+  1k held-out. Frame+grouping+sampling replay, source evidence/hash, loader và
+  record-disjoint acceptance PASS. Giữ 2.028 reservation records ở development.
+  Execution blocked, human/gold=0; [hướng dẫn](../docs/workset-10k.md).
 
 - [ ] Reuse lexical/evidence đã kiểm; đo diversity, rank/unit/missing slices; không
   coi pilot 100 queries là full annotation pool. Embedding chỉ thêm nếu có lợi ích đo được.
-- [ ] Đo component count/size/largest share trên candidate graph; chọn split strategy
+- [x] Đo component count/size/largest share trên candidate graph; chọn split strategy
   bảo toàn record-disjoint. Nếu bỏ cross-boundary pairs, báo số bị loại/coverage ảnh hưởng.
 - [ ] Lock sampling frame, strata, seed, inclusion probabilities/weights; phân biệt random
   trong corpus và random trong candidate pool. Không gọi candidates là hard negatives sẵn.
@@ -331,7 +335,7 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 | G00 | PASS | Checklist/gates, local links và ignore isolation PASS | `63faa17` |
 | G01 | PASS (offline foundation) | Contracts mới + guideline v0 + protocol D01–D03 draft + 12 fabricated cases; 28 focused / 778 full passed, 1 Windows skip; Ruff 113 files PASS; chưa runtime integration/approval nghiệp vụ | `efa13c8` |
 | G03 | PASS (offline MVP) | 31 tools tests + 28 contracts tests = 59 focused; full 809 passed, 1 Windows skip; Ruff 116 files PASS. Tools library chưa nối Agent runtime; chưa quality trên business data | `7a8a178` |
-| G02 | IN_PROGRESS (expanded pool >=30k PASS) | G02e có 63.655 unique candidates; source/bundle checker PASS; 5 focused tests, Ruff PASS. Class/hard targets và final approval vẫn mở; chuẩn bị workset 10k | Commit G02e trong Git history |
+| G02 | IN_PROGRESS (pool >=30k / workset 10k PASS kỹ thuật) | G02e `9907097`: 63.655 candidates; G02f 10k items source/sampling/partition replay PASS. 916 full passed, 1 Windows skip; Ruff PASS. Class/hard targets và final approval vẫn mở | Commit G02f trong Git history |
 | G04 | PASS (offline UI MVP) | Blind/assisted timing/checkpoint/opt-in backup; strict blind evidence + legacy HTML compatibility. 53 focused / 830 full passed, 1 Windows skip; Ruff 125 files PASS. Browser QA fabricated, sealed 24-pair run verified và fresh views tạo không API | `0a64570` |
 | G05 | IN_PROGRESS (G05a offline; live NOT_RUN) | Fixture-only harness nối schema/extractor/validator, alias và bounded repair; 17 focused / 847 full passed, 1 Windows skip; Ruff check/format PASS. API keys khóa; chưa adapter Sonnet/dollar budget/publisher, không gọi API | `d4c5780` |
 | G06 | IN_PROGRESS (G06a/G06b offline) | G06a timing `355e717`; G06b `846be2f`, draft 300 pairs replay PASS, 22 focused / 908 full passed, 1 Windows skip, Ruff PASS. Chưa protocol/packet v2, human reference/adjudication | `846be2f` |
@@ -343,7 +347,7 @@ Ghi hash của G00 ở lần cập nhật sau để tránh vòng lặp commit t�
 
 ## 9. Việc kế tiếp
 
-**G02e đã mở rộng thành 63.655 unique candidates**, vượt quota 30k; giữ pilot cũ và source immutable. Tiếp theo hoàn tất workset 10k, rồi G06c protocol/packet mới, thu reference mù và adjudication. G04 UI/G06a timing có sẵn; G06b draft 300 cặp được giữ reservation trong frame mới. G05 live vẫn NOT_RUN vì keys khóa; còn adapter permit/dollar budget/trace/publisher và benchmark G07. Không nâng planning draft thành human-approved packet hoặc gold.
+**Pool 63.655 và workset 10k đã chuẩn bị, chưa gán nhãn.** Tiếp theo G06c protocol/packet mới, thu reference mù và adjudication; hoàn thiện G05 adapter permit/dollar budget/trace/publisher rồi benchmark G07. G04 UI/G06a timing có sẵn; G06b draft 300 cặp được giữ reservation trong frame mới. G05 live vẫn NOT_RUN vì keys khóa. Không coi workset 10k là 10k resolved/gold, hoặc planning draft là human-approved packet.
 Phần soạn draft/fixtures không cần chờ chốt con số D01/D02, nhưng phải ghi rõ TBD.
 G02 đo pool giúp đóng composition; G04 là dependency kỹ thuật của reference mù G06.
 Checkpoint implementation 29/10: G01/G03, G02a/G02b và G04 có code/tests/doc; API keys đang khóa, không gọi model. Xem [contracts G01](../docs/evidence-annotation-contracts.md) và [tools G03](../docs/deterministic-attribute-tools.md).

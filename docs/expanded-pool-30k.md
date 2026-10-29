@@ -66,6 +66,8 @@ Manifest SHA-256:
 | Component lớn nhất | 4.159 records, khoảng 7,18% |
 | API calls / gold labels | 0 / 0 |
 
+Đối chiếu unordered identities giữ đủ 4.801 cặp pilot cũ, thêm 58.854 cặp mới.
+
 Independent verification PASS trước publication. Đây là pool chưa nhãn, không
 phải 63.655 non_match, match hoặc gold. Quota ≥30k tính trên unique candidates.
 5 focused tests cho expansion/CLI PASS; full workspace tests ghi ở nghiệm thu

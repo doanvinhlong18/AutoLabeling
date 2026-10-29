@@ -1,0 +1,13 @@
+{
+  "schema_version": "annotation_sampling.v1",
+  "version": "expanded-pool.workset10k.draft.v1",
+  "seed": 42,
+  "train_pairs": 8000,
+  "development_pairs": 1000,
+  "held_out_pairs": 1000,
+  "train_weight": 7,
+  "development_weight": 2,
+  "held_out_weight": 1,
+  "grouping": "candidate_components_plus_source_links.v1",
+  "allocation": "proportional_strata_largest_remainder.v1"
+}
