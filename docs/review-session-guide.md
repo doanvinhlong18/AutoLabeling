@@ -53,8 +53,9 @@ quyết định nháp và task references, nên lưu trong storage được phé
   không chia tổng thời gian cho toàn packet nếu mới duyệt một phần. Actions là thao tác
   quan sát được, không phải số quyết định đúng hoặc số gold.
 - `validate_timing_binding` kiểm schema/mode/packet/reviewer/task IDs trước phân tích;
-  sidecar local không được xác thực như đọc thật hay approval. Existing calibration
-  store/report chưa tự import timing; phần nối báo cáo/revisions thuộc G06/G08.
+  sidecar local không được xác thực như đọc thật hay approval. G06a đã có báo cáo
+  opt-in [calibration timing](calibration-timing-guide.md); store chưa tự nhập timing
+  vào revisions. Báo cáo cumulative không tách được thời gian initial review.
 
 ## QA đã thực hiện
 

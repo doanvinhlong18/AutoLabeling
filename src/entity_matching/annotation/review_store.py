@@ -414,6 +414,23 @@ def read_initial_development_judgments(directory: Path):
         raise ReviewStoreError("Initial development judgment access failed") from None
 
 
+def read_development_timing_context(directory: Path):
+    """Coordinator-only verified assignments and initial-presence keys, no labels."""
+    try:
+        with _open(directory) as (connection, metadata, anchor):
+            if metadata.context.purpose != "development":
+                raise ReviewStoreError("Timing calibration cannot consume another purpose")
+            state = _state(connection, metadata, anchor)
+            return (
+                metadata.reviewer_ids,
+                tuple(state["packets"].values()),
+                frozenset(state["initial"]),
+                state["head_sha256"],
+            )
+    except (OSError, ValueError, TypeError, KeyError, sqlite3.Error):
+        raise ReviewStoreError("Development timing context access failed") from None
+
+
 def reviewer_checkpoint(
     directory: Path, *, assigned_reviewer_id: str, expected_packet_sha256: Sha256
 ):

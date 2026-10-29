@@ -315,7 +315,10 @@ def import_review_submission_command(
 
 
 @app.command("calibration-report")
-def calibration_report_command(store_dir: Annotated[Path, typer.Option()]) -> None:
+def calibration_report_command(
+    store_dir: Annotated[Path, typer.Option()],
+    timing: Annotated[list[Path] | None, typer.Option()] = None,
+) -> None:
     """Aggregate initial development judgments; held-out/train are rejected."""
     import json
 
@@ -323,7 +326,15 @@ def calibration_report_command(store_dir: Annotated[Path, typer.Option()]) -> No
     from entity_matching.annotation.review_store import ReviewStoreError
 
     try:
-        report = calibration_report(store_dir)
+        if timing:
+            from entity_matching.annotation.calibration_timing import (
+                load_timing_sidecars,
+                timed_calibration_report,
+            )
+
+            report = timed_calibration_report(store_dir, load_timing_sidecars(timing))
+        else:
+            report = calibration_report(store_dir)
     except ReviewStoreError:
         typer.echo("Error: Development calibration report failed", err=True)
         raise typer.Exit(code=1) from None

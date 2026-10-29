@@ -230,6 +230,10 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G06 — Reference mù và calibration 300–500 cặp
 
+- [x] G06a — Join timing sidecar với assignments đã kiểm của development store;
+  tổng hợp coverage/active/wall, giữ agreement initial độc lập, chặn nhầm mode,
+  cộng trùng snapshot và store drift. CLI `calibration-report --timing ...`;
+  [hướng dẫn](../docs/calibration-timing-guide.md). Demo chỉ SOFTWARE_FIXTURE_ONLY.
 - [ ] G04 PASS trước thu human reference; sample thuộc development, có diversity/class
   coverage và sampling design. Không mặc định 300–500 đủ mọi metric/slice.
 - [ ] Sơn/Long initial judgments mù, ghi timing/exposure, đối chiếu và adjudicate; giữ
@@ -314,10 +318,11 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 | G00 | PASS | Checklist/gates, local links và ignore isolation PASS | `63faa17` |
 | G01 | PASS (offline foundation) | Contracts mới + guideline v0 + protocol D01–D03 draft + 12 fabricated cases; 28 focused / 778 full passed, 1 Windows skip; Ruff 113 files PASS; chưa runtime integration/approval nghiệp vụ | `efa13c8` |
 | G03 | PASS (offline MVP) | 31 tools tests + 28 contracts tests = 59 focused; full 809 passed, 1 Windows skip; Ruff 116 files PASS. Tools library chưa nối Agent runtime; chưa quality trên business data | `7a8a178` |
-| G02 | IN_PROGRESS (G02a/G02b/G02c kỹ thuật) | G02a `3b70146`; G02b `a25b0c5`; G02c report Long đã sửa, 30 focused / 877 full passed, 1 Windows skip, Ruff PASS; pilot read-only. Final pool/targets/split vẫn mở | Commit G02c trong Git history |
+| G02 | IN_PROGRESS (G02a/G02b/G02c kỹ thuật) | G02a `3b70146`; G02b `a25b0c5`; G02c report Long đã sửa, 30 focused / 877 full passed, 1 Windows skip, Ruff PASS; pilot read-only. Final pool/targets/split vẫn mở | `001dcff` |
 | G04 | PASS (offline UI MVP) | Blind/assisted timing/checkpoint/opt-in backup; strict blind evidence + legacy HTML compatibility. 53 focused / 830 full passed, 1 Windows skip; Ruff 125 files PASS. Browser QA fabricated, sealed 24-pair run verified và fresh views tạo không API | `0a64570` |
 | G05 | IN_PROGRESS (G05a offline; live NOT_RUN) | Fixture-only harness nối schema/extractor/validator, alias và bounded repair; 17 focused / 847 full passed, 1 Windows skip; Ruff check/format PASS. API keys khóa; chưa adapter Sonnet/dollar budget/publisher, không gọi API | `d4c5780` |
-| G06–G10 | TODO | Chờ dependencies, human/reference và gates tương ứng; không claim gold | — |
+| G06 | IN_PROGRESS (G06a offline) | Timing sidecar join/report + CLI và fixture demo; 60 focused / 891 full passed, 1 Windows skip; Ruff PASS. Chưa thu reference người thật 300–500 cặp/adjudication | Commit G06a trong Git history |
+| G07–G10 | TODO | Chờ human/reference, benchmark và gates tương ứng; không claim gold | — |
 
 Sau mỗi task lớn cập nhật: expected → observed → commands/results → known limits →
 commit hash. Các quyết định nghiệp vụ chưa có vẫn WAITING_DECISION, không tick giả.
@@ -325,7 +330,7 @@ Ghi hash của G00 ở lần cập nhật sau để tránh vòng lặp commit t�
 
 ## 9. Việc kế tiếp
 
-**G01/G03 hoàn tất phạm vi offline; G02a/G02b đã kiểm pool/component và reservation-aware sampling. Tiếp theo G02:** mở rộng frame và đặc tả sampling/split; G04 timing/backup đã nghiệm thu MVP và commit riêng. G05a có harness schema/retry offline; G05 live giữ NOT_RUN vì keys khóa. Phần kế tiếp G05 là adapter có permit/dollar budget/trace/publisher; G06 còn công cụ nhập timing/reference và quyết định con người.
+**G01/G03 hoàn tất phạm vi offline; G02a/G02b/G02c có pool/component, reservation-aware sampling và report lexical Long đã sửa. Tiếp theo G02:** mở rộng frame và đặc tả sampling/split. G04 UI và G06a timing report đã có, chuẩn bị thu reference mù. G05a có harness schema/retry offline; G05 live giữ NOT_RUN vì keys khóa. Phần kế tiếp G05 là adapter có permit/dollar budget/trace/publisher; G06 còn sample/reference thật, adjudication và quyết định con người.
 Phần soạn draft/fixtures không cần chờ chốt con số D01/D02, nhưng phải ghi rõ TBD.
 G02 đo pool giúp đóng composition; G04 là dependency kỹ thuật của reference mù G06.
 Checkpoint implementation 29/10: G01/G03, G02a/G02b và G04 có code/tests/doc; API keys đang khóa, không gọi model. Xem [contracts G01](../docs/evidence-annotation-contracts.md) và [tools G03](../docs/deterministic-attribute-tools.md).
