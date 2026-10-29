@@ -5,6 +5,7 @@ import typer
 
 from entity_matching import __version__
 from entity_matching.annotation.expansion_commands import register_expansion_commands
+from entity_matching.annotation.labeling_commands import register_labeling_commands
 from entity_matching.annotation.reference_commands import register_reference_commands
 from entity_matching.catalog.contracts import BaselineConfig
 from entity_matching.catalog.pipeline import build_baseline
@@ -25,6 +26,7 @@ app = typer.Typer(
 register_reporting_commands(app)
 register_reference_commands(app)
 register_expansion_commands(app)
+register_labeling_commands(app)
 
 
 @app.command("assisted-demo")

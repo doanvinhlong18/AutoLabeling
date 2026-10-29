@@ -154,7 +154,12 @@ def render_assisted_form(packet, *, session=True):
     }
     if not session:
         payload.pop("review_mode")
-    script = SCRIPT if session else LEGACY_SCRIPT
+    return render_assisted_payload(payload, session=session)
+
+
+def render_assisted_payload(payload, *, session=True, script=None):
+    """Shared presentation only; each caller owns its versioned packet validation."""
+    script = script if script is not None else SCRIPT if session else LEGACY_SCRIPT
     data = json.dumps(payload, ensure_ascii=False)
     for old, new in (
         ("&", "\\u0026"),

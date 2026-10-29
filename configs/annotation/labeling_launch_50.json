@@ -1,0 +1,5 @@
+{
+  "schema_version": "candidate_labeling_launch.v1",
+  "setup_directory": "data/annotation/labeling-ready-50-v2",
+  "setup_manifest_sha256": "699327108a048519fb938e27d141aed91494cd94b12b72418cb3da07e192ef74"
+}

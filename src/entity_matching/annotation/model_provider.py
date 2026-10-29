@@ -18,6 +18,7 @@ class ModelReply:
     input_tokens: int | None
     output_tokens: int | None
     finish_reason: str = "stop"
+    stop_reason: str | None = None
 
 
 class ProviderError(AssistedError):
@@ -162,6 +163,9 @@ class HHTechProvider:
                 response["model"],
                 *counts,
                 "stop" if response["stop_reason"] == "end_turn" else "incomplete",
+                stop_reason=response["stop_reason"]
+                if isinstance(response["stop_reason"], str)
+                else None,
             )
         except ProviderError:
             raise

@@ -221,18 +221,27 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G05 — Sonnet theo schema mới và bounded retry
 
+- [x] G05b — Setup end-to-end train batch 50: Sonnet evidence schema → Opus
+  review/independent mode, 3 tools read-only, source/alias validator, retry chung
+  tối đa 1; durable call/token reservations, OS lock, không replay uncertain calls.
+  Hai trang review và import JSON append revisions đã kiểm bằng fixture/HTTP mock.
+  Setup thật + PowerShell preflight PASS, **0 API calls**, chỉ cần mở key và chạy.
+  [Lệnh chạy](../docs/run-labeling-50.md). HH Tech provider nền: `6967d39`.
+
 - [x] **G05a offline:** diễn tập schema/extractor/validator bằng fixture tape,
   alias evidence, source preflight, retry JSON/truncation tối đa một lần và caps
   call/token/request/output/time; không provider/API. Xem
   [phạm vi và phần còn thiếu](../docs/evidence-labeler-rehearsal.md).
   Đây chưa là adapter Sonnet, dollar budget hay artifact publisher mới.
 
-- [ ] Nối schema/extractor/validator; lỗi kỹ thuật retry tối đa **1 lần** với diagnostic
+- [x] Nối schema/extractor/validator; lỗi kỹ thuật retry tối đa **1 lần** với diagnostic
   được khử nhạy cảm; retry nằm trong call/token/time/budget caps, trace riêng.
-- [ ] Không retry semantic unknown; source/scope/hash sai không sửa bằng model. Không
+- [x] Không retry semantic unknown; source/scope/hash sai không sửa bằng model. Không
   tự replay cả batch có phí; lưu checkpoints và failure queue rõ ràng.
-- [ ] Chạy smoke fabricated → 50 development → 300 development, mỗi batch cần scope/cap
-  rõ. Có stop rule khi lỗi/auth/credit/latency bất thường; không ép đủ counts bằng rerun.
+- [ ] Chạy live 50 **train assisted** từ setup đã chuẩn bị, rồi nghiệm thu trước scale.
+  Reference development 300 giữ mù, không gửi proposal trước khi thu nhãn người.
+  Dev live benchmark thuộc G07 sau reference. Scope/caps/stop rules đã có;
+  live vẫn NOT_RUN vì key khóa, không ép đủ counts bằng rerun.
 - [ ] Đo valid-first-pass, retry recovery, unrecovered failures, usage missing/cache,
   latency và chi phí theo key. Giá/bill unknown giữ null, không ghi giả 0.
 - **DoD:** retry/output có fixture tests và live evidence; ngưỡng lỗi tạm từ dev có
@@ -279,6 +288,10 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G08 — Review store, adjudication và QA/release runtime
 
+- [x] G08a — Machine-assisted review mới: hai packet riêng, explicit đồng ý/sửa,
+  backup/timing/export, kiểm exposure/source/result/reviewer và append human
+  revisions idempotent; báo paired disagreements. Không dùng như initial blind
+  reference, không tự consensus thành gold. Node UI harness/export/import PASS.
 - [ ] Import/replay assisted và blind đúng contracts; initial/revisions/adjudication
   append-only; chống exposure/source/assignment mismatch và double counting.
 - [ ] Implement audit sampler/weights, escalation/HOLD/PASS và change-impact queue theo
@@ -337,9 +350,11 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 | G03 | PASS (offline MVP) | 31 tools tests + 28 contracts tests = 59 focused; full 809 passed, 1 Windows skip; Ruff 116 files PASS. Tools library chưa nối Agent runtime; chưa quality trên business data | `7a8a178` |
 | G02 | IN_PROGRESS (pool >=30k / workset 10k PASS kỹ thuật) | G02e `9907097`: 63.655 candidates; G02f 10k items source/sampling/partition replay PASS. 916 full passed, 1 Windows skip; Ruff PASS. Class/hard targets và final approval vẫn mở | Commit G02f trong Git history |
 | G04 | PASS (offline UI MVP) | Blind/assisted timing/checkpoint/opt-in backup; strict blind evidence + legacy HTML compatibility. 53 focused / 830 full passed, 1 Windows skip; Ruff 125 files PASS. Browser QA fabricated, sealed 24-pair run verified và fresh views tạo không API | `0a64570` |
-| G05 | IN_PROGRESS (G05a offline; live NOT_RUN) | Fixture-only harness nối schema/extractor/validator, alias và bounded repair; 17 focused / 847 full passed, 1 Windows skip; Ruff check/format PASS. API keys khóa; chưa adapter Sonnet/dollar budget/publisher, không gọi API | `d4c5780` |
+| G05 | READY_FOR_USER_LIVE_LAUNCH (live NOT_RUN) | G05a `d4c5780`; provider `6967d39`; G05b real train setup 50 + preflight PASS, 49 focused / 934 full passed, 1 Windows skip, Ruff PASS; usage USD null external meter, caps request/token, 0 API calls | Commit setup G05b trong Git history |
 | G06 | IN_PROGRESS (G06a/G06b offline) | G06a timing `355e717`; G06b `846be2f`, draft 300 pairs replay PASS, 22 focused / 908 full passed, 1 Windows skip, Ruff PASS. Chưa protocol/packet v2, human reference/adjudication | `846be2f` |
-| G07–G10 | TODO | Chờ human/reference, benchmark và gates tương ứng; không claim gold | — |
+| G07 | TODO | Chờ blind human reference và benchmark; không claim quality từ máy đồng thuận | — |
+| G08 | IN_PROGRESS (G08a assisted review PASS) | Export/import hai người có revisions và disagreements; chưa adjudication/audit/release gold | Cùng commit setup G05b |
+| G09–G10 | TODO | Chờ human/reference, benchmark và gates tương ứng; không claim gold | — |
 
 Sau mỗi task lớn cập nhật: expected → observed → commands/results → known limits →
 commit hash. Các quyết định nghiệp vụ chưa có vẫn WAITING_DECISION, không tick giả.
@@ -347,7 +362,7 @@ Ghi hash của G00 ở lần cập nhật sau để tránh vòng lặp commit t�
 
 ## 9. Việc kế tiếp
 
-**Pool 63.655 và workset 10k đã chuẩn bị, chưa gán nhãn.** Tiếp theo G06c protocol/packet mới, thu reference mù và adjudication; hoàn thiện G05 adapter permit/dollar budget/trace/publisher rồi benchmark G07. G04 UI/G06a timing có sẵn; G06b draft 300 cặp được giữ reservation trong frame mới. G05 live vẫn NOT_RUN vì keys khóa. Không coi workset 10k là 10k resolved/gold, hoặc planning draft là human-approved packet.
+**Pool 63.655, workset 10k và setup model→Agent→hai người review đã sẵn sàng.** Mở lại hai key rồi chạy `scripts/Run-Labeling50.ps1`; cấu hình mặc định chỉ 50 train pairs, request/token-capped và USD meter ngoài. Không có live call trong đợt setup. Sau user review: tối ưu prompt/router trên reference mù G06/G07, adjudication/QA/release G08. Không coi setup READY, machine labels hoặc workset 10k là gold.
 Phần soạn draft/fixtures không cần chờ chốt con số D01/D02, nhưng phải ghi rõ TBD.
 G02 đo pool giúp đóng composition; G04 là dependency kỹ thuật của reference mù G06.
 Checkpoint implementation 29/10: G01/G03, G02a/G02b và G04 có code/tests/doc; API keys đang khóa, không gọi model. Xem [contracts G01](../docs/evidence-annotation-contracts.md) và [tools G03](../docs/deterministic-attribute-tools.md).

@@ -65,7 +65,7 @@ function firstTask(payload){return (payload.packet||payload).tasks[0].task_id;}
  }
  await app.restore(backup);assert.match(app.e['session-status'].textContent,/Đã khôi phục/);
  app.e.download.click();const submission=await last();
- assert.equal(submission.schema_version,fixture.mode==='assisted'?'assisted_review_submission.v1':'annotation_submission.v1');
+ assert.equal(submission.schema_version,fixture.submission_schema || (fixture.mode==='assisted'?'assisted_review_submission.v1':'annotation_submission.v1'));
  assert.equal('timing' in submission,false);
  // File writing is opt-in; periodic writes only occur after the explicit picker action.
  let bound=launch(fixture.payload,{picker:true});assert.equal(bound.writes.length,0);
