@@ -206,6 +206,12 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G05 — Sonnet theo schema mới và bounded retry
 
+- [x] **G05a offline:** diễn tập schema/extractor/validator bằng fixture tape,
+  alias evidence, source preflight, retry JSON/truncation tối đa một lần và caps
+  call/token/request/output/time; không provider/API. Xem
+  [phạm vi và phần còn thiếu](../docs/evidence-labeler-rehearsal.md).
+  Đây chưa là adapter Sonnet, dollar budget hay artifact publisher mới.
+
 - [ ] Nối schema/extractor/validator; lỗi kỹ thuật retry tối đa **1 lần** với diagnostic
   được khử nhạy cảm; retry nằm trong call/token/time/budget caps, trace riêng.
 - [ ] Không retry semantic unknown; source/scope/hash sai không sửa bằng model. Không
@@ -305,8 +311,8 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 | G01 | PASS (offline foundation) | Contracts mới + guideline v0 + protocol D01–D03 draft + 12 fabricated cases; 28 focused / 778 full passed, 1 Windows skip; Ruff 113 files PASS; chưa runtime integration/approval nghiệp vụ | `efa13c8` |
 | G03 | PASS (offline MVP) | 31 tools tests + 28 contracts tests = 59 focused; full 809 passed, 1 Windows skip; Ruff 116 files PASS. Tools library chưa nối Agent runtime; chưa quality trên business data | `7a8a178` |
 | G02 | IN_PROGRESS (G02a/G02b PASS kỹ thuật) | G02a `3b70146`; G02b reservations + conditional sampling/replay, 35 focused / 824 full passed, 1 Windows skip; Ruff 121 files PASS. Final pool/targets/split vẫn mở | `a25b0c5` |
-| G04 | PASS (offline UI MVP) | Blind/assisted timing/checkpoint/opt-in backup; strict blind evidence + legacy HTML compatibility. 53 focused / 830 full passed, 1 Windows skip; Ruff 125 files PASS. Browser QA fabricated, sealed 24-pair run verified và fresh views tạo không API | Commit G04 trong Git history |
-| G05 | NOT_RUN (live) | API keys bị user khóa; chưa nối schema mới/retry runtime; không gọi provider để kiểm key | — |
+| G04 | PASS (offline UI MVP) | Blind/assisted timing/checkpoint/opt-in backup; strict blind evidence + legacy HTML compatibility. 53 focused / 830 full passed, 1 Windows skip; Ruff 125 files PASS. Browser QA fabricated, sealed 24-pair run verified và fresh views tạo không API | `0a64570` |
+| G05 | IN_PROGRESS (G05a offline; live NOT_RUN) | Fixture-only harness nối schema/extractor/validator, alias và bounded repair; 17 focused / 847 full passed, 1 Windows skip; Ruff check/format PASS. API keys khóa; chưa adapter Sonnet/dollar budget/publisher, không gọi API | Commit G05a trong Git history |
 | G06–G10 | TODO | Chờ dependencies, human/reference và gates tương ứng; không claim gold | — |
 
 Sau mỗi task lớn cập nhật: expected → observed → commands/results → known limits →
@@ -315,7 +321,7 @@ Ghi hash của G00 ở lần cập nhật sau để tránh vòng lặp commit t�
 
 ## 9. Việc kế tiếp
 
-**G01/G03 hoàn tất phạm vi offline; G02a/G02b đã kiểm pool/component và reservation-aware sampling. Tiếp theo G02:** mở rộng frame và đặc tả sampling/split; G04 timing/backup đã nghiệm thu MVP và commit riêng. G05 live giữ NOT_RUN vì keys khóa; phần nối schema/retry offline có thể làm ở task kế tiếp.
+**G01/G03 hoàn tất phạm vi offline; G02a/G02b đã kiểm pool/component và reservation-aware sampling. Tiếp theo G02:** mở rộng frame và đặc tả sampling/split; G04 timing/backup đã nghiệm thu MVP và commit riêng. G05a có harness schema/retry offline; G05 live giữ NOT_RUN vì keys khóa. Phần kế tiếp G05 là adapter có permit/dollar budget/trace/publisher; G06 còn công cụ nhập timing/reference và quyết định con người.
 Phần soạn draft/fixtures không cần chờ chốt con số D01/D02, nhưng phải ghi rõ TBD.
 G02 đo pool giúp đóng composition; G04 là dependency kỹ thuật của reference mù G06.
 Checkpoint implementation 29/10: G01/G03, G02a/G02b và G04 có code/tests/doc; API keys đang khóa, không gọi model. Xem [contracts G01](../docs/evidence-annotation-contracts.md) và [tools G03](../docs/deterministic-attribute-tools.md).
