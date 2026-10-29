@@ -6,6 +6,7 @@ import html
 import json
 
 from entity_matching.annotation.contracts import contract_sha256
+from entity_matching.annotation.review_session import SESSION_HTML, SESSION_SCRIPT
 
 CSS = """
 :root{font-family:Segoe UI,Arial,sans-serif;color:#183137;background:#f3f6f5}
@@ -90,11 +91,34 @@ text('reviewer',packet.reviewer_id);render();
 """
 
 
+SCRIPT += SESSION_SCRIPT
+
+
 def _integrity(value):
     return base64.b64encode(hashlib.sha256(value.encode("utf-8")).digest()).decode("ascii")
 
 
 def render_review_form(packet, records) -> str:
+    from entity_matching.annotation.calibration_packets import CalibrationPacketError, DisplayRecord
+    from entity_matching.annotation.contracts import ReviewPacket
+
+    try:
+        packet = ReviewPacket.model_validate_json(packet.model_dump_json())
+        records = tuple(DisplayRecord.model_validate_json(r.model_dump_json()) for r in records)
+        expected = {r.entity_id: r for t in packet.tasks for r in (t.pair.left, t.pair.right)}
+        supplied = {r.record.entity_id: r for r in records}
+        if len(supplied) != len(records) or any(
+            key not in supplied or supplied[key].record != ref for key, ref in expected.items()
+        ):
+            raise ValueError("Blind display record mismatch")
+        # Only records referenced by this assignment enter the HTML, not an entire corpus.
+        records = tuple(supplied[key] for key in sorted(expected))
+        expected_evidence = {e for task in packet.tasks for e in task.evidence}
+        actual_evidence = {e.reference for record in records for e in record.evidence}
+        if expected_evidence != actual_evidence:
+            raise ValueError("Blind display evidence differs from the authorized packet")
+    except (ValueError, TypeError, AttributeError, KeyError):
+        raise CalibrationPacketError("Blind review form input verification failed") from None
     data = json.dumps(
         {
             "packet": packet.model_dump(mode="json"),
@@ -119,9 +143,9 @@ def render_review_form(packet, records) -> str:
     return f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="{html.escape(csp, quote=True)}"><title>Calibration development · Review</title><style>{CSS}</style></head><body>
 <header><div class="badge">DEVELOPMENT · HUMAN CALIBRATION</div><h1>Đối sánh hàng hóa</h1><div class="muted">Reviewer <span id="reviewer"></span> · <a href="guideline.html" target="_blank" rel="noopener">Đọc guideline</a></div><p>Chọn nhãn từ evidence của hai phía. Không đủ bằng chứng thì chọn unknown. Không trao đổi initial judgment với reviewer còn lại.</p><div id="progress" class="progress"></div></header>
 <main><div class="toolbar"><strong id="position"></strong><span class="spacer"></span><button id="previous">← Cặp trước</button><button id="next">Cặp tiếp →</button></div><section class="panel pair">{record_html}</section>
-<section class="panel"><h2>Judgment của bạn</h2><div class="choices"><button id="label-match" aria-pressed="false">1 · Match — cùng SKU</button><button id="label-non_match" aria-pressed="false">2 · Non-match — khác SKU</button><button id="label-unknown" aria-pressed="false">3 · Unknown — chưa đủ rõ</button></div><p><label for="reason">Reason cho unknown</label><br><select id="reason" disabled><option value="">— Chọn reason —</option value="insufficient_evidence">Thiếu evidence</option><option value="evidence_conflict">Evidence mâu thuẫn</option></select></p><p class="muted">Nhãn bắt đầu để trống. Tên hai phía và evidence observed được đính kèm khi bạn chọn nhãn; unknown giữ cả refs missing/untrusted. Không có score hoặc đề xuất nhãn.</p></section></main>
-<footer class="panel"><div class="toolbar"><button id="download" disabled>Lưu JSON đã chọn</button><button id="finish" class="primary" disabled>Hoàn tất và tải JSON</button></div><p id="message" role="status"></p><div class="muted">Draft lưu trong browser trên máy hiện tại, theo từng packet. Trang không gọi mạng hoặc tự gửi dữ liệu. File JSON cần coordinator kiểm và import; đây chưa là gold. Hãy đo thời gian review riêng.</div></footer>
-<script type="application/json" id="payload">{data}</script><script>{SCRIPT}</script></body></html>'''
+<section class="panel"><h2>Judgment của bạn</h2><div class="choices"><button id="label-match" aria-pressed="false">1 · Match — cùng SKU</button><button id="label-non_match" aria-pressed="false">2 · Non-match — khác SKU</button><button id="label-unknown" aria-pressed="false">3 · Unknown — chưa đủ rõ</button></div><p><label for="reason">Reason cho unknown</label><br><select id="reason" disabled><option value="">— Chọn reason —</option><option value="insufficient_evidence">Thiếu evidence</option><option value="evidence_conflict">Evidence mâu thuẫn</option></select></p><p class="muted">Nhãn bắt đầu để trống. Tên hai phía và evidence observed được đính kèm khi bạn chọn nhãn; unknown giữ cả refs missing/untrusted. Không có score hoặc đề xuất nhãn.</p></section></main>
+<footer class="panel"><div class="toolbar"><button id="download" disabled>Lưu JSON đã chọn</button><button id="finish" class="primary" disabled>Hoàn tất và tải JSON</button></div><p id="message" role="status"></p><div class="muted">Draft lưu trong browser trên máy hiện tại, theo từng packet. Trang không gọi mạng hoặc tự gửi dữ liệu. File JSON cần coordinator kiểm và import; đây chưa là gold. Timing và checkpoint được lưu/xuất riêng ở phần dưới.</div></footer>
+{SESSION_HTML}<script type="application/json" id="payload">{data}</script><script>{SCRIPT}</script></body></html>'''
 
 
 def render_guideline(document: str) -> str:

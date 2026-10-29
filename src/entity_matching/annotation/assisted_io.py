@@ -288,7 +288,10 @@ def load_assisted_run(directory: Path, *, expected_manifest_sha256: str):
                 raise ValueError("Reviewer content binding failed")
             from entity_matching.annotation.assisted_form import render_assisted_form
 
-            if contents[f"reviewer-{index:02d}.html"] != render_assisted_form(packet).encode():
+            if contents[f"reviewer-{index:02d}.html"] not in {
+                render_assisted_form(packet).encode(),
+                render_assisted_form(packet, session=False).encode(),
+            }:
                 raise ValueError("Reviewer form binding failed")
             packets.append(packet)
         if packets and packets[0].reviewer_id == packets[1].reviewer_id:

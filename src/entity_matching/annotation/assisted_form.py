@@ -6,6 +6,7 @@ import json
 from entity_matching.annotation.assisted_contracts import checked
 from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.annotation.review_form import _integrity
+from entity_matching.annotation.review_session import SESSION_HTML, SESSION_SCRIPT
 
 CSS = r"""
 :root{font-family:Arial,sans-serif;color:#173c43;background:#f4f6f6;font-size:16px;line-height:1.5;color-scheme:light}*{box-sizing:border-box}body{margin:0}button,select{font:inherit}button{cursor:pointer;border:1px solid #cedbdc;border-radius:9px;background:#fff;padding:10px 15px;color:#173c43;font-weight:600;min-height:44px}button:hover:not(:disabled){background:#eef5f4;border-color:#7da8a3}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #358a82;outline-offset:3px}button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}
@@ -107,7 +108,11 @@ text('reviewer',data.reviewer_id);el('demo-notice').hidden=data.data_kind!=='fab
 """
 
 
-def render_assisted_form(packet):
+LEGACY_SCRIPT = SCRIPT
+SCRIPT += SESSION_SCRIPT
+
+
+def render_assisted_form(packet, *, session=True):
     packet = checked(packet)
     tasks = []
     for item, result in zip(packet.inputs, packet.results, strict=True):
@@ -140,12 +145,16 @@ def render_assisted_form(packet):
     payload = {
         "packet_sha256": contract_sha256(packet),
         "reviewer_id": packet.reviewer_id,
+        "review_mode": "assisted",
         "created_at": packet.created_at.isoformat(),
         "data_kind": "fabricated"
         if all(item.data_kind == "fabricated" for item in packet.inputs)
         else "business",
         "tasks": tasks,
     }
+    if not session:
+        payload.pop("review_mode")
+    script = SCRIPT if session else LEGACY_SCRIPT
     data = json.dumps(payload, ensure_ascii=False)
     for old, new in (
         ("&", "\\u0026"),
@@ -155,7 +164,7 @@ def render_assisted_form(packet):
         ("\u2029", "\\u2029"),
     ):
         data = data.replace(old, new)
-    csp = f"default-src 'none'; script-src 'sha256-{_integrity(SCRIPT)}'; style-src 'sha256-{_integrity(CSS)}'; base-uri 'none'; form-action 'none'"
+    csp = f"default-src 'none'; script-src 'sha256-{_integrity(script)}'; style-src 'sha256-{_integrity(CSS)}'; base-uri 'none'; form-action 'none'"
     return f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="{html.escape(csp, quote=True)}"><title>Duyệt kết quả ghép cặp</title><style>{CSS}</style></head><body>
 <header class="top"><div class="shell"><div class="topline"><div><div class="eyebrow">ENTITY MATCHING · HUMAN REVIEW</div><h1>Duyệt kết quả ghép cặp</h1><p class="muted">LLM đã gán nhãn, Agent đã review. Bạn kiểm tra và đồng ý hoặc sửa lại.</p></div><span class="reviewer">Người duyệt: <b id="reviewer"></b></span></div><div id="demo-notice" class="notice" hidden>DEMO · Dữ liệu và phản hồi máy đã được tạo sẵn để minh họa. Chưa gọi LLM thật.</div></div></header>
 <div class="shell layout"><aside class="queue" aria-label="Danh sách cặp"><h2>Tiến độ của bạn</h2><strong id="progress"></strong><progress id="progress-bar" value="0" max="1" aria-label="Tiến độ duyệt"></progress><label for="filter" class="muted">Hiển thị</label><select id="filter" class="queue-filter"><option value="all">Tất cả các cặp</option><option value="pending">Chưa duyệt</option><option value="reviewed">Đã duyệt</option></select><nav id="task-list" class="task-list" aria-label="Chọn cặp để duyệt"></nav><div class="queue-stats"><p>Đồng ý <b id="kept">0</b> · Sửa nhãn <b id="corrected">0</b></p><p>Còn lại <b id="remaining">0</b> cặp</p></div></aside>
@@ -165,4 +174,4 @@ def render_assisted_form(packet):
 <section class="panel human" aria-label="Quyết định của người duyệt"><h2>Bạn có đồng ý kết quả này?</h2><p class="muted">Kiểm hai hàng hóa và nhãn sau Agent rồi chọn thao tác.</p><div id="review-status" class="review-status"></div><div class="actions"><button id="agree" class="primary">Đồng ý và tiếp →</button><button id="edit" class="secondary">Sửa nhãn</button></div><div id="editor" class="editor" hidden><b>Chọn nhãn bạn cho là đúng</b><div class="choices"><button id="label-match" aria-pressed="false">Match · Cùng SKU</button><button id="label-non_match" aria-pressed="false">Non-match · Khác SKU</button><button id="label-unknown" aria-pressed="false">Unknown · Chưa đủ thông tin</button></div><div id="reason-field" hidden><label for="reason">Lý do chưa quyết định được</label><select id="reason" disabled><option value="">— Chọn lý do —</option><option value="insufficient_evidence">Thiếu bằng chứng</option><option value="evidence_conflict">Bằng chứng mâu thuẫn</option></select></div><div class="row"><button id="save-edit" class="primary" disabled>Lưu nhãn và tiếp</button><button id="cancel-edit">Hủy</button></div></div><p class="help">Chỉ được tính đã duyệt sau khi bạn đồng ý hoặc lưu nhãn. Nhãn máy ban đầu được giữ nguyên.</p></section></div>
 <section class="panel evidence-box"><details><summary>Đối chiếu bằng chứng nguồn</summary><div id="evidence"></div></details><details><summary>Quy tắc xác định cùng SKU</summary><p id="guideline" class="guideline"></p></details></section>
 <footer><div class="bottom"><p class="muted">Bản lưu riêng cho người duyệt trên browser.</p><div class="export-buttons"><button id="download" disabled>Tải phần đã duyệt</button><button id="finish" class="primary" disabled>Hoàn tất và tải JSON</button></div></div><p id="message" class="message" role="status" aria-live="polite"></p><p class="help">Hai người duyệt riêng. JSON chỉ chứa quyết định đã lưu; trang không tự gửi kết quả và chưa phê duyệt gold.</p></footer></main></div>
-<script type="application/json" id="payload">{data}</script><script>{SCRIPT}</script></body></html>'''
+{SESSION_HTML if session else ""}<script type="application/json" id="payload">{data}</script><script>{script}</script></body></html>'''

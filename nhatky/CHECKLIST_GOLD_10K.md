@@ -189,16 +189,16 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G04 — Review UI mù/assisted, timing và backup (dependency cứng của G06)
 
-- [ ] Reuse blind packet/form; **không chỉ giấu nhãn bằng CSS**: blind payload/DOM/export
+- [x] Reuse blind packet/form; **không chỉ giấu nhãn bằng CSS**: blind payload/DOM/export
   không chứa machine proposals, reviewer khác hoặc gold judgments.
-- [ ] Assisted mode giữ proposal/exposure hashes; dữ liệu đã xem proposal không tái dùng
+- [x] Assisted mode giữ proposal/exposure hashes; dữ liệu đã xem proposal không tái dùng
   như initial blind reference. Packet/version/storage riêng cho từng assignment/mode.
-- [ ] Ghi timing từng cặp và thao tác, active vs wall-clock, focus/visibility/idle;
+- [x] Ghi timing từng cặp và thao tác, active vs wall-clock, focus/visibility/idle;
   không dùng export timestamp làm thời gian đọc; bảo vệ draft/review replay.
-- [ ] Lưu draft định kỳ, có trạng thái thành công/lỗi và khôi phục; phân biệt localStorage
+- [x] Lưu draft định kỳ, có trạng thái thành công/lỗi và khôi phục; phân biệt localStorage
   với backup độc lập. Thiết kế periodic checkpoint export/file write phù hợp quyền browser,
   tránh hứa browser tự download được. Test mất trang, reload, clock và draft chưa lưu.
-- [ ] Browser QA bằng data giả: mù thật, explicit accept/edit, unknown reason, progress,
+- [x] Browser QA bằng data giả: mù thật, explicit accept/edit, unknown reason, progress,
   backup/recovery, export và reviewer isolation. Không thao tác judgment thay người thật.
 - **DoD:** mode không rò nhãn; timing/backup có evidence test; hai người dùng được form
   mà không xem quyết định nhau. UI evidence local không chứa dữ liệu thật trong Git.
@@ -304,8 +304,8 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 | G00 | PASS | Checklist/gates, local links và ignore isolation PASS | `63faa17` |
 | G01 | PASS (offline foundation) | Contracts mới + guideline v0 + protocol D01–D03 draft + 12 fabricated cases; 28 focused / 778 full passed, 1 Windows skip; Ruff 113 files PASS; chưa runtime integration/approval nghiệp vụ | `efa13c8` |
 | G03 | PASS (offline MVP) | 31 tools tests + 28 contracts tests = 59 focused; full 809 passed, 1 Windows skip; Ruff 116 files PASS. Tools library chưa nối Agent runtime; chưa quality trên business data | `7a8a178` |
-| G02 | IN_PROGRESS (G02a/G02b PASS kỹ thuật) | G02a `3b70146`; G02b reservations + conditional sampling/replay, 35 focused / 824 full passed, 1 Windows skip; Ruff 121 files PASS. Final pool/targets/split vẫn mở | Commit G02b trong Git history |
-| G04 | TODO | Blind timing/backup còn mở, không phụ thuộc API | — |
+| G02 | IN_PROGRESS (G02a/G02b PASS kỹ thuật) | G02a `3b70146`; G02b reservations + conditional sampling/replay, 35 focused / 824 full passed, 1 Windows skip; Ruff 121 files PASS. Final pool/targets/split vẫn mở | `a25b0c5` |
+| G04 | PASS (offline UI MVP) | Blind/assisted timing/checkpoint/opt-in backup; strict blind evidence + legacy HTML compatibility. 53 focused / 830 full passed, 1 Windows skip; Ruff 125 files PASS. Browser QA fabricated, sealed 24-pair run verified và fresh views tạo không API | Commit G04 trong Git history |
 | G05 | NOT_RUN (live) | API keys bị user khóa; chưa nối schema mới/retry runtime; không gọi provider để kiểm key | — |
 | G06–G10 | TODO | Chờ dependencies, human/reference và gates tương ứng; không claim gold | — |
 
@@ -315,11 +315,15 @@ Ghi hash của G00 ở lần cập nhật sau để tránh vòng lặp commit t�
 
 ## 9. Việc kế tiếp
 
-**G01/G03 hoàn tất phạm vi offline; G02a/G02b đã kiểm pool/component và reservation-aware sampling. Tiếp theo G02:** mở rộng frame và đặc tả sampling/split; G04 timing/backup là task offline tiếp theo. G05 live giữ NOT_RUN vì keys khóa.
+**G01/G03 hoàn tất phạm vi offline; G02a/G02b đã kiểm pool/component và reservation-aware sampling. Tiếp theo G02:** mở rộng frame và đặc tả sampling/split; G04 timing/backup đã nghiệm thu MVP và commit riêng. G05 live giữ NOT_RUN vì keys khóa; phần nối schema/retry offline có thể làm ở task kế tiếp.
 Phần soạn draft/fixtures không cần chờ chốt con số D01/D02, nhưng phải ghi rõ TBD.
 G02 đo pool giúp đóng composition; G04 là dependency kỹ thuật của reference mù G06.
-Checkpoint implementation 29/10: G01/G03 có code/tests/doc mới; API keys đang khóa, không gọi model. Xem [contracts G01](../docs/evidence-annotation-contracts.md) và [tools G03](../docs/deterministic-attribute-tools.md).
+Checkpoint implementation 29/10: G01/G03, G02a/G02b và G04 có code/tests/doc; API keys đang khóa, không gọi model. Xem [contracts G01](../docs/evidence-annotation-contracts.md) và [tools G03](../docs/deterministic-attribute-tools.md).
 
 Tham chiếu: [guideline hiện có](../docs/material-goods-annotation-guideline.md),
 [workflow](../docs/llm-agent-human-review-workflow.md),
 [HH Tech setup](../docs/hhtech-setup.md), [experiment contract](../docs/gold-v1-experiment-contract.md).
+
+G04 how-to: [review session guide](../docs/review-session-guide.md). File System Access
+API cần browser hỗ trợ và người dùng chọn file; mocked write tests không chứng minh
+permission/filepicker trên mọi máy. Chỉ có timing mới từ khi mở form có session.
