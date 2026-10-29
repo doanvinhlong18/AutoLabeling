@@ -18,7 +18,8 @@ data/
 artifacts/
 models/
 logs/
-nhatky/
+nhatky/*
+!nhatky/CHECKLIST_GOLD_10K.md
 mlruns/
 mlartifacts/
 *.sqlite

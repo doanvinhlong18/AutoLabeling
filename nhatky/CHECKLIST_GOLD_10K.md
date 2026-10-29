@@ -1,0 +1,313 @@
+# Checklist triển khai LLM–Agent → 10k gold
+
+Ngày chốt: **29/10/2026, Asia/Saigon**. Version kế hoạch: **gold-10k.plan.v1**.
+Nguồn quyết định: bản chốt và bốn bổ sung được Sơn giao trong chat hiện tại.
+Đây là workboard mới cho giai đoạn này; checklist cũ giữ làm lịch sử, không suy
+trạng thái hoàn thành từ các checkbox cũ. Chỉ file này được đưa vào Git; các
+nhật ký, dữ liệu nghiệp vụ, credentials và artifacts khác vẫn nằm ngoài Git.
+
+## 1. Mục tiêu và phạm vi đã chốt
+
+- **MVP:** đối sánh catalog–catalog khác công ty, cặp vô hướng, mức sellable SKU.
+- **Đầu ra chính:** tối thiểu **10.000 cặp tự nhiên, unique, resolved match/non_match**,
+  đã được human review và đạt protocol/QA của partition. Đảo A/B không tạo cặp mới.
+- **Mở rộng:** 30.000 cặp chỉ sau khi 10k đạt gate, đủ coverage, năng lực reviewer
+  và ngân sách; không tự chạy thêm để đạt mốc tùy chọn.
+- Unknown, unresolved, execution failure, synthetic và silver chưa được duyệt
+  từng cặp không tính vào quota. Giữ chúng riêng cùng provenance.
+- Dataset card phải tách **human-reviewed train** với **independent reference/test**;
+  không khẳng định chúng có cùng mức kiểm chứng. Counts train/dev/test không đếm trùng.
+- Sonnet 5.5 gán nhãn (`API_KEY_LLM`); Opus 5.5 hỗ trợ/review (`API_KEY_AGENT`) qua HH Tech.
+  Không dùng DeepSeek trong đợt này. Key chỉ ở môi trường, không vào output/Git.
+- Evidence MVP: tên gốc + trusted unit và trạng thái. Context/catalog search là
+  thí nghiệm sau; precedent/web chưa là dependency của MVP.
+- Chưa triển khai training matcher, phục vụ inference hoặc invoice-to-catalog.
+- Không dùng similarity, retrieval rank, tên trùng hay model agreement làm gold.
+
+## 2. Điểm xuất phát đã kiểm tra — không phải nghiệm thu gold
+
+- [x] Đã có source/evidence/candidate contracts và lexical pilot 100 queries/4.801 cặp.
+- [x] Đã có controller, hai key HH Tech, validators cơ bản và form assisted review.
+- [x] Đã có **blind review packet/form riêng** trong `annotation/review_form.py` và
+  `ReviewPacket.v1(review_mode=blind_reference)`; cần mở rộng, không xây lại từ số 0.
+- [x] Pilot thật ngày 29/10 đã thử 50 cặp development: 50 lượt Sonnet, 24 lượt Opus,
+  24 cặp review-ready, 20 invalid_output và 6 provider_error. Không retry/tools.
+  Đây là bằng chứng kết nối/cost pilot, không matching accuracy hoặc human gold.
+- [x] Mốc kiểm thử phần mềm sau cost-pilot: 750 passed, 1 Windows symlink skip;
+  Ruff check/format PASS. Không dùng số test phần mềm thay quality gate nghiệp vụ.
+- [ ] Chưa có nghiệm thu extractor đầy đủ, semantic validator, router đã calibration,
+  reference mù mới, assisted adjudication store hoàn chỉnh hoặc gold release 10k.
+
+Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`,
+`run-v1/manifest.json`, `run-v1/report.json`. Không copy rows/payload/labels thật vào checklist.
+
+## 3. Quy tắc làm việc và commit
+
+1. Mỗi task lớn: kiểm bằng chứng → nêu expected behavior → làm từng logical step
+   → kiểm observed behavior → ghi giới hạn → cập nhật checklist → commit riêng.
+2. `[x]` chỉ khi toàn bộ DoD đạt, có evidence. Code/fixture PASS khác live acceptance.
+   Dùng TODO / IN_PROGRESS / WAITING_DECISION / WAITING_REVIEW / PASS / HOLD khi cần.
+3. **Commit sau mỗi task lớn hoàn tất**, không dồn nhiều giai đoạn; dùng Conventional
+   Commits, mô tả tiếng Việt. Chỉ stage file đúng scope; không gom thay đổi có sẵn,
+   không `git add .`. Không tạo branch, đổi remote hoặc push khi chưa được yêu cầu.
+4. Thay đổi Python: `uv sync --locked`, focused tests, `uv run --locked pytest`,
+   `uv run --locked ruff check .`, `uv run --locked ruff format --check .` và
+   `git diff --check`. Giải thích skip; không coi SKIPPED là PASS. Docs-only kiểm
+   nội dung, liên kết, diff và phạm vi staged; không chạy lại toàn bộ Python vô cớ.
+5. Test dùng fabricated fixtures. Raw bất biến; giữ ID/scope/hash/policy/evidence;
+   không log rows, identifiers nghiệp vụ, giá, contacts, key hoặc raw provider errors.
+6. Held-out tuyệt đối không tham gia chọn rules, prompts, tools, thresholds,
+   checkpoints, quotas theo nhãn hay router. Không gọi API thêm ngoài batch/budget được giao.
+
+## 4. Protocol duyệt và trách nhiệm
+
+| Partition | Protocol | Điều kiện được tính quota |
+|---|---|---|
+| Calibration/reference | Hai người initial judgments mù với model và với nhau; adjudicate | Resolved, đúng policy hiện hành, không đếm trùng với release |
+| Held-out test | Hai người duyệt đầy đủ, độc lập trước adjudication | Đủ judgments, xử lý bất đồng, source/split/QA PASS |
+| Train | Một người duyệt toàn bộ; người kia duyệt mọi ca rủi ro + mẫu ngẫu nhiên | Mỗi cặp có human decision explicit; audit/QA của block PASS |
+| Dev | Reference mù dùng để calibration/so cấu hình; ghi rõ exposure nếu assisted | Purpose development, không tái đặt thành held-out |
+| Chưa duyệt từng cặp | Silver, có thể audit nhưng giữ tên/provenance riêng | Không tính vào 10k |
+
+- Sơn và Long là hai reviewer dự kiến theo workflow hiện có. Phân lịch, người duyệt
+  chính từng batch, adjudicator và quyền release phải được ghi nhận thực tế ở G01.
+- Nếu hai người không giải quyết được: HOLD/unresolved; cần người nghiệp vụ phù hợp
+  hoặc evidence bổ sung. Không ép đồng thuận hoặc tự bổ nhiệm một adjudicator giả.
+- Human đã xem proposal không được ghi lại thành blind judgment bằng cách đổi cờ UI.
+
+## 5. Các quyết định bắt buộc có cấu trúc từ G01
+
+### D01 — Thành phần và khả năng đạt 10k (sơ bộ G02, khóa số tại G07)
+
+- [ ] Định nghĩa hard/challenge slices bằng tín hiệu quan sát và policy; freeze trước
+  sản xuất. Không dùng confidence tự khai hoặc disagreement đơn lẻ làm ground truth.
+- [ ] Ghi `min_match_pairs`, `min_non_match_pairs`, `min_hard_pairs`/tỷ lệ hard,
+  coverage nhóm hàng/scope, số resolved theo train/dev/test và điều kiện mở rộng pool.
+- [ ] Chốt giá trị bằng thống kê pool + yield/pilot có nhãn development; ban đầu là
+  **NOT_SET**, không tự coi đã approved. Không suy số match từ điểm retrieval.
+- [ ] Tính examined pairs, positive yield và giờ người cần thiết; nếu không đủ
+  positive thì mở rộng tìm candidates/evidence, không nới policy hoặc ép nhãn.
+- [ ] Reconcile `N_match + N_non_match >= 10.000`; đồng thời mọi class/slice/split
+  floor đã duyệt phải đạt. Tổng đủ nhưng thiếu composition → HOLD release.
+
+### D02 — QA/audit và quyền quyết định (cấu trúc G01, số khóa tại G07)
+
+- [ ] Khai báo audit frame: người thứ hai review 100% ca rủi ro/Agent sửa nhãn,
+  cùng mẫu ngẫu nhiên từ phần còn lại; phân tầng theo nhãn/slice/batch/model/policy.
+- [ ] Ghi `initial_audit_rate` hoặc cỡ mẫu mỗi tầng, xác suất/weights, seed,
+  `error_tolerance` theo tầng/nhãn, confidence level, kế hoạch mở rộng mẫu và
+  số vòng/cỡ mẫu tối đa. Giá trị số chưa khóa → không chạy production.
+- [ ] Audit lỗi nội dung ưu tiên judgment không thấy đề xuất máy/người duyệt trước;
+  ghi exposure. Dữ liệu hỗ trợ và independent audit phải báo riêng.
+- [ ] Quy tắc PASS: đủ review bắt buộc, class/slice floors, không lỗi integrity/leakage
+  và chất lượng đạt ngưỡng/độ bất định đã khóa. Agreement/kappa không thay accuracy.
+- [ ] Nếu khoảng tin cậy chưa đủ kết luận: HOLD và mở mẫu theo kế hoạch đã định;
+  nếu lỗi vượt tolerance theo quy tắc đã khóa: HOLD, review lại toàn block bị ảnh hưởng
+  hoặc sửa quy trình rồi tạo version mới. Không lặp lấy mẫu đến khi tình cờ PASS.
+- [ ] Lỗi source/scope/hash/leakage → HOLD ngay, không chờ tỷ lệ audit.
+- [ ] Ghi named QA owner, adjudicator, release approver và lịch sử quyết định.
+  Không publish chỉ bằng hai model đồng ý hoặc một checkbox máy complete.
+
+### D03 — Guideline đổi giữa chừng (đóng tại G01)
+
+- [ ] Mọi sửa đổi có version/hash/changelog và phân loại tác động; không sửa ngược
+  policy trong judgments/artifacts đã seal.
+- [ ] Sửa chính tả/trình bày không đổi semantics: giữ judgment cũ; chỉ tạo compatibility
+  decision có căn cứ sau impact review, không tự thay hash/version cũ.
+- [ ] Đổi identity/thuộc tính phân biệt/unknown rules/evidence: flag các cặp có thể bị
+  ảnh hưởng để review lại; chưa chứng minh tương thích thì không tính vào release mới.
+- [ ] Không xác định được impact scope → coi toàn partition/batch liên quan bị ảnh hưởng.
+  Giữ initial decisions, revisions và adjudication append-only, không ghi đè.
+- [ ] Nếu đã xem held-out để quyết định sửa policy: ghi test đã bị ảnh hưởng, dừng claim
+  test độc lập và lập evaluation release mới; không tune bằng test rồi giữ tên test cũ.
+
+## 6. Workboard — làm từng task lớn
+
+### G00 — Chốt checklist và baseline trạng thái
+
+- [x] Khảo sát code/forms/checklists/artifacts hiện có; phân biệt triển khai và kết quả thật.
+- [x] Ghi mục tiêu 10k, protocol, D01–D03, dependencies và commit gates trong file mới.
+- [x] Kiểm file/links/diff/staged scope; commit riêng checklist và ngoại lệ ignore. Hash tra Git history; ghi lại ở lần cập nhật sau.
+- **DoD:** file đọc được trong `nhatky`, không raw/key; chỉ checklist mới và ngoại lệ
+  Git ignore tương ứng được commit. Không commit code HH Tech có sẵn trong worktree.
+- **Commit:** `docs(plan): chốt checklist triển khai dataset 10k có kiểm duyệt`.
+
+### G01 — Guideline, contracts, fixtures và protocol nền tảng
+
+- [ ] Soạn guideline v0 để calibration, dựa policy hiện tại; giữ nguyên version đã pin.
+- [ ] Đặc tả `execution_status`, `human_review_status`, `release_status`; semantic labels
+  tách error/routing; unknown lý do data khác policy_review/unresolved.
+- [ ] Đặc tả attributes/comparisons/decision; value/status/evidence/span trên raw text
+  cố định, Unicode code point; derived phải có phép biến đổi và source refs.
+- [ ] Đặc tả policy-version compatibility, cache key (record/text hash + extractor/config
+  version), sampling probabilities/purpose/split và review/exposure lineage.
+- [ ] Tạo fabricated fixtures + expected behavior cho: `500 g = 0,5 kg`, `0,5 mm != 0,7 mm`,
+  số trong model không là size, unit viết tắt/không dấu, pack `x12`, `2x500g` khác
+  `1x1kg` ở pack SKU, missing/ambiguous/untrusted và evidence spans sai.
+- [ ] Fixtures có cả lỗi extractor/rule; match/non_match phụ thuộc full identity policy,
+  không suy nhãn chỉ vì hai đại lượng bằng/khác nhau.
+- [ ] Điền cấu trúc D01–D03, phân vai thực tế, retry/batch/token/budget policy. Sonnet/
+  Opus keys và gateway route phải giữ tách biệt trong traces/đo chi phí.
+- **DoD:** schemas/guideline/fixtures versioned, không mâu thuẫn; ghi quyết định còn mở
+  và người phụ trách. Draft schema/fixtures có thể commit trước sign-off nghiệp vụ;
+  không ghi trạng thái approved giả. Chưa cho phép production.
+- **Commit:** `feat(annotation): thêm contracts và fixtures cho gán nhãn có evidence`.
+
+### G02 — Candidate pool, composition, sampling và split
+
+- [ ] Reuse lexical/evidence đã kiểm; đo diversity, rank/unit/missing slices; không
+  coi pilot 100 queries là full annotation pool. Embedding chỉ thêm nếu có lợi ích đo được.
+- [ ] Đo component count/size/largest share trên candidate graph; chọn split strategy
+  bảo toàn record-disjoint. Nếu bỏ cross-boundary pairs, báo số bị loại/coverage ảnh hưởng.
+- [ ] Lock sampling frame, strata, seed, inclusion probabilities/weights; phân biệt random
+  trong corpus và random trong candidate pool. Không gọi candidates là hard negatives sẵn.
+- [ ] Đặt targets D01 sơ bộ và kế hoạch nguồn/tài nguyên; khóa targets tại G07 sau pilot; kiểm yield theo lớp/split,
+  ghi NOT_ESTIMATED khi chưa có nhãn. Giữ calibration reservations ở development.
+- [ ] Freeze purpose/groups/split trước tuning; chặn record overlap, reverse duplicates,
+  synthetic-parent leakage; chuẩn bị kiểm identity overlap sau review.
+- **DoD:** targets sơ bộ có căn cứ từ pool (chưa coi yield nhãn đã đo), split/sampler tái lập và test leakage bằng
+  fixtures; artifact thật ở storage local, Git chỉ config/code và aggregate reports an toàn.
+- **Commit:** `feat(sampling): khóa lấy mẫu và chia dữ liệu cho mục tiêu 10k`.
+
+### G03 — Extractor, tools MVP và validator ba mức
+
+- [ ] Implement `extract_attributes` rule-based có span/ambiguity; cache mỗi record.
+- [ ] Implement/verify `get_evidence`, `compare_quantity_unit`; không quy đổi pack toàn cục,
+  không suy identity từ cùng unit/tổng lượng; giữ nguyên raw và evidence provenance.
+- [ ] Phân loại: reject kỹ thuật; flag nghiệp vụ; policy violation đủ chắc thì block/review.
+- [ ] Đo extraction và validator trên fixtures có ambiguity/negative controls, không chỉ
+  happy paths. Model–rule disagreement là flag, không mặc định model sai.
+- **DoD:** G01 fixtures PASS, focused/full/lint/format đạt; docs nêu những gì chưa support.
+- **Commit:** `feat(evidence): thêm extractor và validator nhất quán theo policy`.
+
+### G04 — Review UI mù/assisted, timing và backup (dependency cứng của G06)
+
+- [ ] Reuse blind packet/form; **không chỉ giấu nhãn bằng CSS**: blind payload/DOM/export
+  không chứa machine proposals, reviewer khác hoặc gold judgments.
+- [ ] Assisted mode giữ proposal/exposure hashes; dữ liệu đã xem proposal không tái dùng
+  như initial blind reference. Packet/version/storage riêng cho từng assignment/mode.
+- [ ] Ghi timing từng cặp và thao tác, active vs wall-clock, focus/visibility/idle;
+  không dùng export timestamp làm thời gian đọc; bảo vệ draft/review replay.
+- [ ] Lưu draft định kỳ, có trạng thái thành công/lỗi và khôi phục; phân biệt localStorage
+  với backup độc lập. Thiết kế periodic checkpoint export/file write phù hợp quyền browser,
+  tránh hứa browser tự download được. Test mất trang, reload, clock và draft chưa lưu.
+- [ ] Browser QA bằng data giả: mù thật, explicit accept/edit, unknown reason, progress,
+  backup/recovery, export và reviewer isolation. Không thao tác judgment thay người thật.
+- **DoD:** mode không rò nhãn; timing/backup có evidence test; hai người dùng được form
+  mà không xem quyết định nhau. UI evidence local không chứa dữ liệu thật trong Git.
+- **Commit:** `feat(review): bổ sung duyệt mù timing và khôi phục bản nháp`.
+
+### G05 — Sonnet theo schema mới và bounded retry
+
+- [ ] Nối schema/extractor/validator; lỗi kỹ thuật retry tối đa **1 lần** với diagnostic
+  được khử nhạy cảm; retry nằm trong call/token/time/budget caps, trace riêng.
+- [ ] Không retry semantic unknown; source/scope/hash sai không sửa bằng model. Không
+  tự replay cả batch có phí; lưu checkpoints và failure queue rõ ràng.
+- [ ] Chạy smoke fabricated → 50 development → 300 development, mỗi batch cần scope/cap
+  rõ. Có stop rule khi lỗi/auth/credit/latency bất thường; không ép đủ counts bằng rerun.
+- [ ] Đo valid-first-pass, retry recovery, unrecovered failures, usage missing/cache,
+  latency và chi phí theo key. Giá/bill unknown giữ null, không ghi giả 0.
+- **DoD:** retry/output có fixture tests và live evidence; ngưỡng lỗi tạm từ dev có
+  decision record trước batch kế tiếp. Chưa gọi reliability đạt vì API trả HTTP 200.
+- **Commit:** `feat(labeling): ổn định Sonnet theo schema evidence và retry giới hạn`.
+
+### G06 — Reference mù và calibration 300–500 cặp
+
+- [ ] G04 PASS trước thu human reference; sample thuộc development, có diversity/class
+  coverage và sampling design. Không mặc định 300–500 đủ mọi metric/slice.
+- [ ] Sơn/Long initial judgments mù, ghi timing/exposure, đối chiếu và adjudicate; giữ
+  unresolved nếu cần. Đo unknown yield, công đọc/sửa và lỗi policy trước scale.
+- [ ] Chỉnh guideline chỉ trên development, áp D03 và re-review cặp bị ảnh hưởng;
+  freeze reference version để so cấu hình. Có ledger nếu reuse mẫu 50/300 ở G05.
+- **DoD:** reference adjudicated có provenance; báo counts/lớp/slices, timing và độ
+  bất định; không gọi assisted acceptance là independent reference.
+- **Commit:** `feat(calibration): thêm quy trình reference mù và báo cáo công duyệt`.
+
+### G07 — Benchmark Agent, router và khóa production config
+
+- [ ] So cùng reference: Sonnet-only; Sonnet+Opus thấy proposal không tools;
+  Sonnet+Opus có tools; Opus judgment không thấy proposal. Controller suy keep/revise.
+- [ ] Ablation repetition A/B1, A/B2, B/A trên dev; ánh xạ evidence hai phía đúng.
+  Không mặc định chạy ba lượt cho mọi cặp production.
+- [ ] Đánh giá feature router và khả năng tool giải quyết; sample ngẫu nhiên có trọng số
+  từ nhóm không chuyển Agent. Không tune routing bằng held-out.
+- [ ] Chốt số D02, D01 còn lại; giới hạn tools/calls/retries/cost và stop criteria bằng
+  dữ liệu calibration. Sonnet/Opus agreement không là routing ground truth.
+- [ ] Khóa guideline/prompt/extractor/tools/router/model request/response versions,
+  snapshot, sampling/split và reference bằng manifests/hashes. Không cần Git tag.
+- **DoD:** bảng đối chứng đủ denominator/CI/chi phí; xác định Agent đáng giữ ở slice nào;
+  acceptance thresholds và approvers có record thật trước chạy batch lớn.
+- **Commit:** `feat(evaluation): đánh giá Agent và khóa router trên development`.
+
+### G08 — Review store, adjudication và QA/release runtime
+
+- [ ] Import/replay assisted và blind đúng contracts; initial/revisions/adjudication
+  append-only; chống exposure/source/assignment mismatch và double counting.
+- [ ] Implement audit sampler/weights, escalation/HOLD/PASS và change-impact queue theo
+  D02–D03; không auto approve gold từ consensus máy hoặc thiếu human decisions.
+- [ ] Publisher + independent loader + manifest + dataset card + matcher export contract;
+  validate source/split/hash/policy và identity overlap phát hiện sau review.
+- **DoD:** fixture E2E từ pair đến release/reload; test bị chặn khi QA/leakage/approval
+  chưa đủ; không giả quyền publish bằng config strings.
+- **Commit:** `feat(dataset): hoàn thiện adjudication QA và phát hành có kiểm chứng`.
+
+### G09 — Sản xuất theo batch và phát hành 10k
+
+- [ ] G01–G08 PASS đúng phạm vi; roles/capacity/budget/payload permission thật đủ;
+  held-out được khóa và tránh exposure qua tools/precedent/cache.
+- [ ] Chạy fresh batches có checkpoint; theo dõi composition/yield/errors/chi phí và
+  thời gian người; dừng theo rule đã khóa, không tự tăng ngân sách/mở rộng model calls.
+- [ ] Thực hiện protocol theo partition, audit và xử lý bất đồng; sample nhóm không
+  chuyển Agent để đo bỏ lọt. Không sửa rules từ kết quả test cuối.
+- [ ] Release >=10k unique natural resolved reviewed pairs và mọi class/slice floor đạt;
+  unknown/silver/unresolved/errors tách riêng; final held-out evaluation đúng một protocol.
+- [ ] Dataset card công bố evidence available vs matcher input, limitations, audit CI,
+  residual leakage, model route và công duyệt; loader tái lập đúng version.
+- **DoD:** release APPROVE có người chịu trách nhiệm, QA/loader PASS và metrics độc lập;
+  đủ 10k về số nhưng fail quality/composition → HOLD, không đánh dấu hoàn thành.
+- **Commit:** `docs(dataset): ghi nhận nghiệm thu release 10k và giới hạn đánh giá`;
+  chỉ đưa báo cáo an toàn/config vào Git, không dataset thật hoặc artifacts.
+
+### G10 — Mở rộng 30k (tùy chọn, chưa giao chạy)
+
+- [ ] Review cost/quality/capacity của 10k, xác định dữ liệu thiếu; có yêu cầu/budget mới
+  trước chạy. Không chỉ thêm negatives dễ để đạt 30k.
+- **DoD:** đủ protocol như G09; không ảnh hưởng held-out đã khóa. Commit scope tương ứng
+  chỉ khi có thay đổi code/config/báo cáo đã nghiệm thu.
+
+## 7. Metrics bắt buộc trước nghiệm thu
+
+- Confusion ba nhãn; precision/recall/F1 theo lớp, coverage/unknown; CI và denominators.
+- Human agreement/kappa trên initial blind judgments; undefined → NOT_ESTIMABLE;
+  accuracy so reference adjudicated báo riêng, không gọi kappa là độ đúng.
+- Agent sai→đúng, đúng→sai, abstain/resolved transitions; source subset comparable rõ.
+- First-pass validity, retry recovery, technical failure riêng semantic unknown.
+- Extraction field/span correctness và validator false alarm/missed conflict.
+- Router selection rate, lỗi có trọng số ngoài router và remaining error sau routing;
+  dependency theo record/component được phản ánh khi ước tính uncertainty.
+- Model calls/tokens/cache/usage missing/latency/chi phí theo key và role; human active
+  time/adjudication/audit; chi phí và giờ người **trên mỗi cặp nghiệm thu**.
+- Counts/yield theo nhãn, hard slice, nhóm hàng và split; không suy prevalence từ
+  stratified sample unweighted. Không claim corpus retrieval recall chỉ từ top-k.
+
+## 8. Ledger hoàn thành và commit
+
+| Task | Trạng thái | Evidence / giới hạn | Commit |
+|---|---|---|---|
+| G00 | PASS | 313 dòng; milestones/gates, 4 local links và ignore isolation PASS; docs-only, không gọi model/chạy Python suite lại | Commit riêng G00 trong Git history |
+| G01–G10 | TODO | Chưa được đánh dấu triển khai/nghiệm thu bởi checklist này | — |
+
+Sau mỗi task lớn cập nhật: expected → observed → commands/results → known limits →
+commit hash. Các quyết định nghiệp vụ chưa có vẫn WAITING_DECISION, không tick giả.
+Ghi hash của G00 ở lần cập nhật sau để tránh vòng lặp commit tự chứa hash của chính nó.
+
+## 9. Việc kế tiếp
+
+**Bắt đầu G01:** guideline v0 và bộ fabricated fixtures/extractor-validator contracts.
+Phần soạn draft/fixtures không cần chờ chốt con số D01/D02, nhưng phải ghi rõ TBD.
+G02 đo pool giúp đóng composition; G04 là dependency kỹ thuật của reference mù G06.
+Lượt lập checklist này chưa tự triển khai G01 hoặc chạy thêm model.
+
+Tham chiếu: [guideline hiện có](../docs/material-goods-annotation-guideline.md),
+[workflow](../docs/llm-agent-human-review-workflow.md),
+[HH Tech setup](../docs/hhtech-setup.md), [experiment contract](../docs/gold-v1-experiment-contract.md).
