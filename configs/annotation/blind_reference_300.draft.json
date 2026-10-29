@@ -1,0 +1,6 @@
+{
+  "schema_version": "blind_reference_planning.v1",
+  "version": "development-reference-300.draft.v1",
+  "sample_pairs": 300,
+  "seed": 42
+}

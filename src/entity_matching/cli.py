@@ -4,6 +4,7 @@ from typing import Annotated
 import typer
 
 from entity_matching import __version__
+from entity_matching.annotation.reference_commands import register_reference_commands
 from entity_matching.catalog.contracts import BaselineConfig
 from entity_matching.catalog.pipeline import build_baseline
 from entity_matching.catalog.source import CatalogError, inspect_catalog
@@ -21,6 +22,7 @@ app = typer.Typer(
     help="EntityMatchingLab: versioned data contracts and read-only ingestion preflight.",
 )
 register_reporting_commands(app)
+register_reference_commands(app)
 
 
 @app.command("assisted-demo")
