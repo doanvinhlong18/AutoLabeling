@@ -134,19 +134,19 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G01 — Guideline, contracts, fixtures và protocol nền tảng
 
-- [ ] Soạn guideline v0 để calibration, dựa policy hiện tại; giữ nguyên version đã pin.
-- [ ] Đặc tả `execution_status`, `human_review_status`, `release_status`; semantic labels
+- [x] Soạn guideline v0 để calibration, dựa policy hiện tại; giữ nguyên version đã pin.
+- [x] Đặc tả `execution_status`, `human_review_status`, `release_status`; semantic labels
   tách error/routing; unknown lý do data khác policy_review/unresolved.
-- [ ] Đặc tả attributes/comparisons/decision; value/status/evidence/span trên raw text
+- [x] Đặc tả attributes/comparisons/decision; value/status/evidence/span trên raw text
   cố định, Unicode code point; derived phải có phép biến đổi và source refs.
-- [ ] Đặc tả policy-version compatibility, cache key (record/text hash + extractor/config
+- [x] Đặc tả policy-version compatibility, cache key (record/text hash + extractor/config
   version), sampling probabilities/purpose/split và review/exposure lineage.
-- [ ] Tạo fabricated fixtures + expected behavior cho: `500 g = 0,5 kg`, `0,5 mm != 0,7 mm`,
+- [x] Tạo fabricated fixtures + expected behavior cho: `500 g = 0,5 kg`, `0,5 mm != 0,7 mm`,
   số trong model không là size, unit viết tắt/không dấu, pack `x12`, `2x500g` khác
   `1x1kg` ở pack SKU, missing/ambiguous/untrusted và evidence spans sai.
-- [ ] Fixtures có cả lỗi extractor/rule; match/non_match phụ thuộc full identity policy,
+- [x] Fixtures có cả lỗi extractor/rule; match/non_match phụ thuộc full identity policy,
   không suy nhãn chỉ vì hai đại lượng bằng/khác nhau.
-- [ ] Điền cấu trúc D01–D03, phân vai thực tế, retry/batch/token/budget policy. Sonnet/
+- [x] Điền cấu trúc D01–D03, ghi reviewers dự kiến và roles/thresholds còn NOT_SET; đặc tả retry/batch/token/budget policy. Sonnet/
   Opus keys và gateway route phải giữ tách biệt trong traces/đo chi phí.
 - **DoD:** schemas/guideline/fixtures versioned, không mâu thuẫn; ghi quyết định còn mở
   và người phụ trách. Draft schema/fixtures có thể commit trước sign-off nghiệp vụ;
@@ -294,8 +294,9 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 | Task | Trạng thái | Evidence / giới hạn | Commit |
 |---|---|---|---|
-| G00 | PASS | 313 dòng; milestones/gates, 4 local links và ignore isolation PASS; docs-only, không gọi model/chạy Python suite lại | Commit riêng G00 trong Git history |
-| G01–G10 | TODO | Chưa được đánh dấu triển khai/nghiệm thu bởi checklist này | — |
+| G00 | PASS | Checklist/gates, local links và ignore isolation PASS | `63faa17` |
+| G01 | PASS (offline foundation) | Contracts mới + guideline v0 + protocol D01–D03 draft + 12 fabricated cases; 28 focused / 778 full passed, 1 Windows skip; Ruff 113 files PASS; chưa runtime integration/approval nghiệp vụ | Commit G01 trong Git history |
+| G02–G10 | TODO | Chưa được đánh dấu triển khai/nghiệm thu bởi checkpoint này | — |
 
 Sau mỗi task lớn cập nhật: expected → observed → commands/results → known limits →
 commit hash. Các quyết định nghiệp vụ chưa có vẫn WAITING_DECISION, không tick giả.
@@ -303,10 +304,10 @@ Ghi hash của G00 ở lần cập nhật sau để tránh vòng lặp commit t�
 
 ## 9. Việc kế tiếp
 
-**Bắt đầu G01:** guideline v0 và bộ fabricated fixtures/extractor-validator contracts.
+**G01 hoàn tất nền tảng offline. Tiếp theo G03:** implement extractor/tools/validator trên fixtures đã khóa; G02 profiling/sampling và G04 UI là các nhánh offline còn mở.
 Phần soạn draft/fixtures không cần chờ chốt con số D01/D02, nhưng phải ghi rõ TBD.
 G02 đo pool giúp đóng composition; G04 là dependency kỹ thuật của reference mù G06.
-Lượt lập checklist này chưa tự triển khai G01 hoặc chạy thêm model.
+Checkpoint implementation 29/10: G01 có code/tests/doc mới; API keys đang khóa, không gọi model. Xem [contracts G01](../docs/evidence-annotation-contracts.md).
 
 Tham chiếu: [guideline hiện có](../docs/material-goods-annotation-guideline.md),
 [workflow](../docs/llm-agent-human-review-workflow.md),
