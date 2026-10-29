@@ -65,3 +65,43 @@ Fixture tests kiểm cache totals, parallel receipts, cap atomic và checkpoint 
 không sửa source DB/gọi lại cặp done. Full suite: 941 passed, 1 Windows symlink skip.
 Live probes (2 request giả nhỏ) được ghi tách, không trộn vào latency100 pairs;
 probe thứ hai không tạo kết quả label, không dùng làm matching quality evidence.
+
+## Kết quả hoàn tất 100 attempts
+
+Aggregate local: `artifacts/labeling-timing-100-2026-10-29.json`.
+
+| Chỉ tiêu | Quan sát |
+|---|---:|
+| Cặp đầu kiểm riêng (1 worker) | 23,16s |
+| 99 cặp còn lại (4 workers) | 1.057,32s = 17 phút 37,32s |
+| Tổng hai phase inference đang chạy | 1.080,48s = **18 phút 00,48s** |
+| Amortized wall/candidate ở thiết kế này | 10,80s |
+| Median tổng call-time/cặp, không phải queue latency | 39,82s |
+| Unique pairs attempted / pending sau chạy | 100 / 0 |
+| Review-ready / technical failures | 63 / 37 |
+| Schema failures / source span-evidence failures | 21 / 16 |
+| Provider-error calls / HTTP error status | 0 / 0 |
+| Annotator calls / Agent calls | 121 / 94 |
+| Tổng requests trong test100 | 215 |
+| Reported input tokens (gồm cache) / output | 2.195.991 / 117.145 |
+
+63 accepted machine outputs gồm 1 match, 9 non_match và 53 unknown; Agent đổi
+nhãn ở 5 cặp, chưa biết sửa đúng hay sai vì chưa có human reference. 37 failures
+không bị chuyển thành unknown và không xuất như kết quả gán nhãn hợp lệ.
+Human-reviewed/gold vẫn 0. USD chưa quy đổi; đối chiếu meter riêng hai key.
+
+Hai trang review chỉ chứa 63 review-ready items, đã được xuất:
+
+- `data/annotation/labeling-timing-100-v1/run/reviewer-01.html`
+- `data/annotation/labeling-timing-100-v1/run/reviewer-02.html`
+
+Importer dùng đúng launch recipe của batch100, không mặc định recipe50:
+
+```powershell
+uv run --locked emlab import-labeling-review --launch-config configs/annotation/labeling_launch_100.json --submission <reviewer-json>
+```
+
+Raw ledger/results và failure reasons ở cùng thư mục run. Không tự chạy lại
+37 failed items. Pipeline đã đi qua API thật và xuất review; **technical failure
+rate 37% chưa đạt để scale 10k**. Tối ưu schema/span theo development trước scale,
+không tuyên bố quality/precision/recall từ run timing này.

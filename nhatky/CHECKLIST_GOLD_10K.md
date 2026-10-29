@@ -224,8 +224,12 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 - [x] G05c — Sửa live compatibility sau khi mở key: HTTP102 interim trên cùng
   POST, total input có cache counters, reservation atomic theo worker, nâng cấp
   checkpoint không replay/làm mất 2 failed calls cũ. Live đầu tiên đủ hai model
-  review-ready (23,16s). 941 full tests PASS, 1 Windows skip; test100 đang chạy.
+  review-ready (23,16s). 941 full tests PASS, 1 Windows skip; fix `3e4daf7`.
   [Chẩn đoán và protocol timing](../docs/http102-and-live-timing.md).
+- [x] G05d — Đã chạy **100 train pairs mới**: 18 phút 00,48s inference active
+  (1 serial + 99/4 workers), 215 requests; 63 review-ready, 37 technical failures
+  (21 schema / 16 source); provider/HTTP errors=0. Xuất 2 trang review63, human/gold=0.
+  Kết luận **chưa PASS reliability để scale 10k**; không gộp failed thành unknown.
 
 - [x] G05b — Setup end-to-end train batch 50: Sonnet evidence schema → Opus
   review/independent mode, 3 tools read-only, source/alias validator, retry chung
@@ -356,7 +360,7 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 | G03 | PASS (offline MVP) | 31 tools tests + 28 contracts tests = 59 focused; full 809 passed, 1 Windows skip; Ruff 116 files PASS. Tools library chưa nối Agent runtime; chưa quality trên business data | `7a8a178` |
 | G02 | IN_PROGRESS (pool >=30k / workset 10k PASS kỹ thuật) | G02e `9907097`: 63.655 candidates; G02f 10k items source/sampling/partition replay PASS. 916 full passed, 1 Windows skip; Ruff PASS. Class/hard targets và final approval vẫn mở | Commit G02f trong Git history |
 | G04 | PASS (offline UI MVP) | Blind/assisted timing/checkpoint/opt-in backup; strict blind evidence + legacy HTML compatibility. 53 focused / 830 full passed, 1 Windows skip; Ruff 125 files PASS. Browser QA fabricated, sealed 24-pair run verified và fresh views tạo không API | `0a64570` |
-| G05 | LIVE_TEST_IN_PROGRESS | G05b `88e107f`; G05c HTTP102/cache fix, checkpoint preserve và parallel caps PASS; live1 review-ready, 100 new train pairs đang đo. 941 full passed, 1 Windows skip, Ruff PASS. USD meter ngoài | Commit G05c trong Git history |
+| G05 | LIVE_TIMING_DONE / QUALITY_HOLD | G05c `3e4daf7`; G05d 100 attempts / 63 ready / 37 technical failures, 18m00,48s (mixed 1+4 workers), 215 requests, không lỗi provider/HTTP. 941 tests PASS/1 skip. Cần giảm lỗi schema/source trước scale, USD meter ngoài | Commit báo cáo timing trong Git history |
 | G06 | IN_PROGRESS (G06a/G06b offline) | G06a timing `355e717`; G06b `846be2f`, draft 300 pairs replay PASS, 22 focused / 908 full passed, 1 Windows skip, Ruff PASS. Chưa protocol/packet v2, human reference/adjudication | `846be2f` |
 | G07 | TODO | Chờ blind human reference và benchmark; không claim quality từ máy đồng thuận | — |
 | G08 | IN_PROGRESS (G08a assisted review PASS) | Export/import hai người có revisions và disagreements; chưa adjudication/audit/release gold | Cùng commit setup G05b |
@@ -368,7 +372,7 @@ Ghi hash của G00 ở lần cập nhật sau để tránh vòng lặp commit t�
 
 ## 9. Việc kế tiếp
 
-**Pool 63.655, workset 10k và setup model→Agent→hai người review đã sẵn sàng.** Mở lại hai key rồi chạy `scripts/Run-Labeling50.ps1`; cấu hình mặc định chỉ 50 train pairs, request/token-capped và USD meter ngoài. Không có live call trong đợt setup. Sau user review: tối ưu prompt/router trên reference mù G06/G07, adjudication/QA/release G08. Không coi setup READY, machine labels hoặc workset 10k là gold.
+**Đã test live 100 cặp và có 63 cặp đủ để Sơn/Long xem**, run `labeling-timing-100-v1`; 37 technical failures cần tối ưu trước scale. HTTP102/cache đã sửa, batch50 cũ giữ checkpoint (2 failed/48 pending) không replay. Tiếp theo user review63 và kiểm failure queue, thu reference mù G06/G07, rồi adjudication/QA/release G08. Không coi 100 attempts hoặc 63 machine results là gold.
 Phần soạn draft/fixtures không cần chờ chốt con số D01/D02, nhưng phải ghi rõ TBD.
 G02 đo pool giúp đóng composition; G04 là dependency kỹ thuật của reference mù G06.
 Checkpoint implementation 29/10: G01/G03, G02a/G02b và G04 có code/tests/doc; API keys đang khóa, không gọi model. Xem [contracts G01](../docs/evidence-annotation-contracts.md) và [tools G03](../docs/deterministic-attribute-tools.md).
