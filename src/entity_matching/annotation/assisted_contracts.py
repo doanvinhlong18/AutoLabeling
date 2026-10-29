@@ -67,7 +67,7 @@ class AssistedInput(AnnotationContract):
 class AssistedConfig(AnnotationContract):
     schema_version: Literal["assisted_config.v1"] = "assisted_config.v1"
     version: Nonblank
-    provider: Literal["scripted", "deepseek", "ollama"]
+    provider: Literal["scripted", "deepseek", "ollama", "hhtech"]
     annotator_model: Nonblank
     agent_model: Nonblank
     max_agent_steps: int = Field(ge=1, le=8)
@@ -91,7 +91,7 @@ class ExecutionPermit(AnnotationContract):
     config_sha256: Sha256
     context_sha256: Sha256
     input_sha256: Sha256
-    provider: Literal["deepseek", "ollama"]
+    provider: Literal["deepseek", "ollama", "hhtech"]
     allowed_fields: tuple[Literal["raw.name"], Literal["trusted_unit_name"]]
     approved_by: Nonblank = Field(repr=False)
     approval_reference: Nonblank = Field(repr=False)

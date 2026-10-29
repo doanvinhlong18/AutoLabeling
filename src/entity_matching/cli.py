@@ -55,7 +55,7 @@ def run_assisted_command(
     permits: Annotated[Path, typer.Option()],
     output: Annotated[Path, typer.Option()],
 ) -> None:
-    """Explicitly run an approved development batch via DeepSeek or local Ollama."""
+    """Explicitly run an approved development batch with a configured provider."""
     import json
 
     from entity_matching.annotation.assisted_contracts import (
@@ -64,7 +64,11 @@ def run_assisted_command(
         ExecutionPermit,
     )
     from entity_matching.annotation.assisted_io import AssistedBatch, publish_assisted_run
-    from entity_matching.annotation.model_provider import DeepSeekProvider, OllamaProvider
+    from entity_matching.annotation.model_provider import (
+        DeepSeekProvider,
+        HHTechProvider,
+        OllamaProvider,
+    )
 
     try:
         batch = AssistedBatch.model_validate_json(inputs.read_bytes())
@@ -73,13 +77,18 @@ def run_assisted_command(
             ExecutionPermit.model_validate_json(json.dumps(row))
             for row in json.loads(permits.read_bytes())
         )
-        if settings.provider not in {"deepseek", "ollama"}:
+        providers = {
+            "deepseek": DeepSeekProvider,
+            "ollama": OllamaProvider,
+            "hhtech": HHTechProvider,
+        }
+        if settings.provider not in providers:
             raise AssistedError("Scripted runs use the demo command")
         report = publish_assisted_run(
             output,
             batch,
             settings,
-            DeepSeekProvider() if settings.provider == "deepseek" else OllamaProvider(),
+            providers[settings.provider](),
             permits=grants,
         )
     except (AssistedError, OSError, ValueError, TypeError, KeyError):
@@ -90,6 +99,65 @@ def run_assisted_command(
     typer.echo(json.dumps(report, indent=2))
     if report["failed"]:
         raise typer.Exit(code=2)
+
+
+@app.command("smoke-hhtech")
+def smoke_hhtech_command(
+    live: Annotated[
+        bool, typer.Option(help="Send ONE small fabricated request (may be billed).")
+    ] = False,
+    model: Annotated[str, typer.Option()] = "claude-sonnet-5-5",
+) -> None:
+    """Check gateway configuration; default is offline and never prints the key."""
+    import json
+    import time
+
+    from entity_matching.annotation.model_provider import HHTechProvider, ProviderError
+
+    if model not in HHTechProvider.models:
+        typer.echo("Error: Gateway model is not allowlisted", err=True)
+        raise typer.Exit(code=1)
+    available = HHTechProvider.credential_available(model)
+    if not live:
+        typer.echo(json.dumps({"mode": "offline", "credential_available": available, "calls": 0}))
+        return
+    try:
+        started = time.monotonic()
+        reply = HHTechProvider().complete(
+            model=model,
+            messages=[
+                {"role": "system", "content": 'Return only JSON: {"ok": true}.'},
+                {"role": "user", "content": "Fabricated connectivity test; no business data."},
+            ],
+            max_tokens=128,
+            timeout=30,
+        )
+        if reply.finish_reason != "stop" or json.loads(reply.content) != {"ok": True}:
+            raise ValueError("Smoke response is invalid")
+    except (ProviderError, ValueError, TypeError, OSError) as error:
+        code = getattr(error, "status_code", None)
+        suffix = f" HTTP status: {code}." if type(code) is int and 100 <= code <= 599 else ""
+        typer.echo(
+            "Error: Gateway smoke failed; check local key, credit, model entitlement and endpoint. "
+            "No response body or credential is displayed." + suffix,
+            err=True,
+        )
+        raise typer.Exit(code=1) from None
+    typer.echo(
+        json.dumps(
+            {
+                "mode": "live_fabricated_only",
+                "calls": 1,
+                "requested_model": model,
+                "returned_model_matches_requested": reply.model == model,
+                "input_tokens": reply.input_tokens,
+                "output_tokens": reply.output_tokens,
+                "elapsed_seconds": round(time.monotonic() - started, 3),
+                "billing_verified": False,
+                "matching_quality": "NOT_EVALUATED",
+            }
+        )
+    )
 
 
 @app.command("prepare-assisted")

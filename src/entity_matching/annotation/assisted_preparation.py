@@ -59,6 +59,7 @@ def prepare_assisted_inputs(
         if config.provider not in {
             "deepseek",
             "ollama",
+            "hhtech",
         } or approval.config_sha256 != contract_sha256(config):
             raise ValueError("Assisted preparation config mismatch")
         if approval.approval_reference == calibration_protocol.approval_reference:

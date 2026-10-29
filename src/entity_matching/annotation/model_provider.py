@@ -2,9 +2,11 @@
 
 import json
 import os
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from http.client import HTTPException
+from typing import ClassVar
 
 from entity_matching.annotation.assisted_contracts import AssistedError
 
@@ -19,7 +21,9 @@ class ModelReply:
 
 
 class ProviderError(AssistedError):
-    pass
+    def __init__(self, message, *, status_code=None):
+        super().__init__(message)
+        self.status_code = status_code
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -27,8 +31,9 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ProviderError("Provider redirects are not allowed")
 
 
-def _http_json(url, payload, timeout, *, key=None):
+def _http_json(url, payload, timeout, *, key=None, extra_headers=None):
     headers = {"Content-Type": "application/json"}
+    headers.update(extra_headers or {})
     if key is not None:
         headers["Authorization"] = "Bearer " + key
     request = urllib.request.Request(
@@ -42,6 +47,8 @@ def _http_json(url, payload, timeout, *, key=None):
             if len(body) > 1024 * 1024:
                 raise ProviderError("Provider response exceeds the limit")
         return json.loads(body)
+    except urllib.error.HTTPError as error:
+        raise ProviderError("Model request failed", status_code=error.code) from None
     except (ValueError, TypeError, OSError, HTTPException):
         raise ProviderError("Model request failed") from None
 
@@ -82,6 +89,84 @@ class DeepSeekProvider:
             )
         except (ValueError, TypeError, KeyError, IndexError, AttributeError, OSError):
             raise ProviderError("Model response could not be read") from None
+
+
+class HHTechProvider:
+    """Anthropic Messages gateway; credentials never enter payloads or run files."""
+
+    name = "hhtech"
+    endpoint = "https://hhtechapi.net/v1/messages"
+    credential_vars: ClassVar[dict[str, str]] = {
+        "claude-sonnet-5-5": "API_KEY_LLM",
+        "claude-opus-5-5": "API_KEY_AGENT",
+    }
+    models = frozenset(credential_vars)
+
+    @classmethod
+    def credential_available(cls, model):
+        return bool(os.environ.get(cls.credential_vars[model], "").strip())
+
+    def complete(self, *, model, messages, max_tokens, timeout):
+        if model not in self.models:
+            raise ProviderError("Provider model is not allowlisted")
+        key = os.environ.get(self.credential_vars[model], "").strip()
+        if not key:
+            raise ProviderError("Provider credential is unavailable")
+        try:
+            system, conversation = [], []
+            for message in messages:
+                if not isinstance(message["content"], str):
+                    raise TypeError("Only text messages are supported")
+                if message["role"] == "system":
+                    system.append(message["content"])
+                elif message["role"] in {"user", "assistant"}:
+                    conversation.append(message)
+                else:
+                    raise ValueError("Unsupported message role")
+            if not conversation:
+                raise ValueError("A conversation is required")
+            response = _http_json(
+                self.endpoint,
+                {
+                    "model": model,
+                    "system": "\n\n".join(system),
+                    "messages": conversation,
+                    "max_tokens": max_tokens,
+                    "stream": False,
+                },
+                timeout,
+                extra_headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
+            )
+            blocks = response["content"]
+            if not isinstance(blocks, list) or not blocks:
+                raise ValueError("Missing text response")
+            # No thinking blocks, tool_use, or partial responses may become decisions.
+            if any(block["type"] != "text" for block in blocks):
+                raise ValueError("Unexpected response block")
+            content = "".join(block["text"] for block in blocks)
+            if not content or not isinstance(response["model"], str) or not response["model"]:
+                raise ValueError("Missing response content or model")
+            usage = response.get("usage") or {}
+            counts = [usage.get("input_tokens"), usage.get("output_tokens")]
+            if any(n is not None and (type(n) is not int or n < 0) for n in counts):
+                raise ValueError("Invalid usage")
+            # Cached input may have separate prices; preserve unknown accounting rather
+            # than undercount a bill using the generic two-rate runtime.
+            if any(
+                usage.get(field, 0) != 0
+                for field in ("cache_creation_input_tokens", "cache_read_input_tokens")
+            ):
+                counts = [None, None]
+            return ModelReply(
+                content,
+                response["model"],
+                *counts,
+                "stop" if response["stop_reason"] == "end_turn" else "incomplete",
+            )
+        except ProviderError:
+            raise
+        except (ValueError, TypeError, KeyError, IndexError, AttributeError, OSError):
+            raise ProviderError("Gateway response could not be read") from None
 
 
 class OllamaProvider:

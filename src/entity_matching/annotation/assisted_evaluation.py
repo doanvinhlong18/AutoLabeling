@@ -124,9 +124,9 @@ def evaluate_assisted(inputs, results, *, reference: AssistedReference | None = 
             "estimated_cost_usd_at_configured_rates": None
             if unknown_usage
             else str(sum((call.cost_usd for call in calls), Decimal(0))),
-            "accounted_cost_usd_including_reservations": str(
-                sum((r.accounted_cost_usd for r in results), Decimal(0))
-            ),
+            "accounted_cost_usd_including_reservations": None
+            if calls and all(c.cost_usd is None and c.reserved_usd == 0 for c in calls)
+            else str(sum((r.accounted_cost_usd for r in results), Decimal(0))),
             "pair_elapsed_seconds": sum(r.elapsed_seconds for r in results),
             "quality_status": "NOT_EVALUATED",
             "reference_origin": None,
