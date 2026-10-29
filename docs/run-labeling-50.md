@@ -38,13 +38,13 @@ hơn `.env`; nếu từng đặt key cũ trong terminal, xóa hai biến process
 ## Batch đã chuẩn bị gì
 
 Launch recipe: `configs/annotation/labeling_launch_50.json`, pin setup manifest.
-Setup local: `data/annotation/labeling-ready-50-v2/` gồm batch/config/manifest.
+Setup local: `data/annotation/labeling-ready-50-v3/` gồm batch/config/manifest.
 Setup manifest SHA-256:
-`699327108a048519fb938e27d141aed91494cd94b12b72418cb3da07e192ef74`.
+`f5c7687c550b557ff26c8ac5f5eee69cd3aedd02df610b9cf86d11e3ff302d78`.
 Preflight PowerShell đã chạy PASS: 50 train pairs, 0 API calls, live run chưa
 khởi tạo. Max initial prompt 14.728 bytes, dưới request cap 64.000 bytes.
 Readiness aggregate: `artifacts/labeling-live-launch-readiness-2026-10-29.json`.
-Folder v1 là bản setup offline trước khi hoàn thiện tool trace; launcher dùng v2.
+Launcher dùng v3, đã xử lý HTTP102/cache và giữ checkpoint của hai lượt lỗi cũ; không tự gọi lại chúng. Xem [chẩn đoán live](http102-and-live-timing.md).
 50 cặp train từ workset 10k đã kiểm nguồn; không gửi development/held-out vào model.
 Guideline evidence v0 được pin nguyên text/hash; đây vẫn là policy calibration
 draft, không tự tạo approval release hoặc quy tắc nghiệp vụ đã được người chốt.
@@ -74,7 +74,7 @@ Config `labeling_hhtech_50.json`: tối đa 50 cặp, 250 requests, 1.000.000 t�
 Mode **external_meter_request_token_capped** theo công cụ đo phí HH Tech của user.
 USD luôn `null` khi chưa có rate/bill; không ghi 0 giả hoặc lấy giá hãng thay giá
 gateway. Đây là request/token cap, **không phải hard USD/account spending cap**.
-Usage thiếu/cache không accounting được giữ reservation và dừng để tránh đếm thiếu.
+Token cache có counter hợp lệ được cộng vào input total và ghi riêng; usage thiếu hoặc ngoài reservation vẫn dừng để tránh đếm thiếu.
 Hai key có role usage riêng trong `report.json` và `calls.json` để đối chiếu meter.
 Max cap không bảo đảm batch đủ 50 nếu payload/error/tool usage vượt budget.
 
@@ -101,8 +101,8 @@ không chạy installer Claude Code từ Internet.
 
 Sau khi có review-ready results:
 
-- Sơn: `data/annotation/labeling-ready-50-v2/run/reviewer-01.html`.
-- Long: `data/annotation/labeling-ready-50-v2/run/reviewer-02.html`.
+- Sơn: `data/annotation/labeling-ready-50-v3/run/reviewer-01.html`.
+- Long: `data/annotation/labeling-ready-50-v3/run/reviewer-02.html`.
 - `report.json`: trạng thái, usage theo role, final labels, agent đổi nhãn và lỗi.
 - `results.json`: phân tích/evidence và nhãn hai model, flags; chưa có human approval.
 
@@ -132,8 +132,7 @@ sẽ có hash mới và browser draft cũ không tự chuyển. Packet cũ đư�
 gửi 0 network request. Tests kiểm retry, caps, source errors, tools, role/key
 isolation qua HTTP mock, checkpoint, không replay uncertain calls, OS lock và UI
 export/restore/import. Legacy assisted HTML compatibility được giữ nguyên.
-Live API khóa trong lúc setup nên không claim backend/model entitlement, billing,
-live first-pass validity hoặc matching accuracy đã được nghiệm thu.
+Setup offline ban đầu chưa thử API; lượt live sau khi user mở key đã phát hiện/sửa HTTP102 và cache usage. Xem báo cáo live100 riêng; không suy matching accuracy hoặc phí từ việc request thành công.
 Nghiệm thu: 49 focused tests, 934 full passed / 1 Windows symlink skip; Ruff
 check/format và diff check PASS. Demo đã tạo tại
 `artifacts/labeling-launch-acceptance-2026-10-29/run/`, có hai HTML reviewer và
@@ -142,3 +141,9 @@ fixtures dùng để kiểm UI/export/restore. Không có matching accuracy/gold
 Setup này hoàn tất đường chạy model → hai người review. Golden dataset vẫn cần
 reference mù/adjudication, quality/composition targets, audit và release approval;
 không coi 50 machine results hoặc consensus hai người là release 10k gold.
+
+Xem tiến độ (không gọi API):
+
+```powershell
+uv run --locked python scripts/labeling_status.py --watch
+```

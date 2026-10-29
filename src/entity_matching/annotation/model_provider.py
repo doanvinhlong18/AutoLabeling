@@ -2,10 +2,11 @@
 
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from http.client import HTTPException
+from http.client import HTTPConnection, HTTPException, HTTPResponse, HTTPSConnection, parse_headers
 from typing import ClassVar
 
 from entity_matching.annotation.assisted_contracts import AssistedError
@@ -19,6 +20,10 @@ class ModelReply:
     output_tokens: int | None
     finish_reason: str = "stop"
     stop_reason: str | None = None
+    total_input_tokens: int | None = None
+    reported_output_tokens: int | None = None
+    cache_creation_input_tokens: int | None = None
+    cache_read_input_tokens: int | None = None
 
 
 class ProviderError(AssistedError):
@@ -32,6 +37,55 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ProviderError("Provider redirects are not allowed")
 
 
+class _InterimResponse(HTTPResponse):
+    """Consume 1xx headers on the SAME request, with an absolute header deadline.
+
+    CPython's HTTPResponse.begin only skips 100. Some gateways heartbeat with
+    102 Processing before the final status; treating 102 as final loses the reply.
+    """
+
+    def __init__(self, sock, *args, **kwargs):
+        self._gateway_socket = sock
+        timeout = sock.gettimeout()
+        self._gateway_deadline = time.monotonic() + timeout if timeout is not None else None
+        super().__init__(sock, *args, **kwargs)
+
+    def _read_status(self):
+        for _ in range(32):
+            if self._gateway_deadline is not None:
+                remaining = self._gateway_deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("Gateway response deadline exceeded")
+                self._gateway_socket.settimeout(remaining)
+            version, status, reason = super()._read_status()
+            if not 100 <= status < 200:
+                return version, status, reason
+            if status == 101:
+                raise HTTPException("Protocol switching is not supported")
+            parse_headers(self.fp)
+        raise HTTPException("Too many informational responses")
+
+
+class _GatewayHTTPSConnection(HTTPSConnection):
+    response_class = _InterimResponse
+
+
+class _GatewayHTTPConnection(HTTPConnection):
+    response_class = _InterimResponse
+
+
+class _GatewayHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(
+            _GatewayHTTPSConnection, req, context=self._context, check_hostname=self._check_hostname
+        )
+
+
+class _GatewayHTTPHandler(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_GatewayHTTPConnection, req)
+
+
 def _http_json(url, payload, timeout, *, key=None, extra_headers=None):
     headers = {"Content-Type": "application/json"}
     headers.update(extra_headers or {})
@@ -41,7 +95,12 @@ def _http_json(url, payload, timeout, *, key=None, extra_headers=None):
         url, data=json.dumps(payload, ensure_ascii=False).encode(), headers=headers, method="POST"
     )
     # Do not inherit a proxy that might forward API credentials or business payloads.
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        _NoRedirect(),
+        _GatewayHTTPSHandler(),
+        _GatewayHTTPHandler(),
+    )
     try:
         with opener.open(request, timeout=timeout) as response:
             body = response.read(1024 * 1024 + 1)
@@ -151,6 +210,14 @@ class HHTechProvider:
             counts = [usage.get("input_tokens"), usage.get("output_tokens")]
             if any(n is not None and (type(n) is not int or n < 0) for n in counts):
                 raise ValueError("Invalid usage")
+            cache_counts = [
+                usage.get(name, 0)
+                for name in ("cache_creation_input_tokens", "cache_read_input_tokens")
+            ]
+            if any(type(n) is not int or n < 0 for n in cache_counts):
+                raise ValueError("Invalid cache usage")
+            total_input = counts[0] + sum(cache_counts) if counts[0] is not None else None
+            reported_output = counts[1]
             # Cached input may have separate prices; preserve unknown accounting rather
             # than undercount a bill using the generic two-rate runtime.
             if any(
@@ -166,6 +233,10 @@ class HHTechProvider:
                 stop_reason=response["stop_reason"]
                 if isinstance(response["stop_reason"], str)
                 else None,
+                total_input_tokens=total_input,
+                reported_output_tokens=reported_output,
+                cache_creation_input_tokens=cache_counts[0],
+                cache_read_input_tokens=cache_counts[1],
             )
         except ProviderError:
             raise

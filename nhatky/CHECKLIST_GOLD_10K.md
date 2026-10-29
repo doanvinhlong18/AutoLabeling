@@ -221,6 +221,12 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G05 — Sonnet theo schema mới và bounded retry
 
+- [x] G05c — Sửa live compatibility sau khi mở key: HTTP102 interim trên cùng
+  POST, total input có cache counters, reservation atomic theo worker, nâng cấp
+  checkpoint không replay/làm mất 2 failed calls cũ. Live đầu tiên đủ hai model
+  review-ready (23,16s). 941 full tests PASS, 1 Windows skip; test100 đang chạy.
+  [Chẩn đoán và protocol timing](../docs/http102-and-live-timing.md).
+
 - [x] G05b — Setup end-to-end train batch 50: Sonnet evidence schema → Opus
   review/independent mode, 3 tools read-only, source/alias validator, retry chung
   tối đa 1; durable call/token reservations, OS lock, không replay uncertain calls.
@@ -350,7 +356,7 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 | G03 | PASS (offline MVP) | 31 tools tests + 28 contracts tests = 59 focused; full 809 passed, 1 Windows skip; Ruff 116 files PASS. Tools library chưa nối Agent runtime; chưa quality trên business data | `7a8a178` |
 | G02 | IN_PROGRESS (pool >=30k / workset 10k PASS kỹ thuật) | G02e `9907097`: 63.655 candidates; G02f 10k items source/sampling/partition replay PASS. 916 full passed, 1 Windows skip; Ruff PASS. Class/hard targets và final approval vẫn mở | Commit G02f trong Git history |
 | G04 | PASS (offline UI MVP) | Blind/assisted timing/checkpoint/opt-in backup; strict blind evidence + legacy HTML compatibility. 53 focused / 830 full passed, 1 Windows skip; Ruff 125 files PASS. Browser QA fabricated, sealed 24-pair run verified và fresh views tạo không API | `0a64570` |
-| G05 | READY_FOR_USER_LIVE_LAUNCH (live NOT_RUN) | G05a `d4c5780`; provider `6967d39`; G05b real train setup 50 + preflight PASS, 49 focused / 934 full passed, 1 Windows skip, Ruff PASS; usage USD null external meter, caps request/token, 0 API calls | Commit setup G05b trong Git history |
+| G05 | LIVE_TEST_IN_PROGRESS | G05b `88e107f`; G05c HTTP102/cache fix, checkpoint preserve và parallel caps PASS; live1 review-ready, 100 new train pairs đang đo. 941 full passed, 1 Windows skip, Ruff PASS. USD meter ngoài | Commit G05c trong Git history |
 | G06 | IN_PROGRESS (G06a/G06b offline) | G06a timing `355e717`; G06b `846be2f`, draft 300 pairs replay PASS, 22 focused / 908 full passed, 1 Windows skip, Ruff PASS. Chưa protocol/packet v2, human reference/adjudication | `846be2f` |
 | G07 | TODO | Chờ blind human reference và benchmark; không claim quality từ máy đồng thuận | — |
 | G08 | IN_PROGRESS (G08a assisted review PASS) | Export/import hai người có revisions và disagreements; chưa adjudication/audit/release gold | Cùng commit setup G05b |

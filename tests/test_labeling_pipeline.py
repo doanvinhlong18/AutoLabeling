@@ -338,3 +338,67 @@ def test_second_bad_json_fails_without_converting_to_unknown(tmp_path):
     _, _, _, provider, report = execute(tmp_path, BadJSON())
     assert len(provider.requests) == 4 and report["final_labels"] == {}
     assert report["failure_reasons"] == {"schema_invalid": 2}
+
+
+def test_four_workers_have_atomic_budgets_and_correct_call_receipts(tmp_path):
+    batch = fabricated_labeling_batch(8)
+    provider = FixtureLabeler()
+    config = LabelingConfig(provider="fixture")
+    setup = write_labeling_setup(tmp_path / "parallel", batch, config)
+    report = run_labeling_setup(
+        tmp_path / "parallel",
+        expected_manifest_sha256=setup["manifest_sha256"],
+        provider=provider,
+        workers=4,
+    )
+    assert report["states"] == {"review_ready": 8} and len(provider.requests) == 16
+    calls = json.loads((tmp_path / "parallel/run/calls.json").read_bytes())
+    assert all(call["code"] == "accepted" for call in calls)
+    config = config.model_copy(update={"max_calls": 3})
+    setup = write_labeling_setup(tmp_path / "capped", batch, config)
+    report = run_labeling_setup(
+        tmp_path / "capped",
+        expected_manifest_sha256=setup["manifest_sha256"],
+        provider=FixtureLabeler(),
+        workers=4,
+    )
+    assert sum(role["calls"] for role in report["role_usage"].values()) <= 3
+
+
+def test_cached_usage_counts_toward_budget_without_guessing_usd(tmp_path):
+    class Cached(FixtureLabeler):
+        def complete(self, **kwargs):
+            good = super().complete(**kwargs)
+            return ModelReply(
+                good.content,
+                good.model,
+                None,
+                None,
+                total_input_tokens=2009,
+                reported_output_tokens=100,
+                cache_creation_input_tokens=699,
+                cache_read_input_tokens=0,
+            )
+
+    _, _, _, _, report = execute(tmp_path, Cached())
+    assert report["states"] == {"review_ready": 2} and report["cost_usd"] is None
+    assert report["role_usage"]["annotator"]["input_tokens"] == 4018
+
+
+def test_checkpoint_upgrade_preserves_done_calls_and_old_database(tmp_path):
+    from entity_matching.annotation.setup_upgrade import upgrade_labeling_setup
+    from entity_matching.catalog.source import digest_file
+
+    _, _, setup, _, _ = execute(tmp_path)
+    before = digest_file(tmp_path / "setup/run/ledger.sqlite3")
+    upgraded = upgrade_labeling_setup(
+        tmp_path / "setup", tmp_path / "upgraded", previous_manifest_sha256=setup["manifest_sha256"]
+    )
+    provider = FixtureLabeler()
+    report = run_labeling_setup(
+        tmp_path / "upgraded",
+        expected_manifest_sha256=upgraded["manifest_sha256"],
+        provider=provider,
+    )
+    assert report["states"] == {"review_ready": 2} and provider.requests == []
+    assert digest_file(tmp_path / "setup/run/ledger.sqlite3") == before

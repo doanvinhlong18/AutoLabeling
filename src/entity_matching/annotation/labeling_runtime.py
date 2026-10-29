@@ -56,40 +56,63 @@ class StopLabeling(Exception):
 class CallLedger:
     """Commit intent BEFORE network dispatch. Uncertain calls retain full reservation."""
 
-    def __init__(self, connection, config):
+    def __init__(self, connection, config, *, stop_event=None):
         self.db, self.config = connection, config
+        self.stop_event = stop_event
+        self.last_seq = None
         self.db.execute("""CREATE TABLE IF NOT EXISTS calls(
             seq INTEGER PRIMARY KEY,item_sha256 TEXT,role TEXT,request_sha256 TEXT,
             requested_model TEXT,response_model TEXT,response_sha256 TEXT,
             status TEXT,code TEXT,reserved_tokens INTEGER,charged_tokens INTEGER,
             input_tokens INTEGER,output_tokens INTEGER,elapsed_seconds REAL,http_status INTEGER,
             tool_name TEXT,tool_attribute TEXT,tool_evidence_alias TEXT,tool_result_sha256 TEXT)""")
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(calls)")}
+        for name in ("cache_creation_input_tokens", "cache_read_input_tokens"):
+            if name not in columns:
+                self.db.execute("ALTER TABLE calls ADD COLUMN " + name + " INTEGER")
         self.db.commit()
 
     def dispatch(self, item_sha, role, messages, provider, timeout):
         config = self.config
         request = encoded(messages)
         size = len(request.encode("utf-8"))
-        reserved = size + 512 + config.max_output_tokens
+        input_reservation = size + 512 + 4096  # Gateway may add a measured system/cache prefix.
+        reserved = input_reservation + config.max_output_tokens
         if size > config.max_request_bytes:
             raise StopLabeling("request_too_large")
-        calls, tokens = self.db.execute(
-            "SELECT COUNT(*),COALESCE(SUM(reserved_tokens+charged_tokens),0) FROM calls"
-        ).fetchone()
-        pair_calls = self.db.execute(
-            "SELECT COUNT(*) FROM calls WHERE item_sha256=?", (item_sha,)
-        ).fetchone()[0]
-        if pair_calls >= config.max_pair_calls:
-            raise StopLabeling("pair_call_cap")
-        if calls >= config.max_calls or tokens + reserved > config.max_total_tokens:
-            raise StopLabeling("batch_budget_exhausted", halt=True)
-        model = config.annotator_model if role == "annotator" else config.agent_model
-        cursor = self.db.execute(
-            "INSERT INTO calls(item_sha256,role,request_sha256,requested_model,status,code,reserved_tokens,charged_tokens) VALUES (?,?,?,?,?,?,?,0)",
-            (item_sha, role, text_sha256(request), model, "dispatch_intent", "uncertain", reserved),
-        )
-        seq = cursor.lastrowid
-        self.db.commit()
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            if self.stop_event is not None and self.stop_event.is_set():
+                raise StopLabeling("batch_stopped", halt=True)
+            calls, tokens = self.db.execute(
+                "SELECT COUNT(*),COALESCE(SUM(reserved_tokens+charged_tokens),0) FROM calls"
+            ).fetchone()
+            pair_calls = self.db.execute(
+                "SELECT COUNT(*) FROM calls WHERE item_sha256=?", (item_sha,)
+            ).fetchone()[0]
+            if pair_calls >= config.max_pair_calls:
+                raise StopLabeling("pair_call_cap")
+            if calls >= config.max_calls or tokens + reserved > config.max_total_tokens:
+                raise StopLabeling("batch_budget_exhausted", halt=True)
+            model = config.annotator_model if role == "annotator" else config.agent_model
+            cursor = self.db.execute(
+                "INSERT INTO calls(item_sha256,role,request_sha256,requested_model,status,code,reserved_tokens,charged_tokens) VALUES (?,?,?,?,?,?,?,0)",
+                (
+                    item_sha,
+                    role,
+                    text_sha256(request),
+                    model,
+                    "dispatch_intent",
+                    "uncertain",
+                    reserved,
+                ),
+            )
+            seq = cursor.lastrowid
+            self.db.commit()
+            self.last_seq = seq
+        except BaseException:
+            self.db.rollback()
+            raise
         start = time.monotonic()
         try:
             reply = provider.complete(
@@ -117,23 +140,35 @@ class CallLedger:
                 seq,
             ),
         )
+        input_tokens = (
+            reply.total_input_tokens if reply.total_input_tokens is not None else reply.input_tokens
+        )
+        output_tokens = (
+            reply.reported_output_tokens
+            if reply.reported_output_tokens is not None
+            else reply.output_tokens
+        )
         valid_usage = (
-            type(reply.input_tokens) is int
-            and type(reply.output_tokens) is int
-            and 0 <= reply.input_tokens <= size + 512
-            and 0 <= reply.output_tokens <= config.max_output_tokens
+            type(input_tokens) is int
+            and type(output_tokens) is int
+            and 0 <= input_tokens <= input_reservation
+            and 0 <= output_tokens <= config.max_output_tokens
         )
         code = "received" if valid_usage else "usage_unavailable_or_invalid"
         if valid_usage:
             self.db.execute(
                 "UPDATE calls SET reserved_tokens=0,charged_tokens=?,input_tokens=?,output_tokens=? WHERE seq=?",
                 (
-                    reply.input_tokens + reply.output_tokens,
-                    reply.input_tokens,
-                    reply.output_tokens,
+                    input_tokens + output_tokens,
+                    input_tokens,
+                    output_tokens,
                     seq,
                 ),
             )
+        self.db.execute(
+            "UPDATE calls SET cache_creation_input_tokens=?,cache_read_input_tokens=? WHERE seq=?",
+            (reply.cache_creation_input_tokens, reply.cache_read_input_tokens, seq),
+        )
         if reply.model != model:
             code = "model_mismatch"
         if len(reply.content.encode()) > config.max_output_tokens * 16:
@@ -156,7 +191,7 @@ class CallLedger:
         return reply.content
 
     def outcome(self, code):
-        self.db.execute("UPDATE calls SET code=? WHERE seq=(SELECT MAX(seq) FROM calls)", (code,))
+        self.db.execute("UPDATE calls SET code=? WHERE seq=?", (code, self.last_seq))
         self.db.commit()
 
     def report(self):
@@ -411,8 +446,14 @@ def run_labeling_pair(item, batch, config, provider, ledger, *, cache=None, cloc
                 )
             ledger.outcome("tool_completed")
             ledger.db.execute(
-                "UPDATE calls SET tool_name=?,tool_attribute=?,tool_evidence_alias=?,tool_result_sha256=? WHERE seq=(SELECT MAX(seq) FROM calls)",
-                (action.tool, action.attribute, action.evidence_id, text_sha256(encoded(result))),
+                "UPDATE calls SET tool_name=?,tool_attribute=?,tool_evidence_alias=?,tool_result_sha256=? WHERE seq=?",
+                (
+                    action.tool,
+                    action.attribute,
+                    action.evidence_id,
+                    text_sha256(encoded(result)),
+                    ledger.last_seq,
+                ),
             )
             ledger.db.commit()
             messages.extend(

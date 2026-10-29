@@ -79,6 +79,7 @@ def run_command(
     launch_config: Annotated[Path, typer.Option()] = DEFAULT_LAUNCH,
     live: Annotated[bool, typer.Option()] = False,
     max_new_pairs: Annotated[int | None, typer.Option(min=1, max=100)] = None,
+    workers: Annotated[int, typer.Option(min=1, max=4)] = 1,
 ):
     """Run only the pinned train batch; --live authorizes network/billing. No automatic replay."""
     if not live:
@@ -87,7 +88,11 @@ def run_command(
     try:
         root, pin = _launch(launch_config)
         report = run_labeling_setup(
-            root, expected_manifest_sha256=pin, live=True, max_new_pairs=max_new_pairs
+            root,
+            expected_manifest_sha256=pin,
+            live=True,
+            max_new_pairs=max_new_pairs,
+            workers=workers,
         )
     except (LabelingPipelineError, ValueError, TypeError, KeyError, OSError, sqlite3.Error):
         _error()

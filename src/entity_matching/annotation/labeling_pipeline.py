@@ -308,7 +308,7 @@ def _initialize(db, batch, config):
                 )
 
 
-def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None):
+def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, workers=None):
     root = Path(root)
     rows = {
         sha: (status, value)
@@ -368,6 +368,8 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None):
             )
         },
     }
+    if workers is not None:
+        report["workers"] = workers
     write_json(root / "report.json", report)
     write_json(root / "results.json", [r.model_dump(mode="json") for r in results])
     write_json(
@@ -393,7 +395,7 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None):
 
 
 def run_labeling_setup(
-    directory, *, expected_manifest_sha256, live=False, provider=None, max_new_pairs=None
+    directory, *, expected_manifest_sha256, live=False, provider=None, max_new_pairs=None, workers=1
 ):
     batch, config = load_labeling_setup(
         directory, expected_manifest_sha256=expected_manifest_sha256
@@ -402,6 +404,8 @@ def run_labeling_setup(
         type(max_new_pairs) is not int or not 1 <= max_new_pairs <= config.max_pairs
     ):
         raise LabelingPipelineError("Invalid operator pair limit")
+    if type(workers) is not int or not 1 <= workers <= 4:
+        raise LabelingPipelineError("Invalid worker count")
     if config.provider == "hhtech":
         if not live or provider is not None:
             raise LabelingPipelineError(
@@ -419,6 +423,15 @@ def run_labeling_setup(
     with exclusive_run(root), closing(sqlite3.connect(root / "ledger.sqlite3")) as db:
         _initialize(db, batch, config)
         ledger = CallLedger(db, config)
+        if workers > 1:
+            from entity_matching.annotation.labeling_parallel import run_parallel_pairs
+
+            reason = run_parallel_pairs(
+                root, db, batch, config, provider, workers=workers, max_new_pairs=max_new_pairs
+            )
+            return export_labeling_run(
+                root, batch, config, db, ledger, stop_reason=reason, workers=workers
+            )
         cache = ExtractionCache()
         failures = 0
         stop_reason = None
