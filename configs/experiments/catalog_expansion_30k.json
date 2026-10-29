@@ -1,0 +1,9 @@
+{
+  "schema_version": "catalog_query_expansion.v1",
+  "seed": 42,
+  "new_queries": 1200,
+  "new_queries_per_stratum": 300,
+  "queries_per_company": 10,
+  "minimum_unique_pairs": 30000,
+  "selection": "locked_company_hash_then_seeded_stratum_caps.v1"
+}
