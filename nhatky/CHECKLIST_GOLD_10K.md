@@ -155,6 +155,9 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G02 — Candidate pool, composition, sampling và split
 
+- [x] G02a — Read-only candidate graph profiler: 4.801 cặp/4.751 records/90 components,
+  lớn nhất 193 records (~4,06%); chưa chia split hoặc suy yield. Xem [preflight G02a](../docs/candidate-pool-readiness.md).
+
 - [ ] Reuse lexical/evidence đã kiểm; đo diversity, rank/unit/missing slices; không
   coi pilot 100 queries là full annotation pool. Embedding chỉ thêm nếu có lợi ích đo được.
 - [ ] Đo component count/size/largest share trên candidate graph; chọn split strategy
@@ -296,8 +299,9 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 |---|---|---|---|
 | G00 | PASS | Checklist/gates, local links và ignore isolation PASS | `63faa17` |
 | G01 | PASS (offline foundation) | Contracts mới + guideline v0 + protocol D01–D03 draft + 12 fabricated cases; 28 focused / 778 full passed, 1 Windows skip; Ruff 113 files PASS; chưa runtime integration/approval nghiệp vụ | `efa13c8` |
-| G03 | PASS (offline MVP) | 31 tools tests + 28 contracts tests = 59 focused; full 809 passed, 1 Windows skip; Ruff 116 files PASS. Tools library chưa nối Agent runtime; chưa quality trên business data | Commit G03 trong Git history |
-| G02, G04 | TODO | Profiling/sampling/split và blind timing/backup còn mở, không phụ thuộc API | — |
+| G03 | PASS (offline MVP) | 31 tools tests + 28 contracts tests = 59 focused; full 809 passed, 1 Windows skip; Ruff 116 files PASS. Tools library chưa nối Agent runtime; chưa quality trên business data | `7a8a178` |
+| G02 | IN_PROGRESS (G02a PASS) | 10 profiler tests; 69 focused / 819 full passed, 1 Windows skip; Ruff 119 files PASS. Pilot report có; full frame/probabilities/composition/split chưa khóa | Commit G02a trong Git history |
+| G04 | TODO | Blind timing/backup còn mở, không phụ thuộc API | — |
 | G05 | NOT_RUN (live) | API keys bị user khóa; chưa nối schema mới/retry runtime; không gọi provider để kiểm key | — |
 | G06–G10 | TODO | Chờ dependencies, human/reference và gates tương ứng; không claim gold | — |
 
@@ -307,7 +311,7 @@ Ghi hash của G00 ở lần cập nhật sau để tránh vòng lặp commit t�
 
 ## 9. Việc kế tiếp
 
-**G01 và G03 hoàn tất phạm vi offline. Tiếp theo G02:** kiểm pool/component và đặc tả sampling/split; G04 timing/backup có thể làm offline độc lập khi đến task đó. G05 live giữ NOT_RUN vì keys khóa.
+**G01/G03 hoàn tất phạm vi offline; G02a đã kiểm pool/component. Tiếp theo G02:** mở rộng frame và đặc tả sampling/split; G04 timing/backup là task offline tiếp theo. G05 live giữ NOT_RUN vì keys khóa.
 Phần soạn draft/fixtures không cần chờ chốt con số D01/D02, nhưng phải ghi rõ TBD.
 G02 đo pool giúp đóng composition; G04 là dependency kỹ thuật của reference mù G06.
 Checkpoint implementation 29/10: G01/G03 có code/tests/doc mới; API keys đang khóa, không gọi model. Xem [contracts G01](../docs/evidence-annotation-contracts.md) và [tools G03](../docs/deterministic-attribute-tools.md).
