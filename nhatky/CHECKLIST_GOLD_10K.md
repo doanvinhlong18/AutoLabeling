@@ -171,11 +171,11 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G03 — Extractor, tools MVP và validator ba mức
 
-- [ ] Implement `extract_attributes` rule-based có span/ambiguity; cache mỗi record.
-- [ ] Implement/verify `get_evidence`, `compare_quantity_unit`; không quy đổi pack toàn cục,
+- [x] Implement `extract_attributes` MVP cho quantity/size/pack/model có context/unit, có span/ambiguity; memory cache có record/scope/evidence binding. Chưa support brand/material/color hoặc cache persistent.
+- [x] Implement/verify `get_evidence`, `compare_quantity_unit`; không quy đổi pack toàn cục,
   không suy identity từ cùng unit/tổng lượng; giữ nguyên raw và evidence provenance.
-- [ ] Phân loại: reject kỹ thuật; flag nghiệp vụ; policy violation đủ chắc thì block/review.
-- [ ] Đo extraction và validator trên fixtures có ambiguity/negative controls, không chỉ
+- [x] Phân loại: reject kỹ thuật; flag nghiệp vụ; policy violation đủ chắc thì block/review.
+- [x] Đo extraction và validator trên fixtures có ambiguity/negative controls, không chỉ
   happy paths. Model–rule disagreement là flag, không mặc định model sai.
 - **DoD:** G01 fixtures PASS, focused/full/lint/format đạt; docs nêu những gì chưa support.
 - **Commit:** `feat(evidence): thêm extractor và validator nhất quán theo policy`.
@@ -295,8 +295,11 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 | Task | Trạng thái | Evidence / giới hạn | Commit |
 |---|---|---|---|
 | G00 | PASS | Checklist/gates, local links và ignore isolation PASS | `63faa17` |
-| G01 | PASS (offline foundation) | Contracts mới + guideline v0 + protocol D01–D03 draft + 12 fabricated cases; 28 focused / 778 full passed, 1 Windows skip; Ruff 113 files PASS; chưa runtime integration/approval nghiệp vụ | Commit G01 trong Git history |
-| G02–G10 | TODO | Chưa được đánh dấu triển khai/nghiệm thu bởi checkpoint này | — |
+| G01 | PASS (offline foundation) | Contracts mới + guideline v0 + protocol D01–D03 draft + 12 fabricated cases; 28 focused / 778 full passed, 1 Windows skip; Ruff 113 files PASS; chưa runtime integration/approval nghiệp vụ | `efa13c8` |
+| G03 | PASS (offline MVP) | 31 tools tests + 28 contracts tests = 59 focused; full 809 passed, 1 Windows skip; Ruff 116 files PASS. Tools library chưa nối Agent runtime; chưa quality trên business data | Commit G03 trong Git history |
+| G02, G04 | TODO | Profiling/sampling/split và blind timing/backup còn mở, không phụ thuộc API | — |
+| G05 | NOT_RUN (live) | API keys bị user khóa; chưa nối schema mới/retry runtime; không gọi provider để kiểm key | — |
+| G06–G10 | TODO | Chờ dependencies, human/reference và gates tương ứng; không claim gold | — |
 
 Sau mỗi task lớn cập nhật: expected → observed → commands/results → known limits →
 commit hash. Các quyết định nghiệp vụ chưa có vẫn WAITING_DECISION, không tick giả.
@@ -304,10 +307,10 @@ Ghi hash của G00 ở lần cập nhật sau để tránh vòng lặp commit t�
 
 ## 9. Việc kế tiếp
 
-**G01 hoàn tất nền tảng offline. Tiếp theo G03:** implement extractor/tools/validator trên fixtures đã khóa; G02 profiling/sampling và G04 UI là các nhánh offline còn mở.
+**G01 và G03 hoàn tất phạm vi offline. Tiếp theo G02:** kiểm pool/component và đặc tả sampling/split; G04 timing/backup có thể làm offline độc lập khi đến task đó. G05 live giữ NOT_RUN vì keys khóa.
 Phần soạn draft/fixtures không cần chờ chốt con số D01/D02, nhưng phải ghi rõ TBD.
 G02 đo pool giúp đóng composition; G04 là dependency kỹ thuật của reference mù G06.
-Checkpoint implementation 29/10: G01 có code/tests/doc mới; API keys đang khóa, không gọi model. Xem [contracts G01](../docs/evidence-annotation-contracts.md).
+Checkpoint implementation 29/10: G01/G03 có code/tests/doc mới; API keys đang khóa, không gọi model. Xem [contracts G01](../docs/evidence-annotation-contracts.md) và [tools G03](../docs/deterministic-attribute-tools.md).
 
 Tham chiếu: [guideline hiện có](../docs/material-goods-annotation-guideline.md),
 [workflow](../docs/llm-agent-human-review-workflow.md),
