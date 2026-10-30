@@ -94,4 +94,6 @@ Held-out labels không được dùng chọn prompt/rule/model/router/threshold.
 - **Không thay đổi:** raw, candidate outputs, calibration release/ZIP, guideline và scoped approval đã pin. Không có nhãn nào được tạo chỉ bằng việc đổi flow.
 - **Báo cáo/slide:** mốc26/10 là lịch sử; khi trình bày slide07/10/14/15/16 cần nói LLM gán nhãn→Agent review/ca khó→Sơn/Long duyệt cuối là thay đổi27/10, chưa là implementation đã hoàn tất.
 
-Checklist cập nhật ở đầu `nhatky/CHECKLIST.md`; chi tiết cascade cũ tại `candidate-to-gold-flow.md` và `agent-assisted-labeling-plan.md` được giữ để truy lịch sử.
+Checklist hiện tại: [hệ thống gán nhãn10k](../nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md),
+thay checklist cũ ở K34. Chi tiết cascade cũ tại `candidate-to-gold-flow.md` và
+`agent-assisted-labeling-plan.md` được giữ để truy lịch sử, không thay workboard mới.

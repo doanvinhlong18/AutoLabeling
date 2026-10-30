@@ -11,7 +11,8 @@ luồng v4. Runner mặc định chỉ preflight, chưa API hoặc mở thêm qu
 mới, chưa có API call của protocol này. Nội dung v2 dưới đây giữ mô tả bản lịch sử.
 
 Ngày cập nhật: 30/10/2026, Asia/Saigon. Theo
-[checklist tối ưu](../nhatky/CHECKLIST_TOI_UU_PIPELINE.md).
+[checklist hệ thống10k hiện tại](../nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
+Checklist cũ đã được thay ở K34; các mô tả v2/v4 dưới đây là lịch sử triển khai.
 Không có paid API call trong bước triển khai/fixture này.
 
 **Cập nhật K16:** sau khi user ủy quyền Codex review40, smoke và Sonnet–Opus R1 đã

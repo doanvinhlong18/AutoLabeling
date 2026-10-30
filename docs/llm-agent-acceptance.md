@@ -106,7 +106,9 @@ Agent effect tách wrong→correct, correct→wrong và wrong→wrong trên comp
 - Không automatic resume/retry toàn run có phí. Run lỗi để lại `.partial` và checkpoints, không được consumer đọc như complete; coordinator kiểm lỗi/usage rồi lập run mới có quyết định, không xóa/ghi đè để chạy lại âm thầm.
 - Browser visual/interaction QA dùng HTTP localhost với data giả; Node harness kiểm draft/download/replay. Không suy đã kiểm mọi browser/direct-file behavior.
 
-Checklist local: `nhatky/CHECKLIST_LLM_AGENT.md`; nhật ký ghi focused/full checks và commit. Training/serving, full extractor và gold publisher là các bước khác.
+Checklist triển khai hiện tại: [hệ thống gán nhãn10k](../nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
+Checklist LLM/Agent cũ đã xóa ở K34; phần nghiệm thu bên trên giữ lịch sử. Nhật ký
+ghi focused/full checks và commit. Training/serving là các bước khác.
 
 ## Cập nhật giao diện duyệt ngày 28/10/2026
 

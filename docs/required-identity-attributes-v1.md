@@ -122,4 +122,6 @@ Nếu profile chưa áp dụng cho một cặp, giữ fallback guideline có ver
 human/policy review, không chế tạo required facts hoặc gọi unsupported thành unknown.
 
 Các bước triển khai và gate trước live:
-[checklist tối ưu](../nhatky/CHECKLIST_TOI_UU_PIPELINE.md).
+[checklist hệ thống10k hiện tại](../nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
+K34 thay checklist cũ; bảng thuộc tính v1 là đầu vào cần đánh giá applicability,
+không phải yêu cầu mọi cặp phải qua đủ verifier để được đề xuất nhãn semantic.

@@ -1,5 +1,9 @@
 # EntityMatchingLab
 
+**Workboard hiện tại (30/10/2026 K34):** [hoàn thiện hệ thống gán nhãn10k](nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
+Ưu tiên labeler-only, verification riêng, Agent có điều kiện, batch/resume/review/export;
+tách nghiệm thu hệ thống xử lý10k khỏi dataset10k gold. Các checkpoint theo ngày bên dưới giữ lịch sử.
+
 Repo Python cho data processing, labeling có QA, học bán giám sát và inference cho Entity Matching. Khởi tạo local ngày **17/10/2026**. Trạng thái cập nhật **27/10/2026**; các mốc26/10 và baseline cũ là lịch sử, không thay kiểm nhận artifact trong checkout hiện tại.
 
 ## Trạng thái hiện tại

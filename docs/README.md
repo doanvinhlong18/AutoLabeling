@@ -1,5 +1,9 @@
 # Tài liệu EntityMatchingLab
 
+- [Checklist hệ thống gán nhãn10k hiện tại](../nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md):
+  workboard duy nhất thay các checklist cũ; mục tiêu vận hành, benchmark và review/QA.
+- [Cơ sở nghiên cứu gán nhãn](research-annotation-policy.md): nguồn, giới hạn và đề xuất K33.
+
 Tài liệu được chuyển từ MaterialGoodsMatchingEngine ngày 17/10/2026. Không chuyển raw datasets, checkpoints, dependencies hoặc lịch sử Git.
 
 - [Tổng kết đề tài và tiến độ ngày 28/10](tong-ket-de-tai-28-10-2026.md): quá trình mở rộng từ ứng dụng VTHH sang Entity Matching ít nhãn, kiến trúc toàn đồ án, bằng chứng tiến độ, điều kiện còn thiếu và hướng dẫn theo đủ 20 slide. Bản Word 27 trang nằm trong artifacts local.

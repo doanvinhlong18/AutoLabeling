@@ -653,7 +653,8 @@ Các mã E được dùng xuyên báo cáo. Paths tính từ repo D:\clone\DO-AN
 Entry 01–13, A/B/C gates, expected/observed, command exits và các quyết định trong ngày.
 
 - `nhatky/2026-10-26.md`
-- `nhatky/CHECKLIST.md`
+- Checklist tại thời điểm báo cáo đã được thay ở K34; xem
+  [workboard hệ thống10k hiện tại](../nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
 - `nhatky/YEU_CAU_KY_THUAT.md`
 
 ### E02 Full source preflight

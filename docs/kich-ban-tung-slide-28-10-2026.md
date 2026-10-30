@@ -204,7 +204,9 @@ Lời nhắc: Không đọc nguyên nội dung gold human-only trước rồi m�
 
 Chuyển trang: “Với lộ trình đó, em xin cập nhật chính xác phần nào đã làm được đến checkpoint gần nhất.”
 
-Nguồn và cách kiểm: docs/llm-agent-human-review-workflow.md; docs/llm-agent-acceptance.md, mục 3 và 6; nhatky/CHECKLIST_LLM_AGENT.md.
+Nguồn và cách kiểm lịch sử: docs/llm-agent-human-review-workflow.md;
+docs/llm-agent-acceptance.md, mục 3 và 6. Checklist cũ đã được thay ở K34 bằng
+[workboard hệ thống10k](../nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
 
 ## Slide 15 Tiến độ tại ngày 26 tháng 10
 

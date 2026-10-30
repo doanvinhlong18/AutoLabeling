@@ -1,0 +1,268 @@
+# Checklist chính — hoàn thiện hệ thống gán nhãn 10.000 cặp
+
+Ngày lập: **30/10/2026, Asia/Saigon — K34**. Version `label10k.system.plan.v1`.
+Trạng thái: **PLAN_READY — chưa hoàn thiện hệ thống, chưa chạy API10k**.
+Đây là workboard duy nhất trong `nhatky`, thay toàn bộ checklist cũ theo yêu cầu user.
+Các kết quả đo và quyết định lịch sử giữ trong nhật ký, báo cáo và Git history.
+
+## 1. Mục tiêu nghiệm thu
+
+Trong đề tài catalog–catalog, “10k bản ghi” ở đây là **10.000 cặp ứng viên unique**,
+không phải 10.000 record endpoints. Mục tiêu trực tiếp là hệ thống vận hành được:
+
+- Nhận bộ cặp đã khóa; gán `match / non_match / unknown` dựa trên evidence hợp lệ.
+- Chạy batch có budget, checkpoint, dừng/tiếp tục và không gọi/ghi nhãn trùng cặp.
+- Xuất kết quả, số đo và giao diện để Sơn–Long đọc, đồng ý/sửa và lưu quyết định.
+- Phân biệt label máy, lỗi kỹ thuật, trạng thái verification và nhãn người.
+- Đối soát đủ đầu vào/đầu ra; không báo hoàn tất khi còn pending/in-flight/lỗi chưa xử lý.
+
+**Hai mốc tách biệt:**
+
+| Mốc | Điều kiện |
+|---|---|
+| Hệ thống xử lý 10k | Có manifest đầu vào10k, kết quả/trạng thái mỗi cặp, chạy/resume đúng, log/budget/form/export dùng được, đạt gate pilot |
+| Dataset 10k gold | Đủ 10k natural unique resolved được người duyệt và QA theo protocol; máy gán chưa duyệt vẫn silver |
+
+Unknown hợp lệ được giữ trong kết quả máy, không tính vào quota10k resolved gold.
+Cặp ngoài scope ghi riêng, không ép non_match; nếu có exclusions thì số nhãn có thể
+ít hơn số đầu vào. Muốn đủ 10k cặp hàng hóa có nhãn phải bù từ train hợp lệ và tạo
+manifest mới, không đếm exclusions/errors thành nhãn hoặc lấy dev/test bù số lượng.
+Mục tiêu 30k là bước sau, không mở rộng phạm vi trước khi hệ thống10k được nghiệm thu.
+
+## 2. Thiết kế chốt cho lần triển khai tới
+
+- **LLM là labeler chính.** Mặc định Sonnet 5.5; output ngắn, không explanation dài
+  hoặc confidence% tự khai. Chạy được labeler-only thật, không fake Agent bằng copy nhãn.
+- **Agent là tùy chọn có điều kiện.** Vẫn Sonnet 5.5, key role riêng; trước mắt đưa
+  challenge/advisory có ref. Chỉ giữ trong luồng chính khi đo được lợi ích.
+- **Controller giữ nguồn, định tuyến và ngân sách.** Schema/ID/tenant/hash/span,
+  request limits và phép quy đổi xác định vẫn kiểm chặt. Profile/role chưa được
+  verifier hỗ trợ là `unverified`, không tự là semantic unknown hoặc nhãn sai.
+- **Giữ identity sellable SKU.** Thiếu thuộc tính chỉ chặn khi cần phân biệt đúng
+  biến thể/pack của ca đó; không đổi sang product family hoặc giả pack=1 để tăng yield.
+- **Policy ngắn, có applicability.** Non_match cần khác biệt nhận diện có căn cứ;
+  không cần thỏa checklist completeness dùng cho match. Dùng policy nhóm/examples
+  liên quan, không nhồi toàn bộ thư viện vào mọi request.
+- **Tái dùng code.** Không xây thêm framework, full taxonomy, web/catalog tools,
+  training/student hoặc model mới nếu chưa có lỗi/nhu cầu đã đo.
+
+Cơ sở và giới hạn: [nghiên cứu K33](../docs/research-annotation-policy.md).
+Đây là định hướng được đưa vào checklist; các thay đổi runtime dưới đây chưa hoàn thành.
+
+## 3. Phần đã có để tái dùng
+
+- [x] Workset mới có 10.000 train, 1.000 dev, 1.000 held-out; verifier nguồn PASS.
+  Dev/held-out giữ nguyên selection/evidence bytes; không đổi purpose/group.
+- [x] HH Tech đã live binding Sonnet cho cả 2 role bằng key riêng; có ledger/token/
+  retry/timing và provider stop. Đây không là bảo đảm key/quota còn mở lần sau.
+- [x] Đã có controller, extractor/cache, source binding, minimal patch, scope/router
+  shadow, packet/form assisted và review import; không tự kế thừa thành nghiệm thu thiết kế mới.
+- [x] Có frozen 40, kết quả SO/HS/SS và bảng đối chiếu4bên. Codex là AI có exposure,
+  không human ground truth.40 cặp không có reference match, chỉ dùng dev/hồi quy.
+- [x] Có form blind/timing và review store để tái dùng cho reference mới; chưa có
+  packet mới tương thích đã nghiệm thu hoặc nhãn người mới.
+- [x] Snapshot code K30 full 1.081 tests PASS/1 Windows skip, Ruff PASS; chỉ SOFTWARE QA.
+
+Evidence chính: [kết quả40](../docs/accelerated-sonnet40-results.md),
+[mặc định model/role](../docs/sonnet-default-roles.md),
+[workset config](../configs/annotation/workset_train10k_candidate.v1.json).
+Local workset: `data/annotation/workset-train10k-2026-10-30`;
+manifest `8d5b0a2cf8c85543dbc8ad9b21c5ae97c898ee97855331a9a9c1b80a7f22f7f1`.
+
+## 4. Thứ tự triển khai
+
+| Task | Kết quả cần có | Trạng thái |
+|---|---|---|
+| SYS-01 | Contract và policy gọn, tách label với verification | TODO |
+| SYS-02 | LLM-only chạy thật, output compact/source-valid | TODO |
+| SYS-03 | Agent advisory/selective, đo giá trị và bỏ lọt | TODO |
+| SYS-04 | Tập kiểm người nhỏ và báo cáo chất lượng/coverage | TODO |
+| SYS-05 | Runner10k: batch, budget, checkpoint, resume | TODO |
+| SYS-06 | Review UI và export đủ 10k, drafts/provenance ổn định | TODO |
+| SYS-07 | Thử thật theo tầng và khóa cấu hình | TODO |
+| SYS-08 | Chạy 10k, đối soát và bàn giao | TODO |
+| SYS-09 | Duyệt/QA và phát hành gold | TODO |
+
+Codex chịu phần triển khai, kiểm thử và báo cáo. Sơn–Long gán nhãn tham chiếu,
+duyệt kết quả và xử lý những quyết định nghiệp vụ còn mơ hồ; phân công QA/release
+authority trước SYS-09, không tự tạo approval bằng metadata.
+
+Đường kỹ thuật: **01→02→05→06**.04 bắt đầu song song;03 không chặn baseline labeler-only.
+Smoke/frozen 40 kiểm kỹ thuật có thể chạy sớm sau01/02 và budget/preflight phù hợp.
+Chọn cấu hình/GO scale ở07 cần01/02/04/05/06; chỉ đưa03 vào production nếu qua phép so.
+08 sau gate07; smoke sớm không tự là nghiệm thu chất lượng.
+Không bắt người duyệt hết300 trước khi tiếp tục code/offline; quality claim và scale
+vẫn cần reference/QA phù hợp.50–100 mẫu khởi đầu chỉ để sàng lọc, không chứng minh lỗi rất thấp.
+
+### SYS-01 — Contract và policy: nhãn không bị đồng nhất với verifier
+
+- [ ] Audit luồng hiện tại, viết bảng hard error / semantic contradiction / warning /
+  unverified / policy gap; xác định chỗ đổi nhãn hoặc chặn chỉ vì chưa phủ profile.
+- [ ] Version contract cho labeler-only và optional reviewer; giữ raw proposal,
+  chosen machine label, verification flags, execution status và human state riêng.
+- [ ] Chuẩn hóa cause: evidence thiếu thật, model abstain, verifier gap, policy gap,
+  lỗi kỹ thuật. Cause do model tự khai không được controller coi là đã chứng minh.
+- [ ] Bỏ yêu cầu explicit regex anchor như điều kiện duy nhất công nhận một nhãn
+  semantic; giữ nguồn quote/span đúng và cờ role-unverified khi chưa xác nhận được.
+- [ ] Policy v2 ngắn: đường match / discriminator non_match / unknown hợp lệ;
+  required có điều kiện, namespace/model/size/pack được so đúng nghĩa; không đoán default.
+- [ ] Migration version rõ; không đổi schema/hash hoặc diễn giải lại các runs cũ.
+- [ ] Đồng bộ registry/launch policy phiên bản mới với thiết kế trên; các registry
+  và trạng thái HOLD của lượt cũ là lịch sử, không tự trở thành approval cho lượt mới.
+- **DoD:** fabricated cases chứng minh role chưa verify không tự biến nhãn thành
+  unknown, đồng thời source giả/khác tenant/quote sai vẫn bị chặn. Có ca match,
+  non_match, unknown, thiếu profile, lỗi số đo/model digits và pack applicability.
+
+### SYS-02 — Labeler-only thực sự hoạt động
+
+- [ ] Sonnet nhận tên gốc + unit observed/status + policy liên quan; không thêm
+  giá/category/specs/web vào evidence khi chưa có phiên bản thử riêng.
+- [ ] Output tối thiểu3 nhãn, coarse reason/cause và refs cần kiểm; không bắt chép
+  lại mọi facts, giải thích dài hoặc tự chứng nhận những check controller đã làm.
+- [ ] Labeler-only không gọi Agent, không tạo kết quả Agent giả; result/report/UI
+  nhận diện được reviewer chưa chạy. Cache extraction theo record hash/version.
+- [ ] Cấp policy/examples liên quan từ cùng nguồn versioned; examples fabricated
+  hoặc dev được chốt, không test. Profile thiếu đi generic path có hướng dẫn.
+- [ ] Retry lỗi kỹ thuật có cap và field diagnostics; không retry semantic unknown
+  chỉ để ép ra resolved. Ghi first-pass, mọi attempts và usage thiếu/uncertain.
+- **DoD:** offline E2E+fake HTTP đúng key/model/contract,0callsAgent ở labeler-only;
+  preserve item/tenant/evidence; bound output/request và không lộ raw/keys trong logs.
+
+### SYS-03 — Agent có giá trị đo được
+
+- [ ] Đầu ra keep/challenge ngắn với issue/ref; không tạo fact mới, tự chứng nhận
+  gold hoặc đổi label chỉ vì verifier đỏ. Advisory giữ cả proposal gốc và đề nghị.
+- [ ] Router dựa tín hiệu quan sát được, không dựa confidence% tự khai. Ghi quyết
+  định route trước output Agent; thiếu evidence không giải được thì không gọi nhiều vòng.
+- [ ] Policy nhóm ưu tiên preload cho labeler/reviewer. Nếu cần tool get_policy,
+  chỉ đọc policy/version được cấp; thử tool sau khi có nhu cầu, không mở web/SQL/shell.
+- [ ] So baseline và Agent trên cùng dữ liệu; đo nhãn bị sửa, harm/benefit theo
+  người, cost và thời gian review. Không lấy agreement AI/keep count làm accuracy.
+- [ ] Sample ngẫu nhiên nhóm không route và log xác suất để đo missed errors;
+  trước nghiệm thu router có thể shadow trong phép thử budget nhỏ.
+- **DoD:** quyết định KEEP/DEFER/OFF dựa số đo; OFF phải chạy được10k bình thường.
+  Không giữ Agent trong mọi cặp chỉ vì tên đồ án có chữ Agent.
+
+### SYS-04 — Reference và phép đo đủ dùng để quyết định
+
+- [ ] Tái dùng40 cũ kiểm hồi quy, ưu tiên9 proposal non_match/2 patch đã phát hiện và
+  sample unknown; không gọi review Codex là nhãn người hoặc confirmation độc lập.
+- [ ] Chuẩn bị reference mới ban đầu 50–100 cặp từ vùng phù hợp, có stratification,
+  exposure/probability/seed. Tìm candidates match/hard bằng retrieval rồi người xác
+  minh; không tự tạo positive hoặc suy label từ score để đủ cơ cấu.
+- [ ] Sơn/Long initial-label mù riêng, lưu timing/draft; xử lý bất đồng, unresolved
+  giữ riêng. Policy/example dùng sửa từ reference thì tập đó trở thành calibration/dev.
+- [ ] Chốt applicability/scope/pack còn mơ hồ trên ca cụ thể. Scope phải là trạng
+  thái riêng; không tự dùng rule would-exclude chưa audit làm ground truth.
+- [ ] Chốt quality constraints, acceptable degradation, class coverage và confidence
+  requirement trước chọn cấu hình. Mẫu nhỏ không đủ thì mở rộng, không suy 0 lỗi là tuyệt đối.
+- [ ] Report precision/recall theo class, resolved coverage, missed opportunities
+  (model unknown/người resolved), unsupported resolved, technical failures và uncertainty.
+- **DoD:** có reference người và bảng so A:LLM-only / B:+policy-examples / C:+Agent
+  khi cần. Cùng ordered pairs/settings/retry, lặp theo budget; chưa có match thì chưa
+  kết luận hiệu quả lớp match. Confirmation/held-out giữ ngoài mọi vòng chọn cấu hình.
+
+### SYS-05 — Runner xử lý 10k có kiểm soát
+
+- [ ] Một coordinator chia workset thành batch có ID/hash/policy version; tận dụng
+  runtime≤100 cặp/batch, không sửa cap để nhét10k vào một request/run legacy.
+- [ ] Khóa ordered execution manifest/seed để batch đầu không chỉ là đầu file một
+  nhóm hàng; dedupe cả giữa batches và qua resume, không đổi tập cặp/split khi đang chạy.
+- [ ] Chốt global calls/tokens/retries/concurrency/time caps trước live; workers
+  tính trên toàn job. Tổng cap không bị nhân vô tình khi chạy nhiều batch song song.
+- [ ] Ghi VND thực nếu meter có nguồn tin cậy; chưa có thì null và báo giới hạn.
+  Dừng bằng calls/tokens phải enforce được; không giả có VND hard stop khi chưa tích hợp giá/meter.
+- [ ] Checkpoint bền: pending/in-flight/completed/failed/interrupted tách rõ; resume
+  bỏ qua kết quả đã commit. Call kết quả không rõ không tự replay tính tiền lần nữa.
+- [ ] Stop/resume rõ cho invalid key/quota/credit/HTTP errors/timeouts và operator
+  stop; log mã lỗi, không key/raw response. Không silent fallback model/key/policy.
+- [ ] Progress/report atomic theo batch và toàn job: attempted/labelled/failed/
+  excluded/pending, label counts, usage/cache, wall/p50/p95, stop reason và resume command.
+- [ ] Preflight verify source/code/config/model-role mapping; quyền API thực tế
+  kiểm riêng bằng smoke Live. Không Live thì không đọc key hoặc gọi mạng; không
+  ghi đè artifact cũ để vượt pin/checkpoint.
+- **DoD:** fabricated multi-batch E2E pause/resume/duplicate/tamper/provider stop
+  PASS; calls không lặp cho cặp đã hoàn tất, global caps đúng khi cạnh tranh; không mất kết quả.
+
+### SYS-06 — Người dùng xem và duyệt được kết quả 10k
+
+- [ ] Index/progress chung, lọc batch/label/unknown cause/flags/challenge/pending;
+  pagination hoặc chunk loading, không render10k cặp nặng trong một trang.
+- [ ] Hiện tên/unit-status và nhãn LLM; Agent chỉ hiện nếu thực sự đã chạy, tách
+  unverified/technical errors khỏi label. Có thể đối chiếu trước/sau Agent.
+- [ ] Hai reviewer độc lập về assignment/draft; Agree/Edit/Save rõ, không tự tính
+  đã duyệt khi mở trang. Unknown cần reason; cancel không ghi đè quyết định đã lưu.
+- [ ] Task IDs/drafts/progress giữ ổn định khi resume/re-export; có autosave/backup
+  và export/restore. Import có source/policy/revision binding, không gộp sai reviewer.
+- [ ] Duy trì blind mode đúng dữ liệu cho reference, không chỉ CSS ẩn nhãn máy;
+  assisted review không được đổi cờ thành blind sau khi xem proposal.
+- [ ] Export máy/human/adjudicated riêng; manifest/hash/version, evidence refs,
+  execution/human/release statuses và thời gian. Raw/model outputs chỉ private artifacts.
+- **DoD:** QA bằng fabricated data ở quy mô10k về load/filter/draft/resume/import;
+  human progress không mất/trùng, terminal không lộ nghiệp vụ. Software load test không là label QA.
+
+### SYS-07 — Thử thật theo tầng, chọn cấu hình rồi khóa
+
+- [ ] Chốt batch/budget và tiêu chí dừng trước từng thử; kế thừa quyền user đã giao,
+  không hỏi lại thao tác thường lệ. Tạo checklist không tự là lệnh mở API hàng loạt.
+- [ ] Smoke nhỏ kiểm binding/schema/usage; frozen 40 so cấu hình trên cùng đầu vào,
+  report cả labeler-only và Agent nếu có.40 cũ không thay reference người mới.
+- [ ] Pilot 100 từ execution manifest đa dạng, rồi 1000 khi pilot đạt; review mẫu
+  các resolved/unknown/flags theo xác suất. Không cần chờ đủ 300 audit để viết code.
+- [ ] Khóa decision rule/model/policy/router/budget trước scale; nếu đổi sau pilot,
+  version/bundle mới, không nối lượt hoặc gọi kết quả dev là confirmation.
+- [ ] Gate scale gồm source integrity + technical stability + quality/coverage
+  theo reference người + ngân sách/công duyệt. Không dùng “0 qua regex gate” làm lý
+  do duy nhất chặn, cũng không dùng “không lỗi JSON” làm lý do duy nhất mở10k.
+- [ ] Nếu cặp có đủ evidence nhưng model thường abstain, sửa đúng failure class;
+  nếu input thực sự thiếu, giữ unknown. Không tối ưu đến một unknown ratio tùy ý.
+- **DoD:** có quyết định GO/HOLD có số đo và cấu hình đã pin, dự báo thời gian/chi
+  phí có giả định rõ. Thiếu độ chính xác phép đo thì bổ sung mẫu, không tự tick đạt.
+
+### SYS-08 — Chạy và bàn giao10k
+
+- [ ] Chạy phần còn lại theo coordinator đã nghiệm thu; giám sát stop rules và
+  audit định kỳ. Không đồng thời rerun/reroll cùng cặp gây nhân tiền hoặc đếm trùng.
+- [ ] Đối soát10k unique inputs với outputs; không thiếu/trùng identities, pending/
+  in-flight chưa xử lý. Technical failure còn tồn tại thì trạng thái chưa hoàn tất.
+- [ ] Xuất label counts/coverage, technical/verification/policy/exclusion counts,
+  total calls/tokens/cache/VND hoặc missing cost, wall time và source/code/config pins.
+- [ ] Test resume và review import trên kết quả đã hoàn tất bằng thao tác không
+  phát model call mới; archive manifest/results bất biến, giữ human store riêng.
+- [ ] Bàn giao một lệnh chạy/preflight/resume/status/stop và link/packets review
+  cho từng người. Localhost chỉ máy hiện tại; có gói offline nếu Long dùng máy khác.
+- **DoD hệ thống:**10k inputs được đối soát, mọi cặp eligible có3-label result hợp
+  lệ, exclusions riêng, không còn lỗi/pending chưa xử lý; UI/export/report dùng được.
+  Không gọi là10k nhãn nếu có exclusions; không gọi là10k gold khi chưa review/QA.
+
+### SYS-09 — Nghiệm thu nhãn và gold, không đánh đồng với chạy xong
+
+- [ ] Train theo protocol một người duyệt toàn bộ, người thứ hai kiểm ca rủi ro
+  và mẫu ngẫu nhiên; reference/test hai người initial mù, có adjudication/unresolved.
+- [ ] Khóa audit frame/rates/error thresholds/escalation/release owner trước QA;
+  thu timing thực, mở rộng audit/affected-slice review khi fail, không ép đồng thuận.
+- [ ] Đủ class/hard/group composition đã chốt; kiểm record overlap và identity
+  leakage sau review. Không bù số bằng đảo cặp, synthetic hoặc silver chưa duyệt.
+- [ ] Policy đổi có version/impact; semantic change review lại affected slice,
+  editorial phải có compatibility review; không biết impact thì flag cả batch liên quan.
+- [ ] Release gold có manifest/dataset card/provenance/quality limits và người
+  chốt. Chưa đủ 10k resolved đạt QA thì lấy bổ sung train theo manifest mới và tiếp tục review.
+- **DoD gold:** đủ 10k resolved human-reviewed đạt QA, công bố riêng unknown/silver/
+  excluded/errors. Đây là gate dữ liệu, không thay thế DoD vận hành SYS-08.
+
+## 5. Kỷ luật tiến độ và điều kiện dừng mở rộng
+
+- Chỉ tick khi expected/observed, đầu ra và kiểm tương ứng đã có bằng chứng.
+  Không chuyển checkbox baseline thành hoàn thành các task mới.
+- Mỗi task lớn: làm một logical step → kiểm thích hợp → ghi ngày/Kxx và số đo/
+  lỗi/correction/phương án → cập nhật checklist → commit đúng scope. Không push/branch mới.
+- Python thay đổi: focused tests và checks theo AGENTS, `uv sync --locked`,
+  `uv run --locked pytest`, `uv run --locked ruff check .`, format check.
+  Docs-only kiểm liên kết/nội dung/diff, không chạy tests để tăng số.
+- Test dùng fabricated fixtures; raw/credentials/datasets/results/ledger không
+  Git hoặc console. Nhật ký ngày local ignored, không sửa lịch sử FAIL thành PASS.
+- Khi đạt SYS-08, dừng thêm model/tool/framework không cần thiết, tập trung review/
+  QA. Vấn đề mới có ticket/evidence/impact/version; không viết lại toàn pipeline.
+
+**Bắt đầu tiếp theo:** SYS-01 và SYS-02; chuẩn bị SYS-04 song song. Giữ10k live
+chưa chạy cho đến khi có gate thử phù hợp, không đòi sửa hết mọi verifier trước đó.
