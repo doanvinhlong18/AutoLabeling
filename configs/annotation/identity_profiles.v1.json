@@ -1,0 +1,111 @@
+{
+  "schema_version": "identity_profile_design.v1",
+  "version": "material_goods.identity_profiles.v1",
+  "status": "DESIGN_LOCKED_NOT_RUNTIME",
+  "decision_authority": "user_delegated_design_2026-10-30",
+  "identity_level": "sellable_sku_with_variant_and_pack_hierarchy",
+  "allowed_sources": ["raw.name", "trusted_unit_name_if_observed"],
+  "common_required": ["product_type", "sellable_unit", "pack_structure"],
+  "not_assumed": ["pack_count_1", "default_variant", "unit_of_missing_side", "default_thread_pitch", "nominal_to_actual_dimension", "identity_from_name_similarity"],
+  "generic_industrial_identity": {
+    "activation": "explicitly recognized standard product; complete standard identity; no proprietary or ambiguous variant",
+    "brand": "not required only on the explicit generic-standard path; if either side states brand, require both and reconcile",
+    "manufacturer_specific_path": "both sides need manufacturer identity plus complete required variant/specification fields",
+    "unknown_when": "neither path is established; do not infer generic status from missing brand"
+  },
+  "profiles": [
+    {
+      "id": "beverage_packaged",
+      "version": "1",
+      "applies_to": "packaged beverages and drinking milk; excludes bulk liquids and prepared services",
+      "required": ["brand", "product_line", "formulation_variant", "net_content_per_base_item", "container_type"],
+      "conditional": [
+        {"when": "flavour, sugar, fat, alcohol or target-consumer variants are distinguished for this product line", "require": ["relevant_formulation_variant"]}
+      ],
+      "auto_match_enabled": false
+    },
+    {
+      "id": "food_packaged",
+      "version": "1",
+      "applies_to": "prepackaged food; excludes loose commodity food and prepared services",
+      "required": ["brand", "product_line", "formulation_variant", "net_content_per_base_item", "container_type"],
+      "conditional": [
+        {"when": "grade, flavour, ingredient/form or preparation variant defines the product", "require": ["relevant_food_variant"]}
+      ],
+      "auto_match_enabled": false
+    },
+    {
+      "id": "steel_sheet_bar",
+      "version": "1",
+      "applies_to": "steel sheet, coated sheet and steel bars with an identified subtype; excludes fabricated structures",
+      "required": ["industrial_identity_path", "material_grade", "standard_identity", "surface_finish", "subtype_dimensions"],
+      "conditional": [
+        {"when": "round or reinforcing bar", "require": ["nominal_diameter", "bar_type"]},
+        {"when": "sheet or flat product", "require": ["thickness", "width", "profile_geometry"]},
+        {"when": "fixed-length or cut-to-size sellable item", "require": ["cut_length"]},
+        {"when": "coil or roll is the sellable item", "require": ["roll_sellable_specification"]},
+        {"when": "either side states brand/manufacturer", "require": ["brand_both_sides"]}
+      ],
+      "auto_match_enabled": false
+    },
+    {
+      "id": "pipe_fitting",
+      "version": "1",
+      "applies_to": "identified pipe or fitting subtype; excludes valves without their own profile, hoses with unknown specification, straws and unrelated uses of the word pipe",
+      "required": ["industrial_identity_path", "material", "standard_identity", "size_system", "subtype_dimensions", "connection_specification"],
+      "conditional": [
+        {"when": "pipe", "require": ["diameter_with_role", "wall_specification"]},
+        {"when": "fitting", "require": ["port_count_and_sizes", "fitting_geometry"]},
+        {"when": "threaded connection", "require": ["thread_system", "thread_size", "thread_gender"]},
+        {"when": "pressure-rated subtype", "require": ["pressure_class_or_explicit_standard_specification"]},
+        {"when": "fixed-length sellable pipe", "require": ["cut_length"]},
+        {"when": "either side states brand/manufacturer", "require": ["brand_both_sides"]}
+      ],
+      "auto_match_enabled": false
+    },
+    {
+      "id": "fastener",
+      "version": "1",
+      "applies_to": "identified bolt, screw, nut or washer subtype",
+      "required": ["industrial_identity_path", "standard_identity", "material_or_grade", "surface_finish", "subtype_dimensions"],
+      "conditional": [
+        {"when": "bolt or screw", "require": ["thread_system", "thread_diameter", "thread_pitch", "length", "head_drive_type"]},
+        {"when": "nut", "require": ["thread_system", "thread_diameter", "thread_pitch", "nut_form_or_standard"]},
+        {"when": "washer", "require": ["inner_diameter", "outer_diameter", "thickness", "washer_type"]},
+        {"when": "strength/property class distinguishes the selected subtype", "require": ["strength_class"]},
+        {"when": "either side states brand/manufacturer", "require": ["brand_both_sides"]}
+      ],
+      "auto_match_enabled": false
+    },
+    {
+      "id": "electronics_ssd_ram",
+      "version": "1",
+      "applies_to": "SSD and RAM only; other electronics need a separate profile",
+      "required": ["brand", "manufacturer_model", "capacity_per_module", "form_factor"],
+      "conditional": [
+        {"when": "SSD", "require": ["interface_and_protocol", "ssd_variant"]},
+        {"when": "RAM", "require": ["memory_generation", "speed", "ecc_registered_variant", "module_count"]},
+        {"when": "manufacturer part number is present", "require": ["manufacturer_part_number_namespace_and_variant_reconciliation"]}
+      ],
+      "auto_match_enabled": false
+    },
+    {
+      "id": "writing_instrument",
+      "version": "1",
+      "applies_to": "identified pen, pencil, marker or refill subtype",
+      "required": ["brand", "manufacturer_model_or_product_line", "writing_medium", "subtype_variant"],
+      "conditional": [
+        {"when": "ballpoint, gel or fineliner", "require": ["tip_size", "ink_color"]},
+        {"when": "marker", "require": ["ink_type", "ink_color", "tip_shape_and_size"]},
+        {"when": "pencil or lead", "require": ["hardness", "lead_size_or_explicit_pencil_specification"]},
+        {"when": "refill", "require": ["refill_model_or_compatibility", "tip_size", "ink_color"]},
+        {"when": "body color or mechanism defines the marketed variant", "require": ["body_color_or_mechanism"]}
+      ],
+      "auto_match_enabled": false
+    }
+  ],
+  "not_runtime_attribute_enum": true,
+  "fallback": "unknown profile disables rule auto-match; route to LLM/human or policy review under versioned generic guideline without fabricating missing facts",
+  "excluded_identity_attributes": ["price", "seller_identity", "tenant_internal_code", "inventory_quantity", "batch_or_lot", "transaction_date"],
+  "documentation": "docs/required-identity-attributes-v1.md"
+}

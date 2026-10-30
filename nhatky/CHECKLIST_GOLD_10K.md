@@ -3,11 +3,16 @@
 Ngày chốt: **29/10/2026, Asia/Saigon**. Version kế hoạch: **gold-10k.plan.v1**.
 Nguồn quyết định: bản chốt và bốn bổ sung được Sơn giao trong chat hiện tại.
 Đây là workboard mới cho giai đoạn này; checklist cũ giữ làm lịch sử, không suy
-trạng thái hoàn thành từ các checkbox cũ. Chỉ file này được đưa vào Git; các
+trạng thái hoàn thành từ các checkbox cũ. File này và checklist tối ưu mới được
+allowlist riêng trong Git; các
 nhật ký, dữ liệu nghiệp vụ, credentials và artifacts khác vẫn nằm ngoài Git.
 
 ## 1. Mục tiêu và phạm vi đã chốt
 
+- **Ưu tiên trước API mới:** [CHECKLIST_TOI_UU_PIPELINE](CHECKLIST_TOI_UU_PIPELINE.md),
+  ngày 30/10. [Bảy identity profiles v1](../docs/required-identity-attributes-v1.md)
+  đã chốt thiết kế theo ủy quyền người dùng; chưa load vào runtime/đổi nhãn cũ.
+  Hai cấu hình mới phải dùng cùng policy/compact contract, rule auto-label tắt.
 - **MVP:** đối sánh catalog–catalog khác công ty, cặp vô hướng, mức sellable SKU.
 - **Đầu ra chính:** tối thiểu **10.000 cặp tự nhiên, unique, resolved match/non_match**,
   đã được human review và đạt protocol/QA của partition. Đảo A/B không tạo cặp mới.
@@ -221,6 +226,10 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G05 — Sonnet theo schema mới và bounded retry
 
+- [x] G05n — Chốt 7 identity profiles v1 và checklist tối ưu trước API theo ủy quyền
+  ngày30/10, nhật ký K09. Train-only probes8000 cặp/8496 records; config design-only,
+  chưa tích hợp hoặc auto-label. Xem [bảng bắt buộc](../docs/required-identity-attributes-v1.md)
+  và [OPT-00–15](CHECKLIST_TOI_UU_PIPELINE.md). Frozen40 và old results không đổi.
 - [x] G05m — Review thiết kế rulebase, nhật ký K08:
   [phản biện policy](../docs/rulebase-policy-review.md). Chưa bật rule hoặc đổi nhãn.
   Sửa missing unit→match có điều kiện; cái/hộp khác chưa tự non_match; identity

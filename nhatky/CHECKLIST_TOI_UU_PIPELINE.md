@@ -1,0 +1,189 @@
+# Checklist tối ưu trước Sonnet–Opus live
+
+Ngày chốt: **30/10/2026, Asia/Saigon**. Version `pipeline-optimization.plan.v1`.
+Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **task này không chạy API**.
+Đường gold tổng thể vẫn theo [CHECKLIST_GOLD_10K](CHECKLIST_GOLD_10K.md).
+
+## Mục tiêu và phạm vi
+
+- Giảm input/output, retry và độ trễ; tăng first-pass validity, không bỏ source/policy
+  validation hoặc đổi technical error thành unknown để tăng số đẹp.
+- Chốt bảy profile trong [bảng thuộc tính v1](../docs/required-identity-attributes-v1.md)
+  và [config](../configs/annotation/identity_profiles.v1.json). Profile đã chốt thiết
+  kế; runtime integration/calibration chưa làm, auto-rule labels vẫn tắt.
+- Dùng đúng bundle40 đã khóa: user review cũ → Sonnet/Opus mới → Haiku/Sonnet mới.
+  Cả hai cấu hình mới dùng cùng evidence/policy/contract/tool/retry/concurrency;
+  không so kết quả mới với cũ rồi quy riêng tác động model. Đây là so hai pipeline.
+- Tập40 chỉ gồm historical-ready, đã lộ nhãn máy, không phải blind reference hay mẫu
+  đại diện pool. Confirmation40 và benchmark class coverage là công việc riêng.
+- Không sửa code/manifest/cặp/nhãn cũ tại chỗ. Không đưa raw datasets, keys hoặc
+  packets vào Git. Commit sau task lớn đã kiểm chứng; không push/tạo nhánh.
+
+## Điểm xuất phát đã kiểm chứng
+
+- [x] OPT-00 — Train-only discovery: 8.000 cặp, 8.496 record identity; không dùng
+  dev/heldout để chốt profile. Keyword probes không phải phân loại đã xác minh.
+- [x] OPT-01 — Bảng thuộc tính bảy nhóm và chính sách chung đã chốt thiết kế v1.
+  Required để match, conditional theo subtype, generic-industrial path tường minh;
+  không suy pack=1 hoặc generic từ thiếu brand. Config chưa được runtime load.
+- [x] OPT-02 — Diagnostics theo field/attempt và native finish/stop đã triển khai:
+  956 tests pass/1 Windows skip, Ruff pass ở commit `b4b805c`. Đây là fixtures,
+  chưa có log diagnostics chi tiết từ model thật. Retry nguồn không được bật.
+- [x] OPT-03 — Khóa đúng40 và xuất hai trang review, commit `6449808`.
+  Manifest pin `f5796053f0b4be2e1170b63fd69054ea3210629a8851186c41fbcc7e0f730821`.
+  Baseline đúng40: **91 calls, 923.964 input, 48.301 output tokens**; median tổng
+  thời gian call/cặp **38,633s**, không phải wall/pair latency. Không có tiền riêng40.
+- [ ] OPT-04 — Nhập review người sau khi user xem xong, verify packet/result hashes,
+  lưu exposure/revisions. Chưa nhận JSON hoàn tất, không tick đã duyệt40 hoặc gold.
+
+## P0 — Bắt buộc trước một lượt smoke trả phí
+
+### OPT-05 — Model/key/launch bindings
+
+- [ ] Credential theo **role trong từng run**, giữ API_KEY_LLM và API_KEY_AGENT;
+  không chọn key bằng tên model. Test Sonnet→Opus lẫn Haiku→Sonnet; không đọc/print key.
+- [ ] Xác minh model ID/quyền và tariff HH Tech cho từng profile. Key đã đổi sang
+  Haiku/Sonnet không chứng minh còn quyền Opus. Không silent fallback model.
+- [ ] Setup/launch manifest mới, bind code/config/profile/prompt/selection hashes;
+  run IDs/ledgers riêng, không sửa chữ ký cũ hoặc resume để giả một lượt lặp mới.
+- [ ] Offline preflight không network; báo model/role/key-variable-name, số cặp,
+  caps và hashes; không có raw name/tenant/unit values hay secret.
+- **DoD:** fixtures đúng key/role, model mismatch fail-closed; pins/replay/40 identity
+  kiểm được. Commit riêng scope provider/contracts sau focused/full checks.
+
+### OPT-06 — Profile resolution và evidence coverage
+
+- [ ] Resolve subtype từ evidence được phép; unknown/ambiguous profile được route
+  human/policy review, không auto-match. Không dùng keyword probes làm phân loại thật.
+- [ ] Load config profile có version/hash, tách required/conditional/not applicable;
+  N/A cần lý do theo subtype, không dùng để né thuộc tính chưa biết.
+- [ ] Required cả hai phía + đúng vai trò/pack phải được kiểm trước match; một
+  conflict chắc chắn có thể cho non_match khi các thuộc tính khác còn thiếu.
+- [ ] Giữ provenance của facts; parse thêm lượng trong unit tổng hợp khi có nguồn
+  observed. Phân biệt không trích được với thực sự thiếu. Không tự suy brand/variant.
+- [ ] Cache extraction theo record/scope/evidence identity + extractor/rules/policy/
+  profile version; kiểm cross-tenant isolation và reuse giữa workers. Cache local
+  không tự giảm token nếu vẫn gửi lại full facts; không cache judgment để giả lượt
+  sinh độc lập trong benchmark lặp.
+- [ ] Fixture cases: unit thiếu nhưng tên đủ pack; chỉ cái/hộp; pack x12 một phía;
+  mass/volume hay tổng/per-item khác role; số trong model; đa chiều; generic-standard
+  đủ/thiếu spec; ngoài profile; mâu thuẫn name/unit.
+- **DoD:** không thay nghĩa missing/observed của schema cũ; profile fields mới có
+  contract version riêng. Report coverage/unsupported trên40, không ép phủ100%.
+
+### OPT-07 — Compact input/output cho hai vai trò
+
+- [ ] Backend giữ hash/span/record/scope, cấp evidence/fact IDs ngắn. Model không
+  phải chép toàn bộ facts và hash. Fact mới cần quote/source được backend xác minh,
+  không gắn nguồn giả; quote không khớp/không định vị duy nhất cần xử lý rõ.
+- [ ] Prompt dùng policy ngắn + profile đang áp dụng + evidence cần thiết; bỏ full
+  Pydantic schema và missing facts lặp khỏi request khi contract mới đã có fixtures.
+- [ ] Labeler trả quyết định, reason coarse, references và explanation ngắn; Agent
+  review giữ/sửa quyết định, không làm lại full extraction. Dùng schema phù hợp từng
+  role, không một mẫu sửa chung cho cả hai hồ sơ lỗi.
+- [ ] Detail codes/flags tách coarse reason_codes; không nhét field/enum mới vào
+  schema v1, không làm vỡ import/review/old artifacts.
+- [ ] Không gửi source IDs, scores retrieval, raw untrusted unit hoặc context ngoài
+  evidence policy. Không thêm category/specs/web vào prompt trong scope này.
+- [ ] Prefix policy/profile ổn định, evidence động phía sau; chỉ dùng cache-control
+  nếu gateway xác nhận hỗ trợ. Đo read/write và tariff thật, không coi mọi cached
+  input là miễn phí hoặc mặc định provider đang cache đúng ý mình.
+- **DoD:** đo serialized bytes từng phần, fixture alias/quote/privacy/format fail;
+  UI vẫn cho người xem đúng nguồn và máy nào thực sự đã xử lý. So token thật sau
+  smoke, không gọi % giảm bytes là % giảm tiền.
+
+### OPT-08 — Limits, retry và observability
+
+- [ ] Run so sánh đầu: Agent final-review, **tools=0, agent steps=1**. Rule-only và
+  selective router để ablation sau; mọi proposal hợp lệ vẫn được Agent review.
+- [ ] **Shared technical retry tối đa1/cặp**, max3 calls/cặp, max120 calls/run40
+  khi tools0; ghi retry riêng role/turn/attempt, budget remaining/disposition.
+  Source failure không retry; thay retry policy là thí nghiệm khác có version.
+- [ ] Sau compact, cấu hình cap output theo role (mốc bắt đầu: labeler512,
+  Agent768 tokens); fixtures chứng minh đủ cho contract. Không hạ trần schema cũ
+  để giả tối ưu. Native truncation vẫn là error riêng, không semantic unknown.
+- [ ] Ghi queue/controller/call/pair wall times, workers, source/cache/extractor
+  hit; diagnostics giữ field path an toàn. Dữ kiện không có ghi NULL/NOT_MEASURED.
+- [ ] Các cap request/token/timeout/failure phải có trước dispatch, không reset
+  khi resume. Một lỗi quyền/model/usage/billing bất thường thì halt và báo.
+- **DoD:** budget fixture và retry attribution pass; report phân biệt technical,
+  semantic unknown, interrupted/pending, không lấy pending khỏi mẫu số end-to-end.
+
+## P1 — Gate trước lượt40 Sonnet–Opus thật
+
+### OPT-09 — Kiểm chứng offline và độ toàn vẹn
+
+- [ ] Mỗi logical step chạy focused tests và Ruff cho Python đổi; dependencies qua
+  uv sync --locked; cuối task uv run --locked pytest -q, ruff check ., ruff format
+  --check ., git diff --check. Fixtures fabricated, không copy raw rows vào tests/Git.
+- [ ] Replay manifest40, source pins và exact pair order; kiểm hash ledger/bundle cũ
+  không đổi. Two-reviewer drafts không overwrite, archive report trước/sau.
+- [ ] Export/import UI và provenance vẫn đúng sau compact; không hiển thị Agent đã
+  review nếu không có actual Agent judgment. Không auto-approve gold.
+- **DoD:** checks pass, new setup pin ready; commit code/docs/checklist sau task lớn.
+
+### OPT-10 — Smoke binding và khóa budget
+
+- [ ] Chỉ thực hiện khi user đã xem/duyệt kết quả cũ theo thứ tự yêu cầu; chưa chạy
+  API vì checklist này tồn tại. Smoke vài cặp, chỉ kiểm binding/quyền/usage/contract,
+  không dùng để so tỷ lệ lỗi hai model.
+- [ ] Ghi meter trước/sau theo từng key và cửa sổ run; tariff uncached/cache-write/
+  cache-read/output. Chốt trần chi phí từ meter/gateway nếu có; local caps không
+  tự trở thành hard monetary cap. Không dự báo bill từ bảng giá nhà cung cấp khác.
+- [ ] Nếu smoke sai binding/model, thiếu usage hoặc contract chưa ổn: dừng sửa,
+  ghi nhật ký, chưa chạy40. Cặp smoke có overlap phải có exposure/run accounting.
+- **DoD:** không nhầm role/key, usage/finish reasons đo được; paid smoke được ghi
+  riêng khỏi run40. Model đáp ứng contract là kết quả smoke, chưa là quality pass.
+
+## P2 — Đo kết quả, không tự scale
+
+### OPT-11 — Hai pipeline trên cùng40
+
+- [ ] Sonnet→Opus lượt1 trên đúng40; xong báo cáo rồi Haiku→Sonnet lượt1. Ít nhất
+  thêm lượt2 mỗi cấu hình để thấy biến động; không resume thay cho repeat. Có thể
+  dừng sau lượt1 để xem chi phí trước, chưa tự nhân số lượt ngoài budget đã khóa.
+- [ ] Giữ cùng compact contract/policy/evidence/retry/tools/workers; role prompt
+  nhất quán giữa cấu hình. Ghi khác biệt được phép duy nhất là model pair trong
+  phép so này; thay policy giữa lượt thì phải có phép so riêng.
+- [ ] First-pass/final technical failure dùng mẫu số40 cho endpoint; conditional
+  Agent dùng entered count ghi riêng. Report paired table, per-attempt field errors,
+  usage theo key/role và latency p50/p95, bao gồm cặp thất bại.
+- [ ] Mục tiêu kỹ thuật để sàng lọc: labeler first-pass pass ít nhất38/40,
+  pipeline final ready ít nhất39/40. Đây là gate mẫu nhỏ, không ước lượng chắc
+  precision thật hoặc kết luận hai model tương đương. Agent conditional báo riêng.
+- [ ] Mục tiêu tối ưu cần đo: input/output tokens mỗi cặp giảm ít nhất40% và median
+  call-sum/cặp giảm ít nhất30% so baseline đúng40 khi so tương thích. Nếu không
+  đạt thì phân tích trước mở rộng; không hạ quality để đạt tốc độ. Tiền/p95/wall
+  report độc lập vì chưa có bill40 và wall baseline tương đương để đặt gate chắc.
+- **DoD:** report có denominators/uncertainty, chưa scale10k, chưa gọi rulebase là
+  nguyên nhân tiết kiệm vì rule auto-label đang tắt.
+
+### OPT-12 — Reference và confirmation riêng
+
+- [ ] Assisted review40 hiện có không đổi tên thành blind reference. Thu initial
+  blind judgments qua protocol/packet phù hợp, hai reviewer độc lập rồi adjudicate;
+  nếu đã thấy model thì lưu exposure và giới hạn. Không tự giả lập người duyệt.
+- [ ] Hai Agent changes trong40 so với human; ba changes cũ còn lại có thể review
+  chẩn đoán riêng, không đưa lén vào confirmation hay suy hiệu quả toàn bộ từ5.
+- [ ] Khóa confirmation40 tách khỏi development tuning, ưu tiên record/component
+  disjoint; không dùng để sửa prompt/rules rồi vẫn gọi xác nhận độc lập.
+- [ ] Đo đúng→sai/sai→đúng, unknown transitions, per-class precision/recall/coverage;
+  nếu reference không có positive thì NOT_ESTIMABLE. Tập40 hiện có 0 machine match,
+  không đủ kết luận khả năng nhận match hay precision rule-match.
+- **DoD:** đủ evidence quality trước chọn router/model/scale, giữ held-out cuối khóa.
+
+## Sau hai phép so, chưa nằm trong gate chạy40
+
+- [ ] OPT-13 — Shadow rulebase: evidence/admissibility → R-N/R-M/R-U; R-M tắt tới
+  calibration từng rule. Rule outputs có provenance và human review riêng.
+- [ ] OPT-14 — Selective Agent/router: đo missed errors ngoài router, chi phí mỗi
+  resolved/human-accepted pair; thiếu evidence không gọi nhiều vòng để ép nhãn.
+- [ ] OPT-15 — Context/category/specs hoặc Jev là ablation riêng, không đổi evidence
+  và kiến trúc giữa hai pipeline đang so.
+
+## Nhật ký và commit
+
+Sau mỗi task ghi ngày, ID lần kiểm, expected→observed, lệnh/số đo, lỗi, lựa chọn/
+rẽ nhánh và commit. Nhật ký hiện tại: 30/10 K09 chốt bảng và checklist này.
+Không tick việc tích hợp/quality chưa có bằng chứng. Bản ghi dữ liệu và nhật ký
+ngày vẫn ngoài Git; hai checklist được allowlist riêng để team theo dõi.

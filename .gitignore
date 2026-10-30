@@ -20,6 +20,7 @@ models/
 logs/
 nhatky/*
 !nhatky/CHECKLIST_GOLD_10K.md
+!nhatky/CHECKLIST_TOI_UU_PIPELINE.md
 mlruns/
 mlartifacts/
 *.sqlite
