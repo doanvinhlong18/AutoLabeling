@@ -36,7 +36,7 @@ from entity_matching.annotation.labeling_profiles import (
     load_profiles,
     pair_profile,
     profile_keys,
-    required_fields,
+    requirements_for_item,
 )
 
 POLICY = """Match catalog records at sellable SKU/variant/pack level using only supplied evidence.
@@ -174,15 +174,14 @@ def context(item, batch, profiles, *, cache=None):
                     )
                 )
     registry = {"F" + str(k): fact for k, fact in enumerate(facts)}
-    resolution, profile, left_type, right_type = pair_profile(item, profiles)
-    requirements = {
-        s: sorted(required_fields(profile, t, profiles))
-        for s, t in (("left", left_type), ("right", right_type))
-    }
+    resolution, profile, _left_type, _right_type = pair_profile(item, profiles)
+    required, applicability_flags = requirements_for_item(item, tuple(facts), profiles)
+    requirements = {side: sorted(keys) for side, keys in required.items()}
     profile_prompt = {
         "id": profile,
         "resolution": resolution,
         "required": requirements,
+        "applicability_flags": sorted(applicability_flags),
         "keys": sorted(profile_keys(profiles))
         if profile is None
         else sorted(
@@ -435,6 +434,17 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
         agent_payload = dict(payload)
         agent_payload["proposal"] = proposal.model_dump(mode="json", exclude={"attributes"})
         agent_payload["profile_flags"] = initial_profile.issues
+        agent_payload["required_not_verified"] = initial_profile.required_not_verified
+        agent_required, agent_applicability = requirements_for_item(
+            item, initial_profile.facts, profiles
+        )
+        agent_profile_prompt = profile_prompt | {
+            "required": {s: sorted(keys) for s, keys in agent_required.items()},
+            "applicability_flags": sorted(agent_applicability),
+        }
+        agent_common = (
+            policy + "\nPROFILE=" + encoded(agent_profile_prompt) + "\n" + decision_format
+        )
         # Exact, verified quotes are exposed as CLAIMS, not promoted to facts of truth.
         agent_payload["proposal_attributes"] = []
         reverse = {e.evidence_id: key for key, e in sources.items()}
@@ -454,7 +464,7 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
         action = call(
             "agent",
             [
-                {"role": "system", "content": common + agent_format},
+                {"role": "system", "content": agent_common + agent_format},
                 {"role": "user", "content": encoded(agent_payload)},
             ],
             agent_class,

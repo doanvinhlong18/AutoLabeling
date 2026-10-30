@@ -158,13 +158,47 @@ def required_fields(profile, subtype, profiles):
     return required
 
 
+def requirements_for_item(item, facts, profiles, *, fallback_common=False):
+    """Single conditional policy used before prompting and after source binding."""
+    _, profile, left_type, right_type = pair_profile(item, profiles)
+    required = {
+        side: required_fields(profile, subtype, profiles)
+        for side, subtype in (("left", left_type), ("right", right_type))
+    }
+    if profile is None and fallback_common:
+        required = {side: set(profiles["common_required"]) for side in ("left", "right")}
+    issues = set()
+    names = {
+        side: next(
+            e.text
+            for e in item.evidence
+            if e.record == getattr(item.pair, side) and e.field == "raw.name"
+        ).casefold()
+        for side in ("left", "right")
+    }
+    for side in ("left", "right"):
+        if profile == "pipe_fitting":
+            if re.search(r"\b(?:ren|bsp|npt)\b", names[side]):
+                required[side] |= {"thread_system", "thread_size", "thread_gender"}
+            if re.search(r"\b(?:pn\s*\d|sdr\s*\d|chịu áp)", names[side]):
+                required[side].add("pressure_class_or_explicit_standard_specification")
+            elif not re.search(r"\b(?:không chịu áp|non[- ]pressure|thoát nước)\b", names[side]):
+                issues.add("conditional_applicability_unverified")
+        if profile == "electronics_ssd_ram" and re.search(r"\b(?:mpn|part number)\b", names[side]):
+            required[side].add("manufacturer_part_number_namespace_and_variant_reconciliation")
+        if profile == "writing_instrument" and re.search(
+            r"\b(?:màu thân|thân màu|bấm|nắp)\b", names[side]
+        ):
+            required[side].add("body_color_or_mechanism")
+        if any(f.key == "brand" for f in facts):
+            required[side].add("brand")
+    return required, issues
+
+
 def assess_profile(item, facts, profiles, pin):
     status, profile, left_type, right_type = pair_profile(item, profiles)
-    required = {
-        s: required_fields(profile, t, profiles)
-        for s, t in (("left", left_type), ("right", right_type))
-    }
-    missing, issues = {}, set()
+    required, issues = requirements_for_item(item, facts, profiles)
+    missing = {}
     if status != "identified":
         issues.add("identity_profile_" + status)
     values = {s: {f.key: f.value for f in facts if f.side == s} for s in ("left", "right")}
@@ -203,23 +237,8 @@ def assess_profile(item, facts, profiles, pin):
                 issues.add("industrial_identity_path_unverified")
             if SUBTYPE_REQUIRED[left_type if side == "left" else right_type] <= present:
                 present.add("subtype_dimensions")
-        if profile == "pipe_fitting":
-            if re.search(r"\b(?:ren|bsp|npt)\b", names[side]):
-                required[side] |= {"thread_system", "thread_size", "thread_gender"}
-            if re.search(r"\b(?:pn\s*\d|sdr\s*\d|chịu áp)", names[side]):
-                required[side].add("pressure_class_or_explicit_standard_specification")
-            elif not re.search(r"\b(?:không chịu áp|non[- ]pressure|thoát nước)\b", names[side]):
-                issues.add("conditional_applicability_unverified")
-        if profile == "electronics_ssd_ram" and re.search(r"\b(?:mpn|part number)\b", names[side]):
-            required[side].add("manufacturer_part_number_namespace_and_variant_reconciliation")
-        if profile == "writing_instrument" and re.search(
-            r"\b(?:màu thân|thân màu|bấm|nắp)\b", names[side]
-        ):
-            required[side].add("body_color_or_mechanism")
-        if "brand" in values["left"] or "brand" in values["right"]:
-            if "brand" in present:
-                present.add("brand_both_sides")
-            required[side].add("brand")
+        if "brand" in present:
+            present.add("brand_both_sides")
         pack = values[side].get("pack_structure")
         if pack is not None and not verified_pack_quote(pack):
             present.discard("pack_structure")
