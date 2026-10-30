@@ -1,5 +1,9 @@
 # Checklist tối ưu trước Sonnet–Opus live
 
+**Workboard hiện tại K26:** [CHECKLIST_HOAN_THIEN_GOLD](CHECKLIST_HOAN_THIEN_GOLD.md).
+Phần dưới giữ lịch sử triển khai kỹ thuật; chưa có human reference thì không tiếp tục
+mở rộng Agent/tools hoặc dùng test phần mềm để coi pipeline đã đạt quality.
+
 Ngày chốt: **30/10/2026, Asia/Saigon**. Version `pipeline-optimization.plan.v1`.
 Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **task này không chạy API**.
 Đường gold tổng thể vẫn theo [CHECKLIST_GOLD_10K](CHECKLIST_GOLD_10K.md).

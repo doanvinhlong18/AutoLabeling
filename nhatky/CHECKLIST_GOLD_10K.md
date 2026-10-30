@@ -1,5 +1,9 @@
 # Checklist triển khai LLM–Agent → 10k gold
 
+**Ưu tiên từ 30/10/2026 K26:** dùng [checklist hoàn thiện mới](CHECKLIST_HOAN_THIEN_GOLD.md)
+để triển khai theo calibration/reference và số đo. File này giữ quyết định/lịch sử
+cũ; checkbox phần mềm không thay nghiệm thu chất lượng hoặc trạng thái plan mới.
+
 Ngày chốt: **29/10/2026, Asia/Saigon**. Version kế hoạch: **gold-10k.plan.v1**.
 Nguồn quyết định: bản chốt và bốn bổ sung được Sơn giao trong chat hiện tại.
 Đây là workboard mới cho giai đoạn này; checklist cũ giữ làm lịch sử, không suy
