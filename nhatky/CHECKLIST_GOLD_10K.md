@@ -221,6 +221,13 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G05 — Sonnet theo schema mới và bounded retry
 
+- [x] G05l — Xuất bản xem 40 kết quả cũ, nhật ký K07:
+  [hướng dẫn](../docs/comparison-40-review.md). SRS40/63 ready, seed20261030,
+  giữ source/identity/evidence; 34 unknown/6 non_match, 2 Agent changes. Hai trang
+  reviewer riêng; manifest và old-results khóa để tái dùng đúng 40 cặp. Chưa API.
+  Theo yêu cầu mới: user xem trước → Sonnet/Opus mới → Haiku/Sonnet mới; đây là
+  so hai pipeline, không còn phép tách riêng labeler. Tập này train/assisted đã thấy
+  nhãn, chỉ lấy historical-ready, không phải blind dev/reference hay confirmation.
 - [x] G05k — Diagnostics offline theo field/attempt, native finish/stop reason và
   retry disposition; không raw/input/context/message. 15 tests mới, focused 64 PASS;
   full 956 PASS / 1 Windows skip; Ruff check/format PASS (165 files). Source errors
@@ -424,6 +431,9 @@ theo G05h–G05i; diagnostics G05k đã triển khai offline, chưa chạy API m
 model runtime. Cần setup mới vì implementation hash đã đổi; không chạy launcher
 cũ như thể vẫn tương thích. Xem
 [phân tích trước test](../docs/haiku-sonnet-pretest-analysis.md).
+**Thứ tự mới nhất sau G05l:** chờ user xem 40 nhãn cũ đã khóa, sau đó chạy Sonnet/Opus
+mới rồi Haiku/Sonnet mới trên đúng tập đó. Chưa chạy hai lượt này; quyền model/key
+và launch setup vẫn cần chuẩn bị, không tự replay run cũ.
 Giảm chi phí và lỗi trước scale, theo G05e–G05g và
 [phân tích chi phí/Jev](../docs/labeling-cost-latency-review.md). Đã test live 100 cặp
 và có 63 cặp đủ để Sơn/Long xem, run `labeling-timing-100-v1`; 37 technical failures
