@@ -221,6 +221,12 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G05 — Sonnet theo schema mới và bounded retry
 
+- [x] G05m — Review thiết kế rulebase, nhật ký K08:
+  [phản biện policy](../docs/rulebase-policy-review.md). Chưa bật rule hoặc đổi nhãn.
+  Sửa missing unit→match có điều kiện; cái/hộp khác chưa tự non_match; identity
+  coverage theo profile, kiểm admissibility trước R-N. Review40 có 8 cặp unit thiếu
+  một phía, 3 cặp trong đó tên bằng NFC/trim/casefold; không suy prevalence pool.
+  Rulebase phải là ablation riêng sau hai cấu hình đang chuẩn bị so.
 - [x] G05l — Xuất bản xem 40 kết quả cũ, nhật ký K07:
   [hướng dẫn](../docs/comparison-40-review.md). SRS40/63 ready, seed20261030,
   giữ source/identity/evidence; 34 unknown/6 non_match, 2 Agent changes. Hai trang
