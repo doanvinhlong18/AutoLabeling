@@ -291,6 +291,8 @@ def test_mocked_hhtech_compact_wire_keeps_keys_and_cache_usage(tmp_path, monkeyp
         ("fabricated-agent", 768),
     ]
     assert report["role_usage"]["annotator"]["input_tokens"] == 191 and report["cost_usd"] is None
+    assert report["role_usage"]["annotator"]["uncached_input_tokens"] == 100
+    assert report["role_usage"]["agent"]["cache_read_input_tokens"] == 80
 
 
 def test_compact_parallel_workers_share_call_budget(tmp_path):

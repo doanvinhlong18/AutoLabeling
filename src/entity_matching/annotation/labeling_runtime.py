@@ -31,6 +31,7 @@ from entity_matching.annotation.labeling_diagnostics import (
     safe_stop_reason,
     validation_diagnostics,
 )
+from entity_matching.annotation.labeling_observability import initialize_observations
 from entity_matching.annotation.model_provider import ModelReply, ProviderError
 
 PROMPT_VERSION = "candidate-evidence-labeling.v1"
@@ -88,9 +89,12 @@ class CallLedger:
             ("finish_reason", "TEXT"),
             ("stop_reason", "TEXT"),
             ("validation_errors_json", "TEXT"),
+            ("output_token_limit", "INTEGER"),
+            ("agent_action", "TEXT"),
         ):
             if name not in columns:
                 self.db.execute("ALTER TABLE calls ADD COLUMN " + name + " " + kind)
+        initialize_observations(self.db)
         self.db.commit()
 
     def dispatch(
@@ -149,8 +153,8 @@ class CallLedger:
             ).fetchone()[0]
             self.db.execute(
                 "UPDATE calls SET stage_call_index=?,turn_index=?,turn_attempt=?,"
-                "retry_remaining_before=?,retry_budget_scope='shared_pair' WHERE seq=?",
-                (stage_call_index, turn_index, turn_attempt, retry_remaining, seq),
+                "retry_remaining_before=?,output_token_limit=?,retry_budget_scope='shared_pair' WHERE seq=?",
+                (stage_call_index, turn_index, turn_attempt, retry_remaining, output_limit, seq),
             )
             self.db.commit()
             self.last_seq = seq
@@ -205,11 +209,19 @@ class CallLedger:
             if reply.reported_output_tokens is not None
             else reply.output_tokens
         )
+        raw_cache_counts = (reply.cache_creation_input_tokens, reply.cache_read_input_tokens)
+        safe_cache_counts = tuple(
+            v if type(v) is int and v >= 0 else None for v in raw_cache_counts
+        )
+        cache_valid = all(v is None or (type(v) is int and v >= 0) for v in raw_cache_counts)
+        if all(v is not None for v in safe_cache_counts) and type(input_tokens) is int:
+            cache_valid = cache_valid and sum(safe_cache_counts) <= input_tokens
         valid_usage = (
             type(input_tokens) is int
             and type(output_tokens) is int
             and 0 <= input_tokens <= input_reservation
             and 0 <= output_tokens <= output_limit
+            and cache_valid
         )
         code = "received" if valid_usage else "usage_unavailable_or_invalid"
         if valid_usage:
@@ -224,7 +236,7 @@ class CallLedger:
             )
         self.db.execute(
             "UPDATE calls SET cache_creation_input_tokens=?,cache_read_input_tokens=? WHERE seq=?",
-            (reply.cache_creation_input_tokens, reply.cache_read_input_tokens, seq),
+            (*safe_cache_counts, seq),
         )
         if reply.model != model:
             code = "model_mismatch"

@@ -3,6 +3,7 @@
 import json
 import os
 import sqlite3
+import time
 from collections import Counter
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
@@ -10,7 +11,6 @@ from pathlib import Path
 
 from entity_matching.annotation.attribute_tools import (
     ConsistencyPolicy,
-    ExtractionCache,
     extractor_reference,
     load_attribute_rules,
 )
@@ -22,6 +22,13 @@ from entity_matching.annotation.labeling_contracts import (
     OptimizedLabelingConfig,
     parse_labeling_config,
     parse_labeling_result,
+)
+from entity_matching.annotation.labeling_observability import (
+    SharedExtractionCache,
+    execution_phase,
+    observation_report,
+    observe_pair,
+    stage_report,
 )
 from entity_matching.annotation.labeling_review import (
     CompactWorkReviewPacket,
@@ -409,6 +416,29 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, wo
         report["schema_version"] = "candidate_labeling_run_report.v2"
         report["protocol"] = config.protocol
         report["identity_profile_sha256"] = config.profile_config_sha256
+        report["timing"] = observation_report(db)
+        report["stage_metrics"] = stage_report(db, len(batch.items))
+        report["agent_action_counts"] = dict(
+            db.execute(
+                "SELECT agent_action,COUNT(*) FROM calls WHERE agent_action IS NOT NULL GROUP BY agent_action"
+            )
+        )
+        for role, usage in report["role_usage"].items():
+            n, created, read, missing_cache, missing_input = db.execute(
+                "SELECT COUNT(*),COALESCE(SUM(cache_creation_input_tokens),0),"
+                "COALESCE(SUM(cache_read_input_tokens),0),"
+                "SUM(cache_creation_input_tokens IS NULL OR cache_read_input_tokens IS NULL),"
+                "SUM(input_tokens IS NULL) FROM calls WHERE role=?",
+                (role,),
+            ).fetchone()
+            usage.update(
+                cache_creation_input_tokens=created,
+                cache_read_input_tokens=read,
+                missing_cache_usage_calls=missing_cache or 0,
+                uncached_input_tokens=(usage["input_tokens"] - created - read)
+                if n and not missing_cache and not missing_input
+                else None,
+            )
         report["policy_review_pairs"] = sum(
             r.routing == "policy_review" for r in results if r.status == "review_ready"
         )
@@ -422,6 +452,8 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, wo
             "interrupted": sum(r.status == "interrupted" for r in results),
             "not_completed": len(batch.items) - len(ready),
             "label_accuracy": "NOT_EVALUATED_NO_INDEPENDENT_REFERENCE",
+            "policy_review_pairs": report["policy_review_pairs"],
+            "review_ready_without_policy_hold": len(ready) - report["policy_review_pairs"],
         }
     write_json(root / "report.json", report)
     write_json(root / "results.json", [r.model_dump(mode="json") for r in results])
@@ -481,43 +513,57 @@ def run_labeling_setup(
     with exclusive_run(root), closing(sqlite3.connect(root / "ledger.sqlite3")) as db:
         _initialize(db, batch, config)
         ledger = CallLedger(db, config)
-        if workers > 1:
-            from entity_matching.annotation.labeling_parallel import run_parallel_pairs
-
-            reason = run_parallel_pairs(
-                root, db, batch, config, provider, workers=workers, max_new_pairs=max_new_pairs
-            )
-            return export_labeling_run(
-                root, batch, config, db, ledger, stop_reason=reason, workers=workers
-            )
-        cache = ExtractionCache()
-        failures = 0
+        cache = SharedExtractionCache()
         stop_reason = None
-        processed = 0
-        for item in batch.items:
-            sha = contract_sha256(item)
-            if (
-                db.execute("SELECT status FROM pairs WHERE item_sha256=?", (sha,)).fetchone()[0]
-                != "pending"
-            ):
-                continue
-            if max_new_pairs is not None and processed >= max_new_pairs:
-                stop_reason = "operator_pair_limit"
-                break
-            db.execute("UPDATE pairs SET status='in_flight' WHERE item_sha256=?", (sha,))
-            db.commit()
-            processed += 1
-            result, halt = run_labeling_pair(item, batch, config, provider, ledger, cache=cache)
-            db.execute(
-                "UPDATE pairs SET status=?,result=? WHERE item_sha256=?",
-                (result.status, result.model_dump_json(), sha),
-            )
-            db.commit()
-            failures = failures + 1 if result.status != "review_ready" else 0
-            if halt or failures >= config.max_consecutive_failures:
-                stop_reason = result.reason
-                break
-        return export_labeling_run(root, batch, config, db, ledger, stop_reason=stop_reason)
+        with execution_phase(db, workers=workers, cache=cache):
+            if workers > 1:
+                from entity_matching.annotation.labeling_parallel import run_parallel_pairs
+
+                stop_reason = run_parallel_pairs(
+                    root,
+                    db,
+                    batch,
+                    config,
+                    provider,
+                    workers=workers,
+                    max_new_pairs=max_new_pairs,
+                    cache=cache,
+                )
+            else:
+                failures = processed = 0
+                for item in batch.items:
+                    sha = contract_sha256(item)
+                    if (
+                        db.execute(
+                            "SELECT status FROM pairs WHERE item_sha256=?", (sha,)
+                        ).fetchone()[0]
+                        != "pending"
+                    ):
+                        continue
+                    if max_new_pairs is not None and processed >= max_new_pairs:
+                        stop_reason = "operator_pair_limit"
+                        break
+                    queued = time.monotonic()
+                    db.execute("UPDATE pairs SET status='in_flight' WHERE item_sha256=?", (sha,))
+                    db.commit()
+                    processed += 1
+                    started = time.monotonic()
+                    result, halt = run_labeling_pair(
+                        item, batch, config, provider, ledger, cache=cache
+                    )
+                    with db:
+                        db.execute(
+                            "UPDATE pairs SET status=?,result=? WHERE item_sha256=?",
+                            (result.status, result.model_dump_json(), sha),
+                        )
+                        observe_pair(db, sha, queued, started, time.monotonic())
+                    failures = failures + 1 if result.status != "review_ready" else 0
+                    if halt or failures >= config.max_consecutive_failures:
+                        stop_reason = result.reason
+                        break
+        return export_labeling_run(
+            root, batch, config, db, ledger, stop_reason=stop_reason, workers=workers
+        )
 
 
 def import_labeling_review(directory, submission_path, *, expected_manifest_sha256):

@@ -2,6 +2,7 @@
 
 import sqlite3
 import threading
+import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import closing
 
@@ -9,7 +10,7 @@ from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.annotation.labeling_runtime import CallLedger, run_labeling_pair
 
 
-def run_parallel_pairs(root, db, batch, config, provider, *, workers, max_new_pairs):
+def run_parallel_pairs(root, db, batch, config, provider, *, workers, max_new_pairs, cache):
     stop = threading.Event()
     pending = [
         item
@@ -22,10 +23,13 @@ def run_parallel_pairs(root, db, batch, config, provider, *, workers, max_new_pa
     if max_new_pairs is not None:
         pending = pending[:max_new_pairs]
 
-    def process(item):
+    def process(item, queued):
+        from entity_matching.annotation.labeling_observability import observe_pair
+
+        started = time.monotonic()
         with closing(sqlite3.connect(root / "ledger.sqlite3", timeout=30)) as connection:
             ledger = CallLedger(connection, config, stop_event=stop)
-            result, halt = run_labeling_pair(item, batch, config, provider, ledger)
+            result, halt = run_labeling_pair(item, batch, config, provider, ledger, cache=cache)
             if halt:
                 stop.set()
             with connection:
@@ -33,6 +37,7 @@ def run_parallel_pairs(root, db, batch, config, provider, *, workers, max_new_pa
                     "UPDATE pairs SET status=?,result=? WHERE item_sha256=?",
                     (result.status, result.model_dump_json(), contract_sha256(item)),
                 )
+                observe_pair(connection, contract_sha256(item), queued, started, time.monotonic())
             return result, halt
 
     todo = iter(pending)
@@ -44,11 +49,12 @@ def run_parallel_pairs(root, db, batch, config, provider, *, workers, max_new_pa
         item = next(todo, None)
         if item is None:
             return False
+        queued = time.monotonic()
         with db:
             db.execute(
                 "UPDATE pairs SET status='in_flight' WHERE item_sha256=?", (contract_sha256(item),)
             )
-        running[pool.submit(process, item)] = item
+        running[pool.submit(process, item, queued)] = item
         return True
 
     with ThreadPoolExecutor(max_workers=workers) as pool:

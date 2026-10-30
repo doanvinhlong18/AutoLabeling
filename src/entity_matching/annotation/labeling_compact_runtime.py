@@ -427,6 +427,10 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
             ],
             CompactAgentTurn,
         )
+        ledger.db.execute(
+            "UPDATE calls SET agent_action=? WHERE seq=?", (action.action, ledger.last_seq)
+        )
+        ledger.db.commit()
         final_proposal = (
             action.proposal
             if action.action == "revise"

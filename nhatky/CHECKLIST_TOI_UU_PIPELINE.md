@@ -66,7 +66,7 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
   chưa đủ coverage đi policy_review, vẫn lưu proposal chứ không đổi thành unknown.
 - [x] Giữ provenance của facts; parse thêm lượng trong unit tổng hợp khi có nguồn
   observed. Phân biệt không trích được với thực sự thiếu. Không tự suy brand/variant.
-- [ ] Cache extraction theo record/scope/evidence identity + extractor/rules/policy/
+- [x] Cache extraction theo record/scope/evidence identity + extractor/rules/policy/
   profile version; kiểm cross-tenant isolation và reuse giữa workers. Cache local
   không tự giảm token nếu vẫn gửi lại full facts; không cache judgment để giả lượt
   sinh độc lập trong benchmark lặp.
@@ -108,20 +108,25 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
 
 ### OPT-08 — Limits, retry và observability
 
-- [ ] Run so sánh đầu: Agent final-review, **tools=0, agent steps=1**. Rule-only và
+- [x] Run so sánh đầu: Agent final-review, **tools=0, agent steps=1**. Rule-only và
   selective router để ablation sau; mọi proposal hợp lệ vẫn được Agent review.
-- [ ] **Shared technical retry tối đa1/cặp**, max3 calls/cặp, max120 calls/run40
+- [x] **Shared technical retry tối đa1/cặp**, max3 calls/cặp, max120 calls/run40
   khi tools0; ghi retry riêng role/turn/attempt, budget remaining/disposition.
   Source failure không retry; thay retry policy là thí nghiệm khác có version.
-- [ ] Sau compact, cấu hình cap output theo role (mốc bắt đầu: labeler512,
+- [x] Sau compact, cấu hình cap output theo role (mốc bắt đầu: labeler512,
   Agent768 tokens); fixtures chứng minh đủ cho contract. Không hạ trần schema cũ
   để giả tối ưu. Native truncation vẫn là error riêng, không semantic unknown.
-- [ ] Ghi queue/controller/call/pair wall times, workers, source/cache/extractor
+  Fixtures kiểm cap/counter/shape; độ dài sinh thực tế và đủ cap trên positives thật
+  còn cần smoke/calibration, không suy từ fabricated output_tokens=100.
+- [x] Ghi queue/controller/call/pair wall times, workers, source/cache/extractor
   hit; diagnostics giữ field path an toàn. Dữ kiện không có ghi NULL/NOT_MEASURED.
-- [ ] Các cap request/token/timeout/failure phải có trước dispatch, không reset
+- [x] Các cap request/token/timeout/failure phải có trước dispatch, không reset
   khi resume. Một lỗi quyền/model/usage/billing bất thường thì halt và báo.
 - **DoD:** budget fixture và retry attribution pass; report phân biệt technical,
   semantic unknown, interrupted/pending, không lấy pending khỏi mẫu số end-to-end.
+  K12: full1012 PASS/1 Windows skip, new cluster49 PASS, Ruff179 files PASS.
+  Legacy timing không backfill; provider cached-input và local extraction cache
+  báo riêng. Tiền/tốc độ model thực vẫn chưa đo.
 
 ## P1 — Gate trước lượt40 Sonnet–Opus thật
 

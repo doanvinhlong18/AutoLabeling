@@ -79,3 +79,26 @@ bước riêng; assisted review hiện có không được đổi tên thành re
 Kiểm K11: 38 compact tests mới, focused81 và full1001 PASS/1 Windows symlink skip;
 Ruff check/format176 files PASS. V1 archived packet hashes và selection40 pin replay
 PASS. Fixtures chỉ kiểm phần mềm, không chứng minh matching accuracy/token pricing.
+
+## Đo thời gian và cache ở K12
+
+Mỗi cặp hoàn tất có queue time từ submission tới worker start, processing wall,
+tổng native-call time và controller overhead. Wall cặp không gồm queue/final commit;
+processing phase không gồm setup verification/export. Report p50 và p95 nearest-rank,
+kèm số observations và chia theo trạng thái cuối, không lấy call-sum làm wall latency.
+Không có streaming nên time_to_first_token giữ NULL.
+
+Execution phases được lưu khi chạy/resume, không reset call/token budget. Phase
+không gọi model được tách khỏi tổng processing của các phase có calls; cặp đã hoàn
+tất không được gọi lại hay ghi timing giả. Legacy timing thiếu giữ missing/NULL.
+
+Shared extraction cache có khóa giữa workers, giữ key identity/scope/evidence và
+version của extractor/rules/policy từ cache gốc. Cache chỉ giữ extraction độc lập
+profile trong phase của run đã pin; profile assessment và model judgments không
+được cache. Hit/miss/failure local tách khỏi provider cache read/write có thể tính phí.
+
+Report mới có stage_metrics với mẫu số cố định và entered count riêng; first-pass,
+final, retry attribution và not-entered tách nhau. End-to-end đếm thêm policy hold,
+không gọi mọi review-ready là identity đã được kiểm. Agent keep/revise action counts
+tách khỏi số thay đổi nhãn. Provider usage tách total/read/write/uncached và thiếu
+usage; metadata cache sai kiểu không được log thô hay dùng làm bill hợp lệ.
