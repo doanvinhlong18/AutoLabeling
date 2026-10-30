@@ -408,14 +408,16 @@ def run_labeling_pair(item, batch, config, provider, ledger, *, cache=None, cloc
     try:
         batch = LabelingBatch.model_validate_json(batch.model_dump_json(warnings="error"))
         config = parse_labeling_config(config.model_dump_json(warnings="error"))
-        if isinstance(config, OptimizedLabelingConfig) and config.protocol == "compact_profile.v1":
-            raise StopLabeling("unsupported_protocol", halt=True)
         if (
             provider.name != config.provider
             or (config.provider == "fixture" and batch.data_kind != "fabricated")
             or item not in batch.items
         ):
             raise StopLabeling("execution_binding_invalid", halt=True)
+        if isinstance(config, OptimizedLabelingConfig) and config.protocol == "compact_profile.v1":
+            from entity_matching.annotation.labeling_compact_runtime import run_compact_pair
+
+            return run_compact_pair(item, batch, config, provider, ledger, cache=cache, clock=clock)
         aliases, facts, rules, payload = _context(item, batch, cache or ExtractionCache())
 
         def call(role, messages, model_type, *, turn_index=1):

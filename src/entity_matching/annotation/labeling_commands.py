@@ -7,7 +7,7 @@ from typing import Annotated
 
 import typer
 
-from entity_matching.annotation.labeling_contracts import parse_labeling_config
+from entity_matching.annotation.labeling_contracts import output_token_limit, parse_labeling_config
 from entity_matching.annotation.labeling_demo import labeling_demo
 from entity_matching.annotation.labeling_pipeline import (
     LabelingPipelineError,
@@ -61,10 +61,15 @@ def preflight_command(launch_config: Annotated[Path, typer.Option()] = DEFAULT_L
                 "provider": config.provider,
                 "models": {"llm": config.annotator_model, "agent": config.agent_model},
                 "credential_variables": {"annotator": "API_KEY_LLM", "agent": "API_KEY_AGENT"},
+                "protocol": getattr(config, "protocol", "evidence.v1"),
+                "identity_profile_pin": getattr(config, "profile_config_sha256", None),
                 "caps": {
                     "calls": config.max_calls,
                     "total_tokens": config.max_total_tokens,
                     "output_tokens_per_call": config.max_output_tokens,
+                    "output_tokens_by_role": {
+                        r: output_token_limit(config, r) for r in ("annotator", "agent")
+                    },
                 },
                 "api_calls": 0,
                 "credentials": "NOT_TESTED_OFFLINE",

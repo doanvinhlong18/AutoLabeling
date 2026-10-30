@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, Field, model_validator
 
 from entity_matching.annotation.assisted_form import SCRIPT, render_assisted_payload
 from entity_matching.annotation.contracts import AnnotationContract, HumanJudgment, contract_sha256
+from entity_matching.annotation.labeling_compact_contracts import CompactLabelingResult
 from entity_matching.annotation.labeling_contracts import LabelingResult
 from entity_matching.annotation.workset import PreparedWorkItem
 from entity_matching.lexical.contracts import Sha256
@@ -48,6 +49,20 @@ class WorkHumanReview(AnnotationContract):
     judgment: HumanJudgment
 
 
+class CompactWorkReviewPacket(WorkReviewPacket):
+    schema_version: Literal["candidate_review_packet.v2"] = "candidate_review_packet.v2"
+    results: tuple[CompactLabelingResult, ...] = Field(min_length=1, repr=False)
+
+
+def parse_work_review_packet(value):
+    version = json.loads(value).get("schema_version")
+    if version == "candidate_review_packet.v1":
+        return WorkReviewPacket.model_validate_json(value)
+    if version == "candidate_review_packet.v2":
+        return CompactWorkReviewPacket.model_validate_json(value)
+    raise ValueError("Unsupported review packet version")
+
+
 class WorkReviewSubmission(AnnotationContract):
     schema_version: Literal["candidate_review_submission.v1"]
     packet_sha256: Sha256
@@ -57,7 +72,7 @@ class WorkReviewSubmission(AnnotationContract):
 
 
 def render_work_review(packet):
-    packet = WorkReviewPacket.model_validate_json(packet.model_dump_json())
+    packet = parse_work_review_packet(packet.model_dump_json())
     tasks = []
     for item, result in zip(packet.items, packet.results, strict=True):
         agent_decision = result.agent.decision.model_dump(mode="json")
@@ -77,6 +92,26 @@ def render_work_review(packet):
             agent_decision["explanation"] += (
                 "\n\nThuộc tính model đối chiếu (cần người xác minh):\n" + "\n".join(comparisons)
             )
+        if isinstance(result, CompactLabelingResult):
+            profile = result.agent_profile
+            lines = [f"{f.side}.{f.key}: {f.value}" for f in profile.facts]
+            if lines:
+                agent_decision["explanation"] += (
+                    "\n\nThuộc tính trích từ nguồn (cần người xác minh):\n" + "\n".join(lines)
+                )
+            missing = [
+                f"{side}: {', '.join(keys)}"
+                for side, keys in profile.required_not_verified.items()
+                if keys
+            ]
+            if missing:
+                agent_decision["explanation"] += "\n\nThuộc tính chưa xác minh đủ:\n" + "\n".join(
+                    missing
+                )
+            if result.routing == "policy_review":
+                agent_decision["explanation"] += (
+                    "\n\nCần kiểm policy trước khi chấp nhận match; máy chưa xác minh đủ identity."
+                )
         names = {e.record.entity_id: e.text for e in item.evidence if e.field == "raw.name"}
         tasks.append(
             {
@@ -119,7 +154,7 @@ def render_work_review(packet):
 
 def import_work_review(connection, packet, submission):
     """Coordinator import, not reviewer authentication. All rows validate before mutation."""
-    packet = WorkReviewPacket.model_validate_json(packet.model_dump_json())
+    packet = parse_work_review_packet(packet.model_dump_json())
     submission = WorkReviewSubmission.model_validate_json(submission.model_dump_json())
     if (
         submission.packet_sha256 != contract_sha256(packet)

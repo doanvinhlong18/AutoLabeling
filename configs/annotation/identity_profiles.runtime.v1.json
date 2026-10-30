@@ -1,0 +1,14 @@
+{
+  "schema_version": "identity_profile_runtime_binding.v1",
+  "version": "material_goods.identity_profiles.runtime.v1",
+  "design_file": "identity_profiles.v1.json",
+  "design_sha256": "976a79261684dd0e257a232dc6b2520e52e5f9abda4aec97df83f62c6157dbf7",
+  "resolver": "conservative_explicit_subtype.v1",
+  "coverage": "exact_source_claims_and_conservative_condition_guards.v1",
+  "generic_industrial_path": "explicit_unbranded_and_standard_evidence_only",
+  "auto_match_enabled": false,
+  "auto_non_match_enabled": false,
+  "unverified_match_routing": "policy_review",
+  "unsupported_profile_routing": "generic_guideline_then_human_or_policy_review",
+  "label_truth_verified": false
+}

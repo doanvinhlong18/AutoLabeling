@@ -21,12 +21,15 @@ from entity_matching.annotation.labeling_contracts import (
     LabelingResult,
     OptimizedLabelingConfig,
     parse_labeling_config,
+    parse_labeling_result,
 )
 from entity_matching.annotation.labeling_review import (
+    CompactWorkReviewPacket,
     WorkReviewPacket,
     WorkReviewSubmission,
     human_review_report,
     import_work_review,
+    parse_work_review_packet,
     render_work_review,
 )
 from entity_matching.annotation.labeling_runtime import (
@@ -42,6 +45,21 @@ from entity_matching.lexical.pipeline import artifact_digests, write_json
 
 class LabelingPipelineError(ValueError):
     pass
+
+
+def compact_config(config):
+    return isinstance(config, OptimizedLabelingConfig) and config.protocol == "compact_profile.v1"
+
+
+def protocol_version(config):
+    return "candidate-compact-profile.v1" if compact_config(config) else PROMPT_VERSION
+
+
+def validate_protocol(config):
+    if compact_config(config):
+        from entity_matching.annotation.labeling_profiles import load_profiles
+
+        load_profiles(config.profile_config_sha256)
 
 
 def implementation_sha256():
@@ -81,6 +99,7 @@ def write_labeling_setup(output, batch, config, *, source_workset=None):
     try:
         batch = LabelingBatch.model_validate_json(batch.model_dump_json())
         config = parse_labeling_config(config.model_dump_json())
+        validate_protocol(config)
         if len(batch.items) > config.max_pairs or (
             config.provider == "fixture" and batch.data_kind != "fabricated"
         ):
@@ -112,7 +131,7 @@ def write_labeling_setup(output, batch, config, *, source_workset=None):
             "batch_sha256": contract_sha256(batch),
             "config_sha256": contract_sha256(config),
             "implementation_sha256": implementation_sha256(),
-            "prompt_version": PROMPT_VERSION,
+            "prompt_version": protocol_version(config),
             "source_workset": str(Path(source_workset).resolve())
             if source_workset is not None
             else None,
@@ -202,11 +221,12 @@ def load_labeling_setup(directory, *, expected_manifest_sha256):
                 raise ValueError
         batch = LabelingBatch.model_validate_json((root / "batch.json").read_bytes())
         config = parse_labeling_config((root / "config.json").read_bytes())
+        validate_protocol(config)
         if (
             contract_sha256(batch) != manifest["batch_sha256"]
             or contract_sha256(config) != manifest["config_sha256"]
             or implementation_sha256() != manifest["implementation_sha256"]
-            or manifest["prompt_version"] != PROMPT_VERSION
+            or manifest["prompt_version"] != protocol_version(config)
             or len(batch.items) > config.max_pairs
             or batch.extractor != extractor_reference()
             or batch.attribute_rules_sha256 != contract_sha256(load_attribute_rules())
@@ -282,7 +302,7 @@ def _initialize(db, batch, config):
         if status not in {"pending", "in_flight", "review_ready", "failed", "interrupted"}:
             raise LabelingPipelineError("Invalid run checkpoint state")
         if result is not None:
-            parsed = LabelingResult.model_validate_json(result)
+            parsed = parse_labeling_result(result)
             if parsed.item_sha256 != sha or parsed.status != status:
                 raise LabelingPipelineError("Run result binding failed")
             for analysis in (parsed.initial, parsed.agent):
@@ -297,10 +317,25 @@ def _initialize(db, batch, config):
                     ):
                         raise LabelingPipelineError("Run analysis source binding failed")
                     validate_analysis_sources(analysis, item.evidence)
+            if compact_config(config):
+                from entity_matching.annotation.labeling_compact_runtime import (
+                    validate_compact_sources,
+                )
+
+                validate_compact_sources(parsed, item_index[sha], config)
+            elif parsed.schema_version != "candidate_labeling_result.v1":
+                raise LabelingPipelineError("Unexpected result protocol")
     with db:
         for sha, status, _ in rows:
             if status == "in_flight":
-                result = LabelingResult(
+                result_class = LabelingResult
+                if compact_config(config):
+                    from entity_matching.annotation.labeling_compact_contracts import (
+                        CompactLabelingResult,
+                    )
+
+                    result_class = CompactLabelingResult
+                result = result_class(
                     item_sha256=sha, status="interrupted", reason="ambiguous_dispatch_not_replayed"
                 )
                 db.execute(
@@ -315,11 +350,9 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, wo
         sha: (status, value)
         for sha, status, value in db.execute("SELECT item_sha256,status,result FROM pairs")
     }
-    results = [
-        LabelingResult.model_validate_json(value) for _, value in rows.values() if value is not None
-    ]
+    results = [parse_labeling_result(value) for _, value in rows.values() if value is not None]
     ready = [
-        (i, LabelingResult.model_validate_json(rows[contract_sha256(i)][1]))
+        (i, parse_labeling_result(rows[contract_sha256(i)][1]))
         for i in batch.items
         if rows[contract_sha256(i)][0] == "review_ready"
     ]
@@ -328,7 +361,8 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, wo
             db.execute("SELECT value FROM meta WHERE key='created_at'").fetchone()[0]
         )
         for reviewer in ("reviewer-01", "reviewer-02"):
-            packet = WorkReviewPacket(
+            packet_class = CompactWorkReviewPacket if compact_config(config) else WorkReviewPacket
+            packet = packet_class(
                 reviewer_id=reviewer,
                 created_at=created,
                 batch_sha256=contract_sha256(batch),
@@ -371,6 +405,24 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, wo
     }
     if workers is not None:
         report["workers"] = workers
+    if compact_config(config):
+        report["schema_version"] = "candidate_labeling_run_report.v2"
+        report["protocol"] = config.protocol
+        report["identity_profile_sha256"] = config.profile_config_sha256
+        report["policy_review_pairs"] = sum(
+            r.routing == "policy_review" for r in results if r.status == "review_ready"
+        )
+        report["profile_resolutions"] = dict(
+            Counter(r.agent_profile.resolution for r in results if r.status == "review_ready")
+        )
+        report["end_to_end"] = {
+            "denominator": len(batch.items),
+            "review_ready": len(ready),
+            "failed": sum(r.status == "failed" for r in results),
+            "interrupted": sum(r.status == "interrupted" for r in results),
+            "not_completed": len(batch.items) - len(ready),
+            "label_accuracy": "NOT_EVALUATED_NO_INDEPENDENT_REFERENCE",
+        }
     write_json(root / "report.json", report)
     write_json(root / "results.json", [r.model_dump(mode="json") for r in results])
     write_json(
@@ -480,7 +532,7 @@ def import_labeling_review(directory, submission_path, *, expected_manifest_sha2
         root = Path(directory) / "run"
         with exclusive_run(root), closing(sqlite3.connect(root / "ledger.sqlite3")) as db:
             _initialize(db, batch, config)
-            packet = WorkReviewPacket.model_validate_json(
+            packet = parse_work_review_packet(
                 (root / "review-packets" / (submission.packet_sha256 + ".json")).read_bytes()
             )
             if packet.batch_sha256 != contract_sha256(batch):
@@ -492,7 +544,7 @@ def import_labeling_review(directory, submission_path, *, expected_manifest_sha2
                 if (
                     row is None
                     or row[0] != "review_ready"
-                    or LabelingResult.model_validate_json(row[1]) != result
+                    or parse_labeling_result(row[1]) != result
                 ):
                     raise ValueError
             report = import_work_review(db, packet, submission)

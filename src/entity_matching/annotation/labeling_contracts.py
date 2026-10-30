@@ -91,6 +91,17 @@ def output_token_limit(config, role):
     return config.max_output_tokens
 
 
+def parse_labeling_result(value):
+    version = json.loads(value).get("schema_version")
+    if version == "candidate_labeling_result.v1":
+        return LabelingResult.model_validate_json(value)
+    if version == "candidate_labeling_result.v2":
+        from entity_matching.annotation.labeling_compact_contracts import CompactLabelingResult
+
+        return CompactLabelingResult.model_validate_json(value)
+    raise ValueError("Unsupported labeling result version")
+
+
 class LabelingBatch(AnnotationContract):
     schema_version: Literal["candidate_labeling_batch.v1"] = "candidate_labeling_batch.v1"
     data_kind: Literal["business", "fabricated"]

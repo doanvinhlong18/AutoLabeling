@@ -56,13 +56,15 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
 
 ### OPT-06 — Profile resolution và evidence coverage
 
-- [ ] Resolve subtype từ evidence được phép; unknown/ambiguous profile được route
+- [x] Resolve subtype từ evidence được phép; unknown/ambiguous profile được route
   human/policy review, không auto-match. Không dùng keyword probes làm phân loại thật.
-- [ ] Load config profile có version/hash, tách required/conditional/not applicable;
+- [x] Load config profile có version/hash, tách required/conditional/not applicable;
   N/A cần lý do theo subtype, không dùng để né thuộc tính chưa biết.
-- [ ] Required cả hai phía + đúng vai trò/pack phải được kiểm trước match; một
+- [x] Required cả hai phía + đúng vai trò/pack phải được kiểm trước match; một
   conflict chắc chắn có thể cho non_match khi các thuộc tính khác còn thiếu.
-- [ ] Giữ provenance của facts; parse thêm lượng trong unit tổng hợp khi có nguồn
+  Guard kiểm source coverage; không chứng minh semantic role/nhãn đúng. Raw match
+  chưa đủ coverage đi policy_review, vẫn lưu proposal chứ không đổi thành unknown.
+- [x] Giữ provenance của facts; parse thêm lượng trong unit tổng hợp khi có nguồn
   observed. Phân biệt không trích được với thực sự thiếu. Không tự suy brand/variant.
 - [ ] Cache extraction theo record/scope/evidence identity + extractor/rules/policy/
   profile version; kiểm cross-tenant isolation và reuse giữa workers. Cache local
@@ -71,29 +73,38 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
 - [ ] Fixture cases: unit thiếu nhưng tên đủ pack; chỉ cái/hộp; pack x12 một phía;
   mass/volume hay tổng/per-item khác role; số trong model; đa chiều; generic-standard
   đủ/thiếu spec; ngoài profile; mâu thuẫn name/unit.
+  K11 đã kiểm source/quote/unit/pack/fallback và7 resolver cases; bổ sung explicit
+  generic-path và scalar/orientation guards trong task kiểm chứng kế tiếp.
 - **DoD:** không thay nghĩa missing/observed của schema cũ; profile fields mới có
   contract version riêng. Report coverage/unsupported trên40, không ép phủ100%.
+  K11: runtime binding riêng pin design immutable, 2/40 identified và 38 unsupported;
+  mới source/coverage validation, chưa có precision/calibration thật. Cache workers
+  và đo runtime overhead tiếp ở OPT08/09.
 
 ### OPT-07 — Compact input/output cho hai vai trò
 
-- [ ] Backend giữ hash/span/record/scope, cấp evidence/fact IDs ngắn. Model không
+- [x] Backend giữ hash/span/record/scope, cấp evidence/fact IDs ngắn. Model không
   phải chép toàn bộ facts và hash. Fact mới cần quote/source được backend xác minh,
   không gắn nguồn giả; quote không khớp/không định vị duy nhất cần xử lý rõ.
-- [ ] Prompt dùng policy ngắn + profile đang áp dụng + evidence cần thiết; bỏ full
+- [x] Prompt dùng policy ngắn + profile đang áp dụng + evidence cần thiết; bỏ full
   Pydantic schema và missing facts lặp khỏi request khi contract mới đã có fixtures.
-- [ ] Labeler trả quyết định, reason coarse, references và explanation ngắn; Agent
+- [x] Labeler trả quyết định, reason coarse, references và explanation ngắn; Agent
   review giữ/sửa quyết định, không làm lại full extraction. Dùng schema phù hợp từng
   role, không một mẫu sửa chung cho cả hai hồ sơ lỗi.
-- [ ] Detail codes/flags tách coarse reason_codes; không nhét field/enum mới vào
+- [x] Detail codes/flags tách coarse reason_codes; không nhét field/enum mới vào
   schema v1, không làm vỡ import/review/old artifacts.
-- [ ] Không gửi source IDs, scores retrieval, raw untrusted unit hoặc context ngoài
+- [x] Không gửi source IDs, scores retrieval, raw untrusted unit hoặc context ngoài
   evidence policy. Không thêm category/specs/web vào prompt trong scope này.
-- [ ] Prefix policy/profile ổn định, evidence động phía sau; chỉ dùng cache-control
+- [x] Prefix policy/profile ổn định, evidence động phía sau; chỉ dùng cache-control
   nếu gateway xác nhận hỗ trợ. Đo read/write và tariff thật, không coi mọi cached
   input là miễn phí hoặc mặc định provider đang cache đúng ý mình.
+  Chưa gửi cache_control do chưa xác minh gateway hỗ trợ; tariff/usage live còn pending.
 - **DoD:** đo serialized bytes từng phần, fixture alias/quote/privacy/format fail;
   UI vẫn cho người xem đúng nguồn và máy nào thực sự đã xử lý. So token thật sau
   smoke, không gọi % giảm bytes là % giảm tiền.
+  K11: focused81/full1001 PASS/1 Windows skip, Ruff176 files PASS. Mean first-call
+  text bytes đúng40 giảm73,44%; source old40/v1 packet hashes không đổi. Token,
+  latency và tiền thật mới chưa đo.
 
 ### OPT-08 — Limits, retry và observability
 

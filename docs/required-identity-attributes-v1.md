@@ -6,8 +6,10 @@ không phải draft chờ chốt lại; hiệu quả phải được kiểm ch�
 Không tự phê duyệt gold, đổi nhãn cũ hoặc bật rule auto-match.
 
 Cấu hình: [identity_profiles.v1.json](../configs/annotation/identity_profiles.v1.json).
-File này là design contract riêng, **chưa được runtime load**; không đưa các field
-mới vào AttributeName/reason_codes cũ nếu chưa có version và kiểm tương thích.
+File này là design contract riêng được giữ immutable. Sau bước tích hợp K11, runtime
+v2 đọc bảng qua [binding riêng](../configs/annotation/identity_profiles.runtime.v1.json)
+và kết quả profile v2; không chèn field mới vào AttributeName/reason_codes cũ.
+Xem [pipeline v2](optimized-pipeline-v2.md) để phân biệt source coverage và quality.
 
 ## 1. Ý nghĩa bắt buộc
 
