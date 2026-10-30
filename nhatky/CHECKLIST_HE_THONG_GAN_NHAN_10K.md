@@ -47,6 +47,8 @@ Mục tiêu 30k là bước sau, không mở rộng phạm vi trước khi hệ 
   training/student hoặc model mới nếu chưa có lỗi/nhu cầu đã đo.
 
 Cơ sở và giới hạn: [nghiên cứu K33](../docs/research-annotation-policy.md).
+[Hồ sơ nguồn K35](THAM_KHAO_NGHIEN_CUU_GAN_NHAN.md) ghi cụ thể mục/bảng/trang
+tham khảo, lý do vận dụng và mapping task; đây là tài liệu tham khảo, không checklist khác.
 Đây là định hướng được đưa vào checklist; các thay đổi runtime dưới đây chưa hoàn thành.
 
 ## 3. Phần đã có để tái dùng

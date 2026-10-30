@@ -3,6 +3,8 @@
 - [Checklist hệ thống gán nhãn10k hiện tại](../nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md):
   workboard duy nhất thay các checklist cũ; mục tiêu vận hành, benchmark và review/QA.
 - [Cơ sở nghiên cứu gán nhãn](research-annotation-policy.md): nguồn, giới hạn và đề xuất K33.
+- [Hồ sơ tham khảo chi tiết](../nhatky/THAM_KHAO_NGHIEN_CUU_GAN_NHAN.md):
+  phần/mục/bảng/trang đã tham khảo, lý do vận dụng và task liên quan.
 
 Tài liệu được chuyển từ MaterialGoodsMatchingEngine ngày 17/10/2026. Không chuyển raw datasets, checkpoints, dependencies hoặc lịch sử Git.
 
