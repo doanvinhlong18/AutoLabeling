@@ -1,7 +1,7 @@
 # Checklist hoàn thiện dataset — đo trước, mở rộng sau
 
 Ngày chốt: **30/10/2026, Asia/Saigon — K26**. Version `gold-completion.plan.v1`.
-Trạng thái: **IN_PROGRESS HT-00/01, chưa nghiệm thu chất lượng**. Đây là workboard ưu tiên
+Trạng thái: **IN_PROGRESS; diagnostic40 live xong, scale10k HOLD, chưa nghiệm thu chất lượng**. Đây là workboard ưu tiên
 mới sau đánh giá K26; các checklist cũ giữ lịch sử, không tự kế thừa checkbox PASS.
 
 ## Mục tiêu và ranh giới
@@ -31,8 +31,17 @@ mới sau đánh giá K26; các checklist cũ giữ lịch sử, không tự k�
   của rules/resolver, không phải phân bố nhóm hàng hoặc scope ground truth.
 - [x] Bộ 40 và review Codex đã được dùng phát triển; giữ để chẩn đoán/hồi quy,
   không làm reference người mù hoặc confirmation độc lập.
+- [x] K29/K30 theo user ưu tiên test40 thật trước audit300: Sonnet–Sonnet baseline
+  và một wording ablation đã chạy; lượt cuối40/40 technical success,7 non_match/
+  33 unknown,0 resolved qua gate. [Báo cáo](../docs/accelerated-sonnet40-results.md).
 - [ ] Chưa có human reference mới, acceptance thresholds/composition khóa đầy đủ,
-  nghiệm thu scope/router/semantic gates, số đo model thật v4 hoặc release 10k gold.
+  nghiệm thu scope/router/semantic gates hoặc release 10k gold.
+
+**Steering K29/K30:** user yêu cầu bỏ chờ audit300 để thử nhanh40 cũ, sau đó10k
+nếu ổn. Đã làm diagnostic có cap, không coi thay đổi ưu tiên là bỏ protocol gold.
+Không mở10k vì tất cả7 non_match cuối vẫn role-unverified; Agent hạ2 proposal so
+với tham chiếu AI (chưa nhãn người). Tổng165 calls mới gồm smoke và2lượt40;
+actual VND chưa có. Không có human judgments/gold hoặc API trên10k mới.
 
 Giá user báo ~700/~400 VND cho 40 cặp thuộc hai R1 cũ có giải thích, không phải giá
 Sonnet–Sonnet v4 và không phải chi phí 10k gold. API cost lịch sử vẫn giữ nguồn số đo.
@@ -98,6 +107,12 @@ xử lý capacity, không dùng audit có exposure rồi gọi independent blind
 giữ selection/probabilities/report. Raw/config/policy pins vẫn byte-exact, bản đầu
 giữ lịch sử; không dùng sửa metadata để tạo human reference hoặc QA approval.
 
+**K30 chuẩn bị scale:** đã có workset version mới10.000 train+1.000dev+1.000held-out,
+khác workset10k cũ chỉ8k train. Parent purpose/group và dev/held-out selections/
+evidence bytes giữ nguyên; train resample theo quota mới, overlap7.761 cặp với8k cũ.
+[Config mới](../configs/annotation/workset_train10k_candidate.v1.json); integrity
+builder/verifier PASS, chưa chạy model hoặc tính vào quota gold.
+
 ## HT-02 — Guideline tối thiểu và chuẩn bị reviewer
 
 - [ ] Tái dùng guideline/forms/contracts đã có; chốt label definitions và các
@@ -146,6 +161,10 @@ impact thì gắn cờ toàn batch/partition. Training hai người và packet m
 
 ## HT-05 — Harness đánh giá tối thiểu, không viết lại production
 
+- [x] K29/K30 diagnostic dùng runtime hiện có; smoke2 + baseline40 + wording40,
+  giữ caps/keys/role/patch/source checks. Bổ sung đúng2câu prompt phân biệt
+  unsupported/unverified với evidence sai; không nới discriminator gates. Full1081
+  PASS/1skip và Ruff PASS. Đây chưa phải harness labeler-only/policy A/B đã nghiệm thu.
 - [ ] Tái dùng request/binding/logging hiện có; chỉ bổ sung đường labeler-only và
   các mode đánh giá thực sự cần. Không giả Agent đã review bằng cách copy nhãn LLM.
 - [ ] Lưu riêng raw label, technical status, gate outcome/hold cause, suggestion,

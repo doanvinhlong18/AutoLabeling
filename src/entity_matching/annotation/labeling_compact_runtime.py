@@ -79,6 +79,7 @@ Tools are disabled for this experiment.
 """
 MINIMAL_DECISION_FORMAT = """Decision keys: label, reason_code, evidence_ids, attributes(optional),
 discriminator(optional pair of fact references), unknown_cause(for unknown).
+Unsupported profile alone is not unknown. Match coverage is not required for non_match.
 Use existing F facts first. Additional attributes use source quotes or fact_id as described below:
 attributes: ["L0","brand","unique exact substring"] or {"side":"left","key":"mass","fact_id":"F0"}.
 Attribute references are C0,C1,... in your attributes order. Non_match requires a supported
@@ -89,6 +90,7 @@ insufficient_evidence. Do not send explanations, rationale, hashes or offsets.
 """
 MINIMAL_AGENT_FORMAT = """Review this proposal against the supplied controller assessments.
 You see the proposal; this is proposal-visible review mode.
+Unverified by code is not false. Do not downgrade for verifier/profile gaps alone; holds remain.
 Return {"action":"keep"} or a bounded decision patch:
 {"action":"revise","label":"unknown","issue_code":"unsupported_discriminator","refs":["C0","C1"]}.
 Issue codes: unsupported_discriminator, missing_identity, role_issue, extractor_gap,
