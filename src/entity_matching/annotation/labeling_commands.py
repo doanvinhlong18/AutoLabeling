@@ -7,7 +7,7 @@ from typing import Annotated
 
 import typer
 
-from entity_matching.annotation.labeling_contracts import LabelingConfig
+from entity_matching.annotation.labeling_contracts import parse_labeling_config
 from entity_matching.annotation.labeling_demo import labeling_demo
 from entity_matching.annotation.labeling_pipeline import (
     LabelingPipelineError,
@@ -60,6 +60,7 @@ def preflight_command(launch_config: Annotated[Path, typer.Option()] = DEFAULT_L
                 "pairs": len(batch.items),
                 "provider": config.provider,
                 "models": {"llm": config.annotator_model, "agent": config.agent_model},
+                "credential_variables": {"annotator": "API_KEY_LLM", "agent": "API_KEY_AGENT"},
                 "caps": {
                     "calls": config.max_calls,
                     "total_tokens": config.max_total_tokens,
@@ -125,7 +126,7 @@ def prepare_command(
 ):
     """Build a new source-verified train launch; never invokes providers."""
     try:
-        settings = LabelingConfig.model_validate_json(config.read_bytes())
+        settings = parse_labeling_config(config.read_bytes())
         report = prepare_labeling_setup(
             output,
             workset,

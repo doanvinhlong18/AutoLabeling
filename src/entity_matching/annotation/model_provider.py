@@ -161,6 +161,14 @@ class HHTechProvider:
         "claude-opus-5-5": "API_KEY_AGENT",
     }
     models = frozenset(credential_vars)
+    role_models: ClassVar[dict[str, frozenset[str]]] = {
+        "annotator": frozenset({"claude-haiku-5-5", "claude-sonnet-5-5"}),
+        "agent": frozenset({"claude-sonnet-5-5", "claude-opus-5-5"}),
+    }
+    role_credential_vars: ClassVar[dict[str, str]] = {
+        "annotator": "API_KEY_LLM",
+        "agent": "API_KEY_AGENT",
+    }
 
     @classmethod
     def credential_available(cls, model):
@@ -169,7 +177,33 @@ class HHTechProvider:
     def complete(self, *, model, messages, max_tokens, timeout):
         if model not in self.models:
             raise ProviderError("Provider model is not allowlisted")
-        key = os.environ.get(self.credential_vars[model], "").strip()
+        return self._complete(
+            model=model,
+            messages=messages,
+            max_tokens=max_tokens,
+            timeout=timeout,
+            credential_var=self.credential_vars[model],
+        )
+
+    @classmethod
+    def role_credential_available(cls, role):
+        if role not in cls.role_credential_vars:
+            raise ProviderError("Provider role is not allowlisted")
+        return bool(os.environ.get(cls.role_credential_vars[role], "").strip())
+
+    def complete_for_role(self, *, role, model, messages, max_tokens, timeout):
+        if role not in self.role_models or model not in self.role_models[role]:
+            raise ProviderError("Provider model/role binding is not allowlisted")
+        return self._complete(
+            model=model,
+            messages=messages,
+            max_tokens=max_tokens,
+            timeout=timeout,
+            credential_var=self.role_credential_vars[role],
+        )
+
+    def _complete(self, *, model, messages, max_tokens, timeout, credential_var):
+        key = os.environ.get(credential_var, "").strip()
         if not key:
             raise ProviderError("Provider credential is unavailable")
         try:

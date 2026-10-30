@@ -40,8 +40,9 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
 
 ### OPT-05 — Model/key/launch bindings
 
-- [ ] Credential theo **role trong từng run**, giữ API_KEY_LLM và API_KEY_AGENT;
+- [x] Credential theo **role trong từng run**, giữ API_KEY_LLM và API_KEY_AGENT;
   không chọn key bằng tên model. Test Sonnet→Opus lẫn Haiku→Sonnet; không đọc/print key.
+  Config v2 riêng giữ serialized contract v1; fixture kiểm cả Sonnet ở hai role.
 - [ ] Xác minh model ID/quyền và tariff HH Tech cho từng profile. Key đã đổi sang
   Haiku/Sonnet không chứng minh còn quyền Opus. Không silent fallback model.
 - [ ] Setup/launch manifest mới, bind code/config/profile/prompt/selection hashes;
@@ -50,6 +51,8 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
   caps và hashes; không có raw name/tenant/unit values hay secret.
 - **DoD:** fixtures đúng key/role, model mismatch fail-closed; pins/replay/40 identity
   kiểm được. Commit riêng scope provider/contracts sau focused/full checks.
+  Mốc K10: focused43/full963 PASS/1 Windows skip, Ruff171 files PASS. Setup live40
+  và quyền model/tariff còn pending; chưa đánh dấu toàn OPT05 hoàn tất.
 
 ### OPT-06 — Profile resolution và evidence coverage
 

@@ -20,9 +20,11 @@ from entity_matching.annotation.evidence_contracts import (
 from entity_matching.annotation.labeling_contracts import (
     AgentTurn,
     LabelingBatch,
-    LabelingConfig,
     LabelingResult,
+    OptimizedLabelingConfig,
     Proposal,
+    output_token_limit,
+    parse_labeling_config,
 )
 from entity_matching.annotation.labeling_diagnostics import (
     safe_finish_reason,
@@ -105,10 +107,13 @@ class CallLedger:
     ):
         self.last_seq = None
         config = self.config
+        if role not in {"annotator", "agent"}:
+            raise StopLabeling("invalid_role", halt=True)
+        output_limit = output_token_limit(config, role)
         request = encoded(messages)
         size = len(request.encode("utf-8"))
         input_reservation = size + 512 + 4096  # Gateway may add a measured system/cache prefix.
-        reserved = input_reservation + config.max_output_tokens
+        reserved = input_reservation + output_limit
         if size > config.max_request_bytes:
             raise StopLabeling("request_too_large")
         self.db.execute("BEGIN IMMEDIATE")
@@ -154,9 +159,18 @@ class CallLedger:
             raise
         start = time.monotonic()
         try:
-            reply = provider.complete(
-                model=model, messages=messages, max_tokens=config.max_output_tokens, timeout=timeout
-            )
+            if isinstance(config, OptimizedLabelingConfig):
+                reply = provider.complete_for_role(
+                    role=role,
+                    model=model,
+                    messages=messages,
+                    max_tokens=output_limit,
+                    timeout=timeout,
+                )
+            else:
+                reply = provider.complete(
+                    model=model, messages=messages, max_tokens=output_limit, timeout=timeout
+                )
             if not isinstance(reply, ModelReply) or not isinstance(reply.content, str):
                 raise ProviderError("Invalid response")
         except (ProviderError, OSError, ValueError, TypeError, KeyError, AttributeError) as error:
@@ -195,7 +209,7 @@ class CallLedger:
             type(input_tokens) is int
             and type(output_tokens) is int
             and 0 <= input_tokens <= input_reservation
-            and 0 <= output_tokens <= config.max_output_tokens
+            and 0 <= output_tokens <= output_limit
         )
         code = "received" if valid_usage else "usage_unavailable_or_invalid"
         if valid_usage:
@@ -214,7 +228,7 @@ class CallLedger:
         )
         if reply.model != model:
             code = "model_mismatch"
-        if len(reply.content.encode()) > config.max_output_tokens * 16:
+        if len(reply.content.encode()) > output_limit * 16:
             code = "output_too_large"
         self.db.execute("UPDATE calls SET code=? WHERE seq=?", (code, seq))
         self.db.commit()
@@ -393,7 +407,9 @@ def run_labeling_pair(item, batch, config, provider, ledger, *, cache=None, cloc
     retries = 0
     try:
         batch = LabelingBatch.model_validate_json(batch.model_dump_json(warnings="error"))
-        config = LabelingConfig.model_validate_json(config.model_dump_json(warnings="error"))
+        config = parse_labeling_config(config.model_dump_json(warnings="error"))
+        if isinstance(config, OptimizedLabelingConfig) and config.protocol == "compact_profile.v1":
+            raise StopLabeling("unsupported_protocol", halt=True)
         if (
             provider.name != config.provider
             or (config.provider == "fixture" and batch.data_kind != "fabricated")

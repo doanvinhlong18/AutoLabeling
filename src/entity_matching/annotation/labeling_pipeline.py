@@ -18,8 +18,9 @@ from entity_matching.annotation.contracts import VersionedReference, contract_sh
 from entity_matching.annotation.evidence_contracts import text_sha256, validate_analysis_sources
 from entity_matching.annotation.labeling_contracts import (
     LabelingBatch,
-    LabelingConfig,
     LabelingResult,
+    OptimizedLabelingConfig,
+    parse_labeling_config,
 )
 from entity_matching.annotation.labeling_review import (
     WorkReviewPacket,
@@ -79,7 +80,7 @@ def write_labeling_setup(output, batch, config, *, source_workset=None):
     """Business sources require an exact pinned train membership; no invented approvers."""
     try:
         batch = LabelingBatch.model_validate_json(batch.model_dump_json())
-        config = LabelingConfig.model_validate_json(config.model_dump_json())
+        config = parse_labeling_config(config.model_dump_json())
         if len(batch.items) > config.max_pairs or (
             config.provider == "fixture" and batch.data_kind != "fabricated"
         ):
@@ -200,7 +201,7 @@ def load_labeling_setup(directory, *, expected_manifest_sha256):
             if digest_file(root / name) != expected:
                 raise ValueError
         batch = LabelingBatch.model_validate_json((root / "batch.json").read_bytes())
-        config = LabelingConfig.model_validate_json((root / "config.json").read_bytes())
+        config = parse_labeling_config((root / "config.json").read_bytes())
         if (
             contract_sha256(batch) != manifest["batch_sha256"]
             or contract_sha256(config) != manifest["config_sha256"]
@@ -411,10 +412,15 @@ def run_labeling_setup(
             raise LabelingPipelineError(
                 "Live HH Tech requires explicit launch and built-in provider"
             )
-        if not all(
-            HHTechProvider.credential_available(m)
-            for m in (config.annotator_model, config.agent_model)
-        ):
+        credentials_available = (
+            all(HHTechProvider.role_credential_available(r) for r in ("annotator", "agent"))
+            if isinstance(config, OptimizedLabelingConfig)
+            else all(
+                HHTechProvider.credential_available(m)
+                for m in (config.annotator_model, config.agent_model)
+            )
+        )
+        if not credentials_available:
             raise LabelingPipelineError("Both model credentials are required before dispatch")
         provider = HHTechProvider()
     elif batch.data_kind != "fabricated" or live or provider is None or provider.name != "fixture":

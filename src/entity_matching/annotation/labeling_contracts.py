@@ -1,5 +1,6 @@
 """Candidate labeling launch/results, separate from legacy assisted development artifacts."""
 
+import json
 from typing import Literal
 
 from pydantic import Field, model_validator
@@ -39,6 +40,55 @@ class LabelingConfig(AnnotationContract):
     accounting_mode: Literal["external_meter_request_token_capped"] = (
         "external_meter_request_token_capped"
     )
+
+
+class OptimizedLabelingConfig(LabelingConfig):
+    """Explicit v2; serialized v1 configs and their contract hashes remain unchanged."""
+
+    schema_version: Literal["candidate_labeling_config.v2"] = "candidate_labeling_config.v2"
+    annotator_model: Literal["claude-haiku-5-5", "claude-sonnet-5-5"] = "claude-sonnet-5-5"
+    agent_model: Literal["claude-sonnet-5-5", "claude-opus-5-5"] = "claude-opus-5-5"
+    protocol: Literal["evidence.v1", "compact_profile.v1"] = "evidence.v1"
+    profile_config_sha256: Sha256 | None = None
+    annotator_output_tokens: int | None = Field(default=None, ge=128, le=4096)
+    agent_output_tokens: int | None = Field(default=None, ge=128, le=4096)
+
+    @model_validator(mode="after")
+    def role_limits(self):
+        if any(
+            value is not None and value > self.max_output_tokens
+            for value in (self.annotator_output_tokens, self.agent_output_tokens)
+        ):
+            raise ValueError("Role output caps must fit the shared output cap")
+        if self.protocol == "compact_profile.v1" and (
+            self.profile_config_sha256 is None
+            or self.max_tool_calls != 0
+            or self.max_agent_steps != 1
+            or self.agent_mode != "review"
+        ):
+            raise ValueError(
+                "Compact review requires pinned profiles and one final-only Agent turn"
+            )
+        return self
+
+
+def parse_labeling_config(value):
+    version = json.loads(value).get("schema_version")
+    if version == "candidate_labeling_config.v1":
+        return LabelingConfig.model_validate_json(value)
+    if version == "candidate_labeling_config.v2":
+        return OptimizedLabelingConfig.model_validate_json(value)
+    raise ValueError("Unsupported labeling config version")
+
+
+def output_token_limit(config, role):
+    if isinstance(config, OptimizedLabelingConfig):
+        value = (
+            config.annotator_output_tokens if role == "annotator" else config.agent_output_tokens
+        )
+        if value is not None:
+            return value
+    return config.max_output_tokens
 
 
 class LabelingBatch(AnnotationContract):
