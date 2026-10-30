@@ -426,7 +426,10 @@ def run_labeling_pair(item, batch, config, provider, ledger, *, cache=None, cloc
             or item not in batch.items
         ):
             raise StopLabeling("execution_binding_invalid", halt=True)
-        if isinstance(config, OptimizedLabelingConfig) and config.protocol == "compact_profile.v1":
+        if isinstance(config, OptimizedLabelingConfig) and config.protocol in {
+            "compact_profile.v1",
+            "compact_profile.no_explanation.v1",
+        }:
             from entity_matching.annotation.labeling_compact_runtime import run_compact_pair
 
             return run_compact_pair(item, batch, config, provider, ledger, cache=cache, clock=clock)

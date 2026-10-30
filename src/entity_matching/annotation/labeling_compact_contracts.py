@@ -86,6 +86,26 @@ class CompactAgentTurn(AnnotationContract):
         return self
 
 
+class NoExplanationDecision(AnnotationContract):
+    label: Label
+    reason_code: Reason
+    evidence_ids: tuple[Literal["L0", "L1", "R0", "R1"], ...] = Field(min_length=2, max_length=4)
+    attributes: tuple[CompactClaim, ...] = Field(default=(), max_length=40, repr=False)
+
+    @model_validator(mode="after")
+    def decision_shape(self):
+        return CompactDecision.decision_shape(self)
+
+
+class NoExplanationAgentTurn(AnnotationContract):
+    action: Literal["keep", "revise"]
+    proposal: NoExplanationDecision | None = None
+
+    @model_validator(mode="after")
+    def action_shape(self):
+        return CompactAgentTurn.action_shape(self)
+
+
 class BoundProfileFact(AnnotationContract):
     side: Literal["left", "right"]
     key: str
@@ -124,4 +144,17 @@ class CompactLabelingResult(LabelingResult):
             self.initial_profile is None or self.agent_profile is None
         ):
             raise ValueError("Compact review requires both bound profile assessments")
+        return self
+
+
+class NoExplanationLabelingResult(CompactLabelingResult):
+    schema_version: Literal["candidate_labeling_result.v3"] = "candidate_labeling_result.v3"
+    protocol: Literal["compact_profile.no_explanation.v1"] = "compact_profile.no_explanation.v1"
+    explanation_origin: Literal["not_requested"] = "not_requested"
+
+    @model_validator(mode="after")
+    def no_generated_explanations(self):
+        for analysis in (self.initial, self.agent):
+            if analysis is not None and analysis.decision.explanation != "":
+                raise ValueError("This protocol does not carry generated explanations")
         return self

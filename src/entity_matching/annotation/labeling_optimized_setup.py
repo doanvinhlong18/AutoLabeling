@@ -30,11 +30,15 @@ RECIPES = {
     "sonnet-opus": Path("configs/annotation/optimized_sonnet_opus.v2.json"),
     "haiku-sonnet": Path("configs/annotation/optimized_haiku_sonnet.v2.json"),
 }
+NO_EXPLANATION_RECIPES = {
+    "sonnet-opus": Path("configs/annotation/optimized_sonnet_opus_no_explanation.v3.json"),
+    "haiku-sonnet": Path("configs/annotation/optimized_haiku_sonnet_no_explanation.v3.json"),
+}
 JOBS = tuple(f"{name}-{suffix}" for name in RECIPES for suffix in ("r1", "r2", "smoke"))
 
 
-def effective_batch(batch, profile_pin):
-    from entity_matching.annotation.labeling_compact_runtime import POLICY
+def effective_batch(batch, profile_pin, *, no_explanations=False):
+    from entity_matching.annotation.labeling_compact_runtime import POLICY, POLICY_NO_EXPLANATION
     from entity_matching.annotation.labeling_profiles import load_profiles
 
     profiles = load_profiles(profile_pin)
@@ -43,7 +47,7 @@ def effective_batch(batch, profile_pin):
         "Missing không phải conflict. Quote đúng nguồn chưa xác nhận nhãn SKU đúng.",
         "Match chưa đủ coverage phải kiểm policy; không tự phê duyệt gold.",
         "Các nhóm ngoài profile giữ guideline chung và human/policy review.",
-        POLICY,
+        POLICY_NO_EXPLANATION if no_explanations else POLICY,
         "Common required: " + ", ".join(profiles["common_required"]),
         "Industrial identity policy: "
         + json.dumps(profiles["generic_industrial_identity"], ensure_ascii=False),
@@ -53,7 +57,10 @@ def effective_batch(batch, profile_pin):
         appendix.extend(c["when"] + " → " + ", ".join(c["require"]) for c in profile["conditional"])
     guideline = batch.guideline + "\n".join(appendix)
     reference = VersionedReference(
-        version="material_goods.compact_policy.v1", sha256=text_sha256(guideline)
+        version="material_goods.compact_policy.no_explanation.v1"
+        if no_explanations
+        else "material_goods.compact_policy.v1",
+        sha256=text_sha256(guideline),
     )
     return LabelingBatch.model_validate_json(
         batch.model_copy(
@@ -110,6 +117,7 @@ def prepare_optimized_comparison(
     selection=DEFAULT_SELECTION,
     selection_pin=SELECTION_PIN,
     fixture=False,
+    no_explanations=False,
 ):
     """Publish fresh run roots/index; refuse overwrite, never contact provider or read env."""
     try:
@@ -137,8 +145,9 @@ def prepare_optimized_comparison(
         source_workset = source.get("source_workset") if batch.data_kind == "business" else None
         if source_workset is not None and Path(source_workset).resolve() in index.parents:
             raise ValueError("Publication must not mutate source workset")
+        recipes = NO_EXPLANATION_RECIPES if no_explanations else RECIPES
         templates = {
-            name: parse_labeling_config(path.read_bytes()) for name, path in RECIPES.items()
+            name: parse_labeling_config(path.read_bytes()) for name, path in recipes.items()
         }
         normalized = [
             c.model_dump(exclude={"annotator_model", "agent_model"}) for c in templates.values()
@@ -148,7 +157,11 @@ def prepare_optimized_comparison(
         ):
             raise ValueError("Comparison recipes differ beyond the model pair")
         source_batch_sha = contract_sha256(batch)
-        batch = effective_batch(batch, next(iter(templates.values())).profile_config_sha256)
+        batch = effective_batch(
+            batch,
+            next(iter(templates.values())).profile_config_sha256,
+            no_explanations=no_explanations,
+        )
         partial.mkdir(parents=True)
         experiment = "cmp-" + uuid.uuid4().hex[:12]
         jobs = {}
@@ -186,7 +199,9 @@ def prepare_optimized_comparison(
                     "models": {"llm": config.annotator_model, "agent": config.agent_model},
                 }
         manifest = {
-            "schema_version": "optimized_comparison_setup.v1",
+            "schema_version": "optimized_comparison_setup.v2"
+            if no_explanations
+            else "optimized_comparison_setup.v1",
             "experiment_id": experiment,
             "prepared_at_utc": datetime.now(UTC).isoformat(),
             "status_at_preparation": "OFFLINE_PREPARED_NO_API_CALLS",
@@ -210,7 +225,9 @@ def prepare_optimized_comparison(
         write_json(
             index,
             {
-                "schema_version": "optimized_comparison_index.v1",
+                "schema_version": "optimized_comparison_index.v2"
+                if no_explanations
+                else "optimized_comparison_index.v1",
                 "comparison_directory": str(output),
                 "comparison_manifest_sha256": manifest_pin,
             },
@@ -233,15 +250,21 @@ def resolve_optimized_job(index, job, *, validate_setup=True):
         if job not in JOBS:
             raise ValueError("Unknown optimized job")
         index = json.loads(Path(index).read_bytes())
-        if index["schema_version"] != "optimized_comparison_index.v1":
+        if index["schema_version"] not in {
+            "optimized_comparison_index.v1",
+            "optimized_comparison_index.v2",
+        }:
             raise ValueError
+        no_explanations = index["schema_version"] == "optimized_comparison_index.v2"
+        recipes = NO_EXPLANATION_RECIPES if no_explanations else RECIPES
+        expected_schema = (
+            "optimized_comparison_setup.v2" if no_explanations else "optimized_comparison_setup.v1"
+        )
         root = Path(index["comparison_directory"]).resolve()
         if pin(root / "comparison-manifest.json") != index["comparison_manifest_sha256"]:
             raise ValueError
         manifest = json.loads((root / "comparison-manifest.json").read_bytes())
-        if manifest["schema_version"] != "optimized_comparison_setup.v1" or set(
-            manifest["jobs"]
-        ) != set(JOBS):
+        if manifest["schema_version"] != expected_schema or set(manifest["jobs"]) != set(JOBS):
             raise ValueError
         if re.fullmatch(r"cmp-[0-9a-f]{12}", manifest["experiment_id"]) is None:
             raise ValueError
@@ -289,7 +312,7 @@ def resolve_optimized_job(index, job, *, validate_setup=True):
         pipeline = next(name for name in RECIPES if job.startswith(name + "-"))
         if entry["pipeline"] != pipeline or entry["pairs"] != count:
             raise ValueError
-        template = parse_labeling_config(RECIPES[pipeline].read_bytes())
+        template = parse_labeling_config(recipes[pipeline].read_bytes())
         expected_changes = {"execution_id": config.execution_id}
         if count == 2:
             expected_changes |= {"max_pairs": 2, "max_calls": 6, "max_total_tokens": 60000}
@@ -298,7 +321,9 @@ def resolve_optimized_job(index, job, *, validate_setup=True):
         expected = parse_labeling_config(
             template.model_copy(update=expected_changes).model_dump_json()
         )
-        expected_batch = effective_batch(source_batch, config.profile_config_sha256)
+        expected_batch = effective_batch(
+            source_batch, config.profile_config_sha256, no_explanations=no_explanations
+        )
         if (
             manifest["source_selected_batch_sha256"] != contract_sha256(source_batch)
             or manifest["effective_batch_sha256"] != contract_sha256(expected_batch)

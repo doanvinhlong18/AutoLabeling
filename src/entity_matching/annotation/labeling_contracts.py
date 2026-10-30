@@ -63,7 +63,7 @@ class OptimizedLabelingConfig(LabelingConfig):
             for value in (self.annotator_output_tokens, self.agent_output_tokens)
         ):
             raise ValueError("Role output caps must fit the shared output cap")
-        if self.protocol == "compact_profile.v1" and (
+        if self.protocol in {"compact_profile.v1", "compact_profile.no_explanation.v1"} and (
             self.profile_config_sha256 is None
             or self.max_tool_calls != 0
             or self.max_agent_steps != 1
@@ -75,12 +75,19 @@ class OptimizedLabelingConfig(LabelingConfig):
         return self
 
 
+class NoExplanationLabelingConfig(OptimizedLabelingConfig):
+    schema_version: Literal["candidate_labeling_config.v3"] = "candidate_labeling_config.v3"
+    protocol: Literal["compact_profile.no_explanation.v1"] = "compact_profile.no_explanation.v1"
+
+
 def parse_labeling_config(value):
     version = json.loads(value).get("schema_version")
     if version == "candidate_labeling_config.v1":
         return LabelingConfig.model_validate_json(value)
     if version == "candidate_labeling_config.v2":
         return OptimizedLabelingConfig.model_validate_json(value)
+    if version == "candidate_labeling_config.v3":
+        return NoExplanationLabelingConfig.model_validate_json(value)
     raise ValueError("Unsupported labeling config version")
 
 
@@ -102,6 +109,12 @@ def parse_labeling_result(value):
         from entity_matching.annotation.labeling_compact_contracts import CompactLabelingResult
 
         return CompactLabelingResult.model_validate_json(value)
+    if version == "candidate_labeling_result.v3":
+        from entity_matching.annotation.labeling_compact_contracts import (
+            NoExplanationLabelingResult,
+        )
+
+        return NoExplanationLabelingResult.model_validate_json(value)
     raise ValueError("Unsupported labeling result version")
 
 

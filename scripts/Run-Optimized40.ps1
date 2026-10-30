@@ -4,7 +4,7 @@ param(
     [ValidateRange(1, 2)][int]$Round = 1,
     [switch]$Smoke,
     [switch]$Live,
-    [ValidateNotNullOrEmpty()][string]$Index = 'configs/annotation/optimized40_launches.v1.json',
+    [ValidateNotNullOrEmpty()][string]$Index = 'configs/annotation/optimized40_no_explanation_launches.v2.json',
     [ValidateRange(1, 4)][int]$Workers = 4,
     [ValidateRange(1, 40)][int]$MaxNewPairs = 40
 )

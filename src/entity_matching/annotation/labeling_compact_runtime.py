@@ -25,6 +25,9 @@ from entity_matching.annotation.labeling_compact_contracts import (
     CompactAgentTurn,
     CompactDecision,
     CompactLabelingResult,
+    NoExplanationAgentTurn,
+    NoExplanationDecision,
+    NoExplanationLabelingResult,
 )
 from entity_matching.annotation.labeling_diagnostics import validation_diagnostics
 from entity_matching.annotation.labeling_profiles import (
@@ -60,6 +63,19 @@ AGENT_FORMAT = """Review the proposal independently; it may be wrong. Return
 {"action":"keep","explanation":"brief evidence-based assessment"} or
 {"action":"revise","proposal":DECISION}. Keep reuses the original verified source facts;
 revise gives a replacement decision, not a patch. Tools are disabled for this experiment.
+"""
+POLICY_NO_EXPLANATION = POLICY.replace("Explain briefly. ", "")
+DECISION_FORMAT_NO_EXPLANATION = """Decision keys: label, reason_code, evidence_ids, attributes(optional).
+attributes entries: ["L0","brand","unique exact substring"] or
+{"side":"right","key":"brand","fact_id":"F0"}.
+No explanations, rationale, hashes, offsets, markdown or extra fields.
+Example: {"label":"unknown","reason_code":"insufficient_evidence",
+"evidence_ids":["L0","R0"],"attributes":[]}.
+"""
+AGENT_FORMAT_NO_EXPLANATION = """Review the proposal independently; it may be wrong. Return
+{"action":"keep"} or {"action":"revise","proposal":DECISION}.
+Revise gives a complete replacement decision. No explanation or rationale field.
+Tools are disabled for this experiment.
 """
 SOURCE_ALIASES = {
     ("left", "raw.name"): "L0",
@@ -274,7 +290,7 @@ def bind_decision(proposal, item, batch, records, sources, registry, profiles, p
             label=proposal.label,
             reason_codes=(proposal.reason_code,),
             evidence_ids=tuple(sources[a].evidence_id for a in proposal.evidence_ids),
-            explanation=proposal.explanation,
+            explanation=getattr(proposal, "explanation", ""),
         ),
     )
     analysis = validate_analysis_sources(analysis, item.evidence)
@@ -288,6 +304,8 @@ def bind_decision(proposal, item, batch, records, sources, registry, profiles, p
 def validate_compact_sources(result, item, config):
     if not isinstance(result, CompactLabelingResult):
         raise TypeError("Unexpected compact result protocol")
+    if result.protocol != config.protocol:
+        raise ValueError("Compact protocol binding failed")
     profiles = load_profiles(config.profile_config_sha256)
     sources = {e.evidence_id: e for e in item.evidence}
     keys = profile_keys(profiles)
@@ -324,12 +342,19 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
     sha = contract_sha256(item)
     initial, initial_profile = None, None
     retries, started = 0, clock()
+    no_explanation = config.protocol == "compact_profile.no_explanation.v1"
+    result_class = NoExplanationLabelingResult if no_explanation else CompactLabelingResult
+    decision_class = NoExplanationDecision if no_explanation else CompactDecision
+    agent_class = NoExplanationAgentTurn if no_explanation else CompactAgentTurn
+    agent_format = AGENT_FORMAT_NO_EXPLANATION if no_explanation else AGENT_FORMAT
     try:
         profiles = load_profiles(config.profile_config_sha256)
         sources, records, registry, profile_prompt, payload = context(
             item, batch, profiles, cache=cache
         )
-        common = POLICY + "\nPROFILE=" + encoded(profile_prompt) + "\n" + DECISION_FORMAT
+        policy = POLICY_NO_EXPLANATION if no_explanation else POLICY
+        decision_format = DECISION_FORMAT_NO_EXPLANATION if no_explanation else DECISION_FORMAT
+        common = policy + "\nPROFILE=" + encoded(profile_prompt) + "\n" + decision_format
 
         def call(role, messages, model):
             nonlocal retries
@@ -402,7 +427,7 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
         proposal = call(
             "annotator",
             [{"role": "system", "content": common}, {"role": "user", "content": encoded(payload)}],
-            CompactDecision,
+            decision_class,
         )
         initial, initial_profile, _ = bind(proposal)
         ledger.outcome("accepted")
@@ -429,10 +454,10 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
         action = call(
             "agent",
             [
-                {"role": "system", "content": common + AGENT_FORMAT},
+                {"role": "system", "content": common + agent_format},
                 {"role": "user", "content": encoded(agent_payload)},
             ],
-            CompactAgentTurn,
+            agent_class,
         )
         ledger.db.execute(
             "UPDATE calls SET agent_action=? WHERE seq=?", (action.action, ledger.last_seq)
@@ -441,6 +466,8 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
         final_proposal = (
             action.proposal
             if action.action == "revise"
+            else proposal
+            if no_explanation
             else proposal.model_copy(
                 update={"explanation": action.explanation or proposal.explanation}
             )
@@ -453,7 +480,7 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
             if final.decision.label == "match" and not final_profile.identity_coverage_complete
             else "human_review"
         )
-        return CompactLabelingResult(
+        return result_class(
             item_sha256=sha,
             status="review_ready",
             reason="complete",
@@ -466,7 +493,7 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
             review_action="keep" if initial.decision.label == final.decision.label else "revise",
         ), False
     except StopLabeling as stop:
-        return CompactLabelingResult(
+        return result_class(
             item_sha256=sha,
             status="failed",
             reason=stop.code,
@@ -474,7 +501,7 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
             initial_profile=initial_profile,
         ), stop.halt
     except (ValueError, TypeError, KeyError, AttributeError, OSError):
-        return CompactLabelingResult(
+        return result_class(
             item_sha256=sha,
             status="failed",
             reason="source_or_contract_invalid",

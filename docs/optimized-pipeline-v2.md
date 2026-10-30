@@ -1,5 +1,9 @@
 # Pipeline tối ưu v2 — offline trước API thật
 
+**Đường chạy mới nhất K19:** user chọn bỏ giải thích tự do. Xem
+[protocol không giải thích](no-explanation-protocol.md); runner mặc định trỏ index
+mới, chưa có API call của protocol này. Nội dung v2 dưới đây giữ mô tả bản lịch sử.
+
 Ngày cập nhật: 30/10/2026, Asia/Saigon. Theo
 [checklist tối ưu](../nhatky/CHECKLIST_TOI_UU_PIPELINE.md).
 Không có paid API call trong bước triển khai/fixture này.

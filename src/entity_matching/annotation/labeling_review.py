@@ -8,7 +8,10 @@ from pydantic import AwareDatetime, Field, model_validator
 
 from entity_matching.annotation.assisted_form import SCRIPT, render_assisted_payload
 from entity_matching.annotation.contracts import AnnotationContract, HumanJudgment, contract_sha256
-from entity_matching.annotation.labeling_compact_contracts import CompactLabelingResult
+from entity_matching.annotation.labeling_compact_contracts import (
+    CompactLabelingResult,
+    NoExplanationLabelingResult,
+)
 from entity_matching.annotation.labeling_contracts import LabelingResult
 from entity_matching.annotation.workset import PreparedWorkItem
 from entity_matching.lexical.contracts import Sha256
@@ -55,12 +58,19 @@ class CompactWorkReviewPacket(WorkReviewPacket):
     execution_id: str = Field(min_length=3, max_length=80)
 
 
+class NoExplanationWorkReviewPacket(CompactWorkReviewPacket):
+    schema_version: Literal["candidate_review_packet.v3"] = "candidate_review_packet.v3"
+    results: tuple[NoExplanationLabelingResult, ...] = Field(min_length=1, repr=False)
+
+
 def parse_work_review_packet(value):
     version = json.loads(value).get("schema_version")
     if version == "candidate_review_packet.v1":
         return WorkReviewPacket.model_validate_json(value)
     if version == "candidate_review_packet.v2":
         return CompactWorkReviewPacket.model_validate_json(value)
+    if version == "candidate_review_packet.v3":
+        return NoExplanationWorkReviewPacket.model_validate_json(value)
     raise ValueError("Unsupported review packet version")
 
 
@@ -150,7 +160,13 @@ def render_work_review(packet):
         else "business",
         "tasks": tasks,
     }
-    return render_assisted_payload(payload, script=REVIEW_SCRIPT)
+    rendered = render_assisted_payload(payload, script=REVIEW_SCRIPT)
+    if isinstance(packet, NoExplanationWorkReviewPacket):
+        rendered = rendered.replace(
+            '<details><summary>Xem giải thích của LLM</summary><p id="llm-explanation" class="explanation"></p></details>',
+            '<p id="llm-explanation" hidden></p><p class="muted">Không yêu cầu model sinh giải thích; đối chiếu nhãn, mã lý do và evidence.</p>',
+        )
+    return rendered
 
 
 def import_work_review(connection, packet, submission):

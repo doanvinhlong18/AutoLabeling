@@ -32,6 +32,7 @@ from entity_matching.annotation.labeling_observability import (
 )
 from entity_matching.annotation.labeling_review import (
     CompactWorkReviewPacket,
+    NoExplanationWorkReviewPacket,
     WorkReviewPacket,
     WorkReviewSubmission,
     human_review_report,
@@ -55,10 +56,15 @@ class LabelingPipelineError(ValueError):
 
 
 def compact_config(config):
-    return isinstance(config, OptimizedLabelingConfig) and config.protocol == "compact_profile.v1"
+    return isinstance(config, OptimizedLabelingConfig) and config.protocol in {
+        "compact_profile.v1",
+        "compact_profile.no_explanation.v1",
+    }
 
 
 def protocol_version(config):
+    if compact_config(config) and config.protocol == "compact_profile.no_explanation.v1":
+        return "candidate-compact-profile.no-explanation.v1"
     return "candidate-compact-profile.v1" if compact_config(config) else PROMPT_VERSION
 
 
@@ -382,6 +388,8 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, wo
         )
         for reviewer in ("reviewer-01", "reviewer-02"):
             packet_class = CompactWorkReviewPacket if compact_config(config) else WorkReviewPacket
+            if compact_config(config) and config.protocol == "compact_profile.no_explanation.v1":
+                packet_class = NoExplanationWorkReviewPacket
             extra = (
                 {"execution_id": config.execution_id or "fixture-unscoped"}
                 if compact_config(config)
@@ -434,6 +442,9 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, wo
     if compact_config(config):
         report["schema_version"] = "candidate_labeling_run_report.v2"
         report["protocol"] = config.protocol
+        if config.protocol == "compact_profile.no_explanation.v1":
+            report["schema_version"] = "candidate_labeling_run_report.v3"
+            report["explanation_requested"] = False
         report["execution_id"] = config.execution_id
         report["models"] = {"llm": config.annotator_model, "agent": config.agent_model}
         report["identity_profile_sha256"] = config.profile_config_sha256

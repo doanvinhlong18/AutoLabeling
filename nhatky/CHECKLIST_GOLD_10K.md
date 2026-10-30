@@ -463,6 +463,9 @@ Haiku–Sonnet để chạy phép so tiếp; tariff/meter và reference người
 chưa R2; [đánh giá cuối](../docs/optimized-two-pipelines40-results.md) chốt giữ
 Sonnet–Opus baseline phát triển, sửa explanation/fact_id và scope trước scale.
 Đồng thuận Codex là AI assisted, không phải human/gold accuracy. Meter còn chờ.
+**K19:** user chọn bỏ explanation tự do của cả LLM/Agent. Đã triển khai protocol/
+config/result/review v3 và setup mới offline, không API thêm; evidence, thuộc tính,
+mã lý do, human/gold gate giữ nguyên. Xem [hướng dẫn mới](../docs/no-explanation-protocol.md).
 Giảm chi phí và lỗi trước scale, theo G05e–G05g và
 [phân tích chi phí/Jev](../docs/labeling-cost-latency-review.md). Đã test live 100 cặp
 và có 63 cặp đủ để Sơn/Long xem, run `labeling-timing-100-v1`; 37 technical failures

@@ -259,3 +259,26 @@ chạy smoke/R1 Sonnet–Opus thật. Haiku–Sonnet, meter, human reference và
 gates chưa hoàn thành; không scale10k trước các gate OPT10–12.
 K17–18: Haiku–Sonnet smoke/R1 cũng đã chạy; xong hai phép thử R1. R2, meter,
 human reference/positive coverage và sửa lỗi contract theo version mới còn chờ.
+
+## K19 — Quyết định bỏ giải thích theo yêu cầu user
+
+- [x] Tách protocol `compact_profile.no_explanation.v1`, config/result/packet v3;
+  LLM trả label/reason/evidence/attributes, Agent keep hoặc revise+replacement.
+  Không có explanation/rationale trên provider response, không bắt Agent viết văn.
+- [x] Giữ source/span/hash/profile/policy/label–reason checks; backend compatibility
+  explanation rỗng, provenance not_requested. Không cho import/result ghi lời giải
+  model giả, không tự review/gold. UI bỏ disclosure giải thích LLM của v3.
+- [x] Giữ nguyên output caps512/768/shared retry1/tools0/workers4; fixture fact_id
+  sai vẫn bị chặn không retry. Không trộn fix alias/router vào phép sửa này.
+- [x] Tạo6 setup mới offline, index `optimized40_no_explanation_launches.v2.json`;
+  runner mặc định trỏ bản mới, không sửa ledgers/nhãn/review đã đo.
+- [ ] Smoke/R1 thật sau bỏ explanation, đo token/calls/latency/nhãn và meter;
+  K19 không API. So đối xứng nếu chạy lại hai pipelines, không quy toàn bộ chênh
+  lệch cho model. R2/reference/positive coverage vẫn pending.
+
+Hướng dẫn: [bỏ giải thích](../docs/no-explanation-protocol.md). Chưa hạ output cap
+hoặc khẳng định matching accuracy/chi phí đã cải thiện khi chưa có số đo mới.
+Kiểm K19:12 fabricated tests mới, full1034 PASS/1 Windows skip159,34s; Ruff185,
+PowerShell AST/preflight PASS.6 setup mới0 ledger/API;12 old packet hashes và184
+old results replay/parse PASS, hai R1 reports khớp bản CLI cũ. Không có human/gold
+import trên dữ liệu thật; fixture import không tự approve gold.

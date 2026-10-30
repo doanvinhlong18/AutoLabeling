@@ -1,5 +1,9 @@
 # Đánh giá hai pipeline tối ưu trên40 cặp — 30/10/2026, K17–K18
 
+**Cập nhật K19:** user chọn bỏ giải thích thay vì tiếp tục yêu cầu văn bản<=400
+ký tự. [Protocol không giải thích](no-explanation-protocol.md) đã triển khai offline,
+chưa API mới. Các số đo và đánh giá dưới đây thuộc hai R1 có giải thích, giữ nguyên.
+
 **Chốt hiện tại: giữ Sonnet–Opus làm baseline cho bước phát triển tiếp.** Haiku–Sonnet
 chưa thể thay ngay: lượt này chậm hơn, cần nhiều retry và có1 cặp hỏng tham chiếu
 nguồn. Chưa có meter tiền để kết luận pipeline nào rẻ hơn bằng hóa đơn. Không scale10k
