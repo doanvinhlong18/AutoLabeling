@@ -37,6 +37,9 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
   thời gian call/cặp **38,633s**, không phải wall/pair latency. Không có tiền riêng40.
 - [ ] OPT-04 — Nhập review người sau khi user xem xong, verify packet/result hashes,
   lưu exposure/revisions. Chưa nhận JSON hoàn tất, không tick đã duyệt40 hoặc gold.
+  K14: user ủy quyền Codex review thay để tiếp phép thử; đã lưu40 nhận xét AI riêng
+  trước run mới (29 unknown/11 non_match), không giả human review hoặc nhập vào
+  reviewer-01/02. Hai người duyệt/reference/gold vẫn chờ.
 
 ## P0 — Bắt buộc trước một lượt smoke trả phí
 
@@ -45,7 +48,9 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
 - [x] Credential theo **role trong từng run**, giữ API_KEY_LLM và API_KEY_AGENT;
   không chọn key bằng tên model. Test Sonnet→Opus lẫn Haiku→Sonnet; không đọc/print key.
   Config v2 riêng giữ serialized contract v1; fixture kiểm cả Sonnet ở hai role.
-- [ ] Xác minh model ID/quyền và tariff HH Tech cho từng profile. Key đã đổi sang
+- [ ] Xác minh model ID/quyền và tariff HH Tech cho từng profile. K15–16 đã xác minh
+  requested/returned Sonnet labeler/Opus Agent qua4 smoke +85 R1 calls; Haiku/Sonnet
+  và tariff/meter còn chờ. Key đã đổi sang
   Haiku/Sonnet không chứng minh còn quyền Opus. Không silent fallback model.
 - [x] Setup/launch manifest mới, bind code/config/profile/prompt/selection hashes;
   run IDs/ledgers riêng, không sửa chữ ký cũ hoặc resume để giả một lượt lặp mới.
@@ -163,6 +168,9 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
   ghi nhật ký, chưa chạy40. Cặp smoke có overlap phải có exposure/run accounting.
 - **DoD:** không nhầm role/key, usage/finish reasons đo được; paid smoke được ghi
   riêng khỏi run40. Model đáp ứng contract là kết quả smoke, chưa là quality pass.
+  K15 smoke Sonnet/Opus đã đạt2/2,4 calls,15,453s processing, không retry. User đã
+  ủy quyền Codex review rồi chạy; không phải human gold approval. Meter tiền chưa
+  có nên chưa tick toàn OPT10 hoặc tự coi token caps là monetary cap.
 
 ## P2 — Đo kết quả, không tự scale
 
@@ -186,6 +194,18 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
   report độc lập vì chưa có bill40 và wall baseline tương đương để đặt gate chắc.
 - **DoD:** report có denominators/uncertainty, chưa scale10k, chưa gọi rulebase là
   nguyên nhân tiết kiệm vì rule auto-label đang tắt.
+  K16 Sonnet/Opus R1 đã chạy:40/40 ready,85calls,333.812input/9.102output,
+  processing153,531s, wall/pair p50=13,000s,p95=21,313s; labels12 non_match/28unknown.
+  Labeler first-pass40/40; Agent35/40 first-pass,5 lỗi string_too_long tại explanation
+  (>400 ký tự) được retry phục hồi. Native stop end_turn85/85, không truncation/source
+  failure. Đạt gate kỹ thuật/token/median trên mẫu này, chưa quality nghiệm thu.
+  So đúng40 cũ: input giảm63,87%,output81,16%,median call-sum38,633→12,976s (-66,41%).
+  Đổi nhãn6cặp17/19/28/34/35/36; đồng thuận với review Codex39/40 so35/40 cũ,
+  không gọi đây là accuracy. Cặp19 còn bất đồng;28/35 và ngoài scope cần kiểm người.
+  Agent mới sửa nhãn1cặp13;6 revise actions không đồng nghĩa6 đổi nhãn.
+  Haiku/Sonnet R1 và R2 chưa chạy; chờ user đổi key rồi giữ nguyên protocol so sánh.
+  Sửa prompt nhắc giới hạn explanation là phiên bản SAU phép so, chưa thay giữa lượt.
+  Xem [báo cáo Sonnet–Opus R1](../docs/sonnet-opus-optimized40-results.md).
 
 ### OPT-12 — Reference và confirmation riêng
 
@@ -219,5 +239,6 @@ ngày vẫn ngoài Git; hai checklist được allowlist riêng để team theo 
 
 Mốc hoàn thành offline 30/10: K10 `b5b0187` role binding; K11 `fc4bdcb` compact/
 profiles; K12 `282f126` timing/cache; K13 setup độc lập + execution binding +
-source/coverage guards + verification cuối. API thật, human reference và quality
+source/coverage guards + verification cuối (`bf3076b`). K14–16 đã review AI40 và
+chạy smoke/R1 Sonnet–Opus thật. Haiku–Sonnet, meter, human reference và quality
 gates chưa hoàn thành; không scale10k trước các gate OPT10–12.

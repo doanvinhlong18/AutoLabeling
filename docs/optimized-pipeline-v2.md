@@ -4,6 +4,10 @@ Ngày cập nhật: 30/10/2026, Asia/Saigon. Theo
 [checklist tối ưu](../nhatky/CHECKLIST_TOI_UU_PIPELINE.md).
 Không có paid API call trong bước triển khai/fixture này.
 
+**Cập nhật K16:** sau khi user ủy quyền Codex review40, smoke và Sonnet–Opus R1 đã
+chạy thật; xem [kết quả đo](sonnet-opus-optimized40-results.md). Các trạng thái
+“chưa API/ledger” dưới đây mô tả thời điểm chuẩn bị K13. Haiku–Sonnet vẫn chưa chạy.
+
 ## Contract và binding
 
 Config `candidate_labeling_config.v2` độc lập v1, hỗ trợ Haiku/Sonnet labeler và

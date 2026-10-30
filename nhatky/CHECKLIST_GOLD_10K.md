@@ -453,6 +453,11 @@ preflight offline PASS. Full1022 PASS/1 Windows skip, Ruff181 PASS. Xem
 [hướng dẫn chạy mới](../docs/optimized-pipeline-v2.md) và checklist tối ưu.
 Chưa chạy API hai pipeline này; quyền model/key, tariff và paid smoke vẫn chờ.
 Không tự replay run cũ hoặc lấy test phần mềm thay quality/reference.
+**Cập nhật K14–K16:** user đã ủy quyền review Codex thay để tiếp thí nghiệm; AI
+review40 giữ riêng, không nhập human/gold. Sonnet–Opus smoke/R1 đã chạy:40/40 ready,
+85 calls,333.812input/9.102output,153,531s processing;6 nhãn thay đổi so cũ.
+Xem [báo cáo mới](../docs/sonnet-opus-optimized40-results.md). Chờ user đổi key
+Haiku–Sonnet để chạy phép so tiếp; tariff/meter và reference người vẫn chờ.
 Giảm chi phí và lỗi trước scale, theo G05e–G05g và
 [phân tích chi phí/Jev](../docs/labeling-cost-latency-review.md). Đã test live 100 cặp
 và có 63 cặp đủ để Sơn/Long xem, run `labeling-timing-100-v1`; 37 technical failures
