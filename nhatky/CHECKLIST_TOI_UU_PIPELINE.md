@@ -48,10 +48,10 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
 - [x] Credential theo **role trong từng run**, giữ API_KEY_LLM và API_KEY_AGENT;
   không chọn key bằng tên model. Test Sonnet→Opus lẫn Haiku→Sonnet; không đọc/print key.
   Config v2 riêng giữ serialized contract v1; fixture kiểm cả Sonnet ở hai role.
-- [ ] Xác minh model ID/quyền và tariff HH Tech cho từng profile. K15–16 đã xác minh
-  requested/returned Sonnet labeler/Opus Agent qua4 smoke +85 R1 calls; Haiku/Sonnet
-  và tariff/meter còn chờ. Key đã đổi sang
-  Haiku/Sonnet không chứng minh còn quyền Opus. Không silent fallback model.
+- [ ] Xác minh model ID/quyền và tariff HH Tech cho từng profile. K15–18 đã kiểm
+  requested/returned binding của cả Sonnet/Opus và Haiku/Sonnet bằng smoke/R1 thật;
+  tariff/meter còn chờ. Không suy quyền Opus từ key Haiku/Sonnet khi đổi lại.
+  Không silent fallback model hoặc coi gateway ID là xác thực backend độc lập.
 - [x] Setup/launch manifest mới, bind code/config/profile/prompt/selection hashes;
   run IDs/ledgers riêng, không sửa chữ ký cũ hoặc resume để giả một lượt lặp mới.
 - [x] Offline preflight không network; báo model/role/key-variable-name, số cặp,
@@ -61,6 +61,8 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
   Mốc K10: focused43/full963 PASS/1 Windows skip, Ruff171 files PASS. K13 đã tạo
   sáu setup độc lập (2 pipeline × smoke/R1/R2), preflight thực PASS, không API/key
   access. Quyền model/tariff còn pending; chưa đánh dấu toàn OPT05 hoàn tất.
+  K17–18: Haiku/Sonnet requested/returned binding cũng PASS qua5 smoke +97 R1 calls;
+  ID theo gateway đã kiểm, tariff/meter và backend thực độc lập chưa xác minh.
 
 ### OPT-06 — Profile resolution và evidence coverage
 
@@ -171,24 +173,26 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
   K15 smoke Sonnet/Opus đã đạt2/2,4 calls,15,453s processing, không retry. User đã
   ủy quyền Codex review rồi chạy; không phải human gold approval. Meter tiền chưa
   có nên chưa tick toàn OPT10 hoặc tự coi token caps là monetary cap.
+  K17 smoke Haiku/Sonnet2/2 ready,5 calls,1 Agent schema retry phục hồi,24,687s;
+  tiếp R1 theo ủy quyền user. Meter tiền chưa có ở cả hai pipeline.
 
 ## P2 — Đo kết quả, không tự scale
 
 ### OPT-11 — Hai pipeline trên cùng40
 
-- [ ] Sonnet→Opus lượt1 trên đúng40; xong báo cáo rồi Haiku→Sonnet lượt1. Ít nhất
-  thêm lượt2 mỗi cấu hình để thấy biến động; không resume thay cho repeat. Có thể
+- [x] Sonnet→Opus lượt1 trên đúng40; xong báo cáo rồi Haiku→Sonnet lượt1.
+- [ ] Thêm lượt2 mỗi cấu hình để thấy biến động; không resume thay cho repeat. Có thể
   dừng sau lượt1 để xem chi phí trước, chưa tự nhân số lượt ngoài budget đã khóa.
-- [ ] Giữ cùng compact contract/policy/evidence/retry/tools/workers; role prompt
+- [x] Giữ cùng compact contract/policy/evidence/retry/tools/workers; role prompt
   nhất quán giữa cấu hình. Ghi khác biệt được phép duy nhất là model pair trong
   phép so này; thay policy giữa lượt thì phải có phép so riêng.
-- [ ] First-pass/final technical failure dùng mẫu số40 cho endpoint; conditional
+- [x] First-pass/final technical failure dùng mẫu số40 cho endpoint; conditional
   Agent dùng entered count ghi riêng. Report paired table, per-attempt field errors,
   usage theo key/role và latency p50/p95, bao gồm cặp thất bại.
-- [ ] Mục tiêu kỹ thuật để sàng lọc: labeler first-pass pass ít nhất38/40,
+- [x] Mục tiêu kỹ thuật để sàng lọc: labeler first-pass pass ít nhất38/40,
   pipeline final ready ít nhất39/40. Đây là gate mẫu nhỏ, không ước lượng chắc
   precision thật hoặc kết luận hai model tương đương. Agent conditional báo riêng.
-- [ ] Mục tiêu tối ưu cần đo: input/output tokens mỗi cặp giảm ít nhất40% và median
+- [x] Mục tiêu tối ưu cần đo: input/output tokens mỗi cặp giảm ít nhất40% và median
   call-sum/cặp giảm ít nhất30% so baseline đúng40 khi so tương thích. Nếu không
   đạt thì phân tích trước mở rộng; không hạ quality để đạt tốc độ. Tiền/p95/wall
   report độc lập vì chưa có bill40 và wall baseline tương đương để đặt gate chắc.
@@ -203,9 +207,20 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
   Đổi nhãn6cặp17/19/28/34/35/36; đồng thuận với review Codex39/40 so35/40 cũ,
   không gọi đây là accuracy. Cặp19 còn bất đồng;28/35 và ngoài scope cần kiểm người.
   Agent mới sửa nhãn1cặp13;6 revise actions không đồng nghĩa6 đổi nhãn.
-  Haiku/Sonnet R1 và R2 chưa chạy; chờ user đổi key rồi giữ nguyên protocol so sánh.
+  Tại K16 Haiku/Sonnet R1 và R2 chưa chạy; trạng thái mới nhất ở K18 dưới đây.
   Sửa prompt nhắc giới hạn explanation là phiên bản SAU phép so, chưa thay giữa lượt.
   Xem [báo cáo Sonnet–Opus R1](../docs/sonnet-opus-optimized40-results.md).
+  **K18 mới nhất:** Haiku/Sonnet R1 đã xong39/40 ready,1 source_invalid ở labeler
+  (cặp33, fact_id),0 pending.97calls,404.238input/10.028output,210,766s processing;
+  median call-sum19,141s, labels9 non_match/30unknown/1technical error.
+  Labeler39/40 first-pass; Agent21/39 first-pass,18 schema string_too_long phục hồi
+  sau retry. Không truncation/provider error được ghi. Đồng thuận Codex35/40,
+  không phải accuracy; Agent2 lần đổi nhãn,22 revise actions. Đạt gate sàng lọc
+  đã đặt nhưng chưa đủ ổn định để scale, cần sửa explanation/fact_id protocol.
+  So Sonnet/Opus mới: input +21,10%,output +10,17%,processing +37,28%; tiền chưa đo.
+  Chốt giữ Sonnet/Opus baseline phát triển, Haiku/Sonnet ứng viên sau sửa contract;
+  chưa claim Haiku nói chung kém hơn vì Agent/tải gateway cũng khác. R2 chưa chạy,
+  không sửa prompt giữa hai R1. Xem [đánh giá cuối R1](../docs/optimized-two-pipelines40-results.md).
 
 ### OPT-12 — Reference và confirmation riêng
 
@@ -242,3 +257,5 @@ profiles; K12 `282f126` timing/cache; K13 setup độc lập + execution binding
 source/coverage guards + verification cuối (`bf3076b`). K14–16 đã review AI40 và
 chạy smoke/R1 Sonnet–Opus thật. Haiku–Sonnet, meter, human reference và quality
 gates chưa hoàn thành; không scale10k trước các gate OPT10–12.
+K17–18: Haiku–Sonnet smoke/R1 cũng đã chạy; xong hai phép thử R1. R2, meter,
+human reference/positive coverage và sửa lỗi contract theo version mới còn chờ.

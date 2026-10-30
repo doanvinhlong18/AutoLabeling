@@ -8,13 +8,18 @@ Không có paid API call trong bước triển khai/fixture này.
 chạy thật; xem [kết quả đo](sonnet-opus-optimized40-results.md). Các trạng thái
 “chưa API/ledger” dưới đây mô tả thời điểm chuẩn bị K13. Haiku–Sonnet vẫn chưa chạy.
 
+**Cập nhật K18:** Haiku–Sonnet smoke/R1 đã chạy sau user đổi key:39/40 ready,
+1 source error; xem [đánh giá hai pipeline](optimized-two-pipelines40-results.md).
+Không đổi prompt giữa hai R1. R2 chưa chạy; meter và reference người vẫn thiếu.
+
 ## Contract và binding
 
 Config `candidate_labeling_config.v2` độc lập v1, hỗ trợ Haiku/Sonnet labeler và
 Sonnet/Opus Agent. Provider chọn API_KEY_LLM cho annotator, API_KEY_AGENT cho Agent,
 kể cả hai vai trò cùng model Sonnet. Legacy v1 giữ serialized fields/hash; không
 sửa model defaults của các artifact đã trả tiền. Không fallback model khi sai quyền.
-ID/quyền/tariff HH Tech chưa được xác minh qua live call cho profile mới.
+K15–18 đã kiểm requested/returned model binding cả hai pipeline qua live calls;
+tariff/meter và xác thực backend gateway độc lập vẫn chưa có.
 
 Protocol `compact_profile.v1` dùng response riêng:
 

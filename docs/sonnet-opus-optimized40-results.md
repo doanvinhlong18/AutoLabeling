@@ -1,5 +1,9 @@
 # Sonnet–Opus tối ưu trên bộ40 — 30/10/2026, K14–K16
 
+**Cập nhật K18:** Haiku–Sonnet đã chạy sau user đổi key; xem
+[đánh giá hai pipeline](optimized-two-pipelines40-results.md). Phần dưới giữ kết
+quả và trạng thái tại K16; bước đổi key/chạy Haiku–Sonnet bên dưới đã thực hiện.
+
 User đã ủy quyền Codex review40 cũ rồi chạy Sonnet–Opus mới. Review AI đã khóa
 trước run mới, không nhập vào quyết định Sơn/Long hoặc gọi là human/gold reference.
 Không sửa prompt/config/code sau review. Chưa chạy Haiku–Sonnet hoặc lượt2.

@@ -458,6 +458,11 @@ review40 giữ riêng, không nhập human/gold. Sonnet–Opus smoke/R1 đã ch�
 85 calls,333.812input/9.102output,153,531s processing;6 nhãn thay đổi so cũ.
 Xem [báo cáo mới](../docs/sonnet-opus-optimized40-results.md). Chờ user đổi key
 Haiku–Sonnet để chạy phép so tiếp; tariff/meter và reference người vẫn chờ.
+**Cập nhật K18:** Haiku–Sonnet cũng đã chạy39/40 ready,1 source_invalid,
+97calls,404.238input/10.028output,210,766s processing. Hai R1 dùng cùng policy,
+chưa R2; [đánh giá cuối](../docs/optimized-two-pipelines40-results.md) chốt giữ
+Sonnet–Opus baseline phát triển, sửa explanation/fact_id và scope trước scale.
+Đồng thuận Codex là AI assisted, không phải human/gold accuracy. Meter còn chờ.
 Giảm chi phí và lỗi trước scale, theo G05e–G05g và
 [phân tích chi phí/Jev](../docs/labeling-cost-latency-review.md). Đã test live 100 cặp
 và có 63 cặp đủ để Sơn/Long xem, run `labeling-timing-100-v1`; 37 technical failures
