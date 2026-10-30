@@ -221,6 +221,13 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G05 — Sonnet theo schema mới và bounded retry
 
+- [x] G05h — Phân tích trước thử Haiku 5.5 → Sonnet 5.5 theo yêu cầu 30/10:
+  [báo cáo](../docs/haiku-sonnet-pretest-analysis.md), nhật ký `2026-10-30/K04`.
+  Xác nhận model allowlist và credential mapping còn gắn cứng Sonnet/Opus;
+  chưa đổi runtime, chưa gọi API. Jev tạm lùi sau phép thử này.
+- [ ] G05i — Chuẩn bị binding model/key theo role cho Haiku labeler + Sonnet Agent,
+  fixture/diagnostics và setup mới; xác minh ID/quyền model tại gateway. Sau đó mới
+  pilot nhỏ có cap, đo riêng thay model và compact contract, giữ checkpoint cũ.
 - [x] G05e — Phân tích offline chi phí/latency hai run 50/100 và đánh giá Jev-first:
   [báo cáo](../docs/labeling-cost-latency-review.md). Calls/cặp tăng 1,48 → 2,15;
   38 retry / 414.259 tokens; cache read khoảng 9,4% input. Chi phí/cặp thử người dùng
@@ -395,7 +402,10 @@ Ghi hash của G00 ở lần cập nhật sau để tránh vòng lặp commit t�
 
 ## 9. Việc kế tiếp
 
-**Ưu tiên hiện tại: giảm chi phí và lỗi trước scale**, theo G05e–G05g và
+**Ưu tiên mới ngày 30/10: phân tích rồi thử Haiku labeler → Sonnet Agent trước Jev**,
+theo G05h–G05i; chưa chạy API mới hay đổi model runtime. Xem
+[phân tích trước test](../docs/haiku-sonnet-pretest-analysis.md).
+Giảm chi phí và lỗi trước scale, theo G05e–G05g và
 [phân tích chi phí/Jev](../docs/labeling-cost-latency-review.md). Đã test live 100 cặp
 và có 63 cặp đủ để Sơn/Long xem, run `labeling-timing-100-v1`; 37 technical failures
 cần xử lý. HTTP102/cache accounting đã sửa, nhưng cache hit và chi phí vẫn cần đo.
