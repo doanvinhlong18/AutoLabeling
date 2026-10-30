@@ -110,18 +110,22 @@ hệ thống đã kiểm quyền model hoặc xác nhận tariff.
 
 1. **Offline trước:** cho phép model pair mới, binding key đúng role, fixture về
    credentials/model/usage/validation, setup riêng và chẩn đoán đã lọc dữ liệu.
-2. **Smoke nhỏ, khoảng 5–10 cặp train:** chỉ đổi model pair; giữ protocol hiện tại
-   để đo riêng tác động đổi model. Dừng xem số liệu trước khi tăng batch. Đọc meter
-   theo hai key; đo model trả về có đúng yêu cầu. Đây là test kỹ thuật, không kết luận
-   accuracy hay gold từ mẫu nhỏ.
-3. **Nhánh compact trên cùng cặp train:** thay contract/prompt rõ phiên bản, đo
+2. **Smoke nhỏ, khoảng 5–10 cặp train:** chỉ kiểm binding, quyền model, usage và
+   khả năng trả contract. Không dùng smoke để so tỷ lệ lỗi hay chất lượng.
+3. **So sánh theo cặp:** khóa cùng 30–50 cặp (đề xuất 40) cho mọi cấu hình; mỗi cấu
+   hình chạy ít nhất hai lượt độc lập. Muốn tách tác động Haiku/Sonnet labeler thì
+   giữ Sonnet Agent cố định hoặc đo riêng labeler; model trước, compact sau.
+4. **Nhánh compact trên cùng tập đã khóa:** thay contract/prompt rõ phiên bản, đo
    bytes/tokens/calls/latency/validity và tiền. Không gộp đổi model, schema và router
    vào cùng một phép so rồi kết luận nguyên nhân.
-4. **Mẫu lớn hơn nếu smoke ổn:** có thể 30–50 cặp với cap và failure gate rõ ràng,
-   không mặc định chạy lại 100. Số tiền trần phải theo meter/tariff thực, không chỉ
+5. **Giới hạn trước chạy:** cap và failure gate rõ ràng, không mặc định chạy lại
+   100. Số tiền trần phải theo meter/tariff thực, không chỉ
    dựa max_calls/max_tokens vì hiện chưa có hard monetary cap.
-5. **Benchmark chất lượng riêng:** reference dev người gán mù, đo từng lớp, unknown,
+6. **Benchmark chất lượng riêng:** reference dev người gán mù, đo từng lớp, unknown,
    Agent sửa đúng/làm sai và lỗi ngoài router; held-out không dùng chọn cấu hình.
 
-Đề xuất chốt: **Haiku → Sonnet trước Jev; sửa binding + đo lỗi trước; pilot nhỏ;
+Chi tiết bảng lỗi và protocol được cập nhật theo góp ý 30/10 tại
+[bảng lỗi theo giai đoạn](labeling-error-breakdown.md).
+
+Đề xuất chốt: **Haiku → Sonnet trước Jev; sửa binding + đo lỗi trước; pilot theo cặp;
 compact và selective Agent là các bước tối ưu tiếp theo, chưa claim đã triển khai.**

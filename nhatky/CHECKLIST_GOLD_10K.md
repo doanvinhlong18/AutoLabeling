@@ -228,6 +228,11 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 - [ ] G05i — Chuẩn bị binding model/key theo role cho Haiku labeler + Sonnet Agent,
   fixture/diagnostics và setup mới; xác minh ID/quyền model tại gateway. Sau đó mới
   pilot nhỏ có cap, đo riêng thay model và compact contract, giữ checkpoint cũ.
+- [x] G05j — Bảng lỗi theo stage/call/first-pass/retry từ run 100, nhật ký K05:
+  [bảng lỗi](../docs/labeling-error-breakdown.md). Chưa tách format/ID chi tiết;
+  truncation ghi nhận 0, semantic NOT_MEASURED. Smoke chỉ kiểm binding; benchmark
+  cùng 30–50 cặp cho mọi cấu hình, ít nhất hai lượt mỗi cấu hình. Muốn so labeler
+  riêng thì giữ Agent cố định; lượt lặp không tăng số cặp độc lập. Chưa chạy API mới.
 - [x] G05e — Phân tích offline chi phí/latency hai run 50/100 và đánh giá Jev-first:
   [báo cáo](../docs/labeling-cost-latency-review.md). Calls/cặp tăng 1,48 → 2,15;
   38 retry / 414.259 tokens; cache read khoảng 9,4% input. Chi phí/cặp thử người dùng
