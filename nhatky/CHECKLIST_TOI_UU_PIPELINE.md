@@ -289,3 +289,26 @@ riêng, không sửa ledger cost=NULL. Chốt giữ SO baseline, HS ứng viên 
 thích; agreement trên cùng39 có nhãn38/39 so35/39 là AI agreement, không accuracy.
 Xem [đánh giá tiền và chất lượng](../docs/cost-quality40-assessment.md). Chưa đo tiền
 protocol không explanation hoặc chi phí/cặp gold được người nghiệm thu.
+
+## OPT-16 — Audit vai trò LLM/Agent và contract review (K21)
+
+- [x] Đọc luồng thực tế, prompt/schema/config, phân biệt model reviewer với Python
+  controller; [báo cáo phân quyền](../docs/llm-agent-role-audit.md) và3 probe fabricated
+  local đã hoàn thành,0 API, không sửa runtime/pins. Agent hiện cùng evidence,
+  có thấy proposal, tools0, chưa reviewer mù hoặc tự tìm thông tin.
+- [ ] Thống nhất requirements theo evidence cho prompt và validator, gồm conditional;
+  audit các rule guideline đã có trong policy rút gọn, không chỉ pin hash guideline.
+- [ ] Non_match phải nêu discriminator evidence cấu trúc, đúng role/khả năng so;
+  không dựa vào coarse reason enum hoặc quote đúng nguồn để tự nhận semantic đúng.
+- [ ] Tách source-valid/role-verified, giữ provenance khi đổi key fact_id và kiểm
+  mapping role/type; bổ sung adversarial fixtures trước triển khai.
+- [ ] Agent có nhiệm vụ kiểm từng tiêu chí và issue codes/evidence refs, giữ output
+  ngắn không explanation. Missing map của controller không bắt model chép lại.
+- [ ] Scope/fallback/policy ambiguity routing đầy đủ; repair lane lỗi kỹ thuật nếu
+  thử phải version/budget riêng, không âm thầm cho source retry hoặc bỏ validators.
+- [ ] Tool Agent chỉ ablation khi có lợi ích evidence cụ thể; tools legacy chưa
+  được bật compact. Đo sửa đúng/làm hỏng và human effort bằng reference người,
+  không dùng Codex agreement hoặc revise count để tự chốt Agent hiệu quả.
+
+Các mục chưa tick là PROPOSED để user đánh giá, chưa áp dụng.3 probe xác nhận giới
+hạn binding/requirements, không chứng minh lỗi nhãn business hoặc thay nghiệm thu gold.
