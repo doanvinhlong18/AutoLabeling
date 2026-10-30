@@ -1,5 +1,8 @@
 # Pipeline tối ưu v2 — offline trước API thật
 
+**K25:** [Sonnet–Sonnet hai vai trò](sonnet-default-roles.md) là default mới của
+luồng v4. Runner mặc định chỉ preflight, chưa API hoặc mở thêm quyền/tools.
+
 **Đường chạy hiện tại K24:** [reviewer tối giản v4](minimal-review-v4.md), index
 `optimized40_minimal_launches.v3.json`; script mặc định trỏ setup mới, chưa API.
 

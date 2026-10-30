@@ -85,6 +85,7 @@ class NoExplanationLabelingConfig(OptimizedLabelingConfig):
 
 
 class MinimalLabelingConfig(OptimizedLabelingConfig):
+    agent_model: Literal["claude-sonnet-5-5", "claude-opus-5-5"] = "claude-sonnet-5-5"
     schema_version: Literal["candidate_labeling_config.v4"] = "candidate_labeling_config.v4"
     protocol: Literal["compact_profile.minimal_review.v1"] = "compact_profile.minimal_review.v1"
     minimal_policy_sha256: Sha256

@@ -378,3 +378,22 @@ nghiệm thu semantic. Các dataset/log/results cũ không sửa tại chỗ.
 minimal26 PASS10,66s; Ruff194/PS AST/preflight PASS. Policy Git blob khớp pin,
 6setup final0ledger/API;12 packet hashes và184 results cũ replay/parse PASS,
 source selection/ledger không đổi. V4 chưa measured model quality hoặc tiền.
+
+## K25 — Mặc định Sonnet5.5 cho cả hai vai trò
+
+- [x] Preset mới `optimized_sonnet_sonnet_minimal.v4.json`; MinimalConfig mặc
+  định agent Sonnet, annotator Sonnet. Legacy v1/v2/v3 và explicit model pair cũ
+  giữ nguyên để đọc lịch sử, không đổi tên model/artifact đã đo.
+- [x] Runner mặc định SonnetSonnet, index `sonnet_default_launches.v1.json`;
+ 3 jobs mới smoke/R1/R2, execution IDs riêng,0 API. Scope/router shadow và toàn bộ
+  quyền patch/proof/no-new-facts/no-match-upgrade của v4 không thay đổi.
+- [x] Hai key vẫn theo role: API_KEY_LLM/API_KEY_AGENT; fixture HTTP xác nhận
+  cùng model nhưng không chọn nhầm key theo model name. Key thật chưa kiểm quyền.
+- [x] Focused36 PASS13,16s; full1068 PASS/1 Windows skip132,34s, Ruff195/PS AST
+  và preflight default PASS. Chưa model call hoặc số đo chất lượng/tiền của SS.
+- [ ] Sonnet-only vs Sonnet+reviewer trên human reference/positive cases, lặp
+  theo budget; không coi cùng model đồng ý là independent verification/gold.
+
+Chốt user: từ nay default luồng v4 là một model/hai vai trò; khác nhiệm vụ, inputs
+và quyền được controller thực thi, không phải Agent có model thông minh hơn hoặc
+được mở thêm tools. Xem [mặc định Sonnet và quyền hai vai trò](../docs/sonnet-default-roles.md).

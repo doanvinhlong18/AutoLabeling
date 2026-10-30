@@ -472,6 +472,10 @@ PASS/1 Windows skip, không API mới. Setup mới sẵn offline; selective rout
 nghiệm thu, human reference và benchmark/model thật vẫn là gate trước scale/gold.
 Kiểm kết thúc K24 trên pin cuối:1065tests PASS/1 Windows skip; role/scope gates
 vẫn chỉ phần mềm và shadow, không tự nghiệm thu human quality hoặc release gold.
+**K25:** user chọn mặc định Sonnet5.5 cho LLM và Agent, giữ quyền minimal v4;
+3 setup riêng mới sẵn offline, default runner SonnetSonnet. Full1068 PASS/1skip;
+chưa API, human reference và giá/chất lượng model mới. Không suy hai role là
+hai nguồn kiểm chứng độc lập hoặc tự gold vì cùng đồng ý.
 Giảm chi phí và lỗi trước scale, theo G05e–G05g và
 [phân tích chi phí/Jev](../docs/labeling-cost-latency-review.md). Đã test live 100 cặp
 và có 63 cặp đủ để Sơn/Long xem, run `labeling-timing-100-v1`; 37 technical failures

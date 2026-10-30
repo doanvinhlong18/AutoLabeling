@@ -38,6 +38,10 @@ MINIMAL_RECIPES = {
     "sonnet-opus": Path("configs/annotation/optimized_sonnet_opus_minimal.v4.json"),
     "haiku-sonnet": Path("configs/annotation/optimized_haiku_sonnet_minimal.v4.json"),
 }
+SONNET_DEFAULT_RECIPES = {
+    "sonnet-sonnet": Path("configs/annotation/optimized_sonnet_sonnet_minimal.v4.json"),
+}
+SONNET_DEFAULT_JOBS = tuple(f"sonnet-sonnet-{suffix}" for suffix in ("r1", "r2", "smoke"))
 JOBS = tuple(f"{name}-{suffix}" for name in RECIPES for suffix in ("r1", "r2", "smoke"))
 
 
@@ -129,9 +133,11 @@ def prepare_optimized_comparison(
     fixture=False,
     no_explanations=False,
     minimal_review=False,
+    sonnet_default=False,
 ):
     """Publish fresh run roots/index; refuse overwrite, never contact provider or read env."""
     try:
+        minimal_review = minimal_review or sonnet_default
         no_explanations = no_explanations or minimal_review
         batch, source = selection_batch(selection, selection_pin)
         if batch.data_kind == "business" and selection_pin != SELECTION_PIN:
@@ -158,7 +164,9 @@ def prepare_optimized_comparison(
         if source_workset is not None and Path(source_workset).resolve() in index.parents:
             raise ValueError("Publication must not mutate source workset")
         recipes = (
-            MINIMAL_RECIPES
+            SONNET_DEFAULT_RECIPES
+            if sonnet_default
+            else MINIMAL_RECIPES
             if minimal_review
             else NO_EXPLANATION_RECIPES
             if no_explanations
@@ -170,7 +178,7 @@ def prepare_optimized_comparison(
         normalized = [
             c.model_dump(exclude={"annotator_model", "agent_model"}) for c in templates.values()
         ]
-        if normalized[0] != normalized[1] or any(
+        if any(value != normalized[0] for value in normalized[1:]) or any(
             not isinstance(c, OptimizedLabelingConfig) for c in templates.values()
         ):
             raise ValueError("Comparison recipes differ beyond the model pair")
@@ -218,7 +226,9 @@ def prepare_optimized_comparison(
                     "models": {"llm": config.annotator_model, "agent": config.agent_model},
                 }
         manifest = {
-            "schema_version": "optimized_comparison_setup.v3"
+            "schema_version": "optimized_comparison_setup.v4"
+            if sonnet_default
+            else "optimized_comparison_setup.v3"
             if minimal_review
             else "optimized_comparison_setup.v2"
             if no_explanations
@@ -237,7 +247,9 @@ def prepare_optimized_comparison(
             "jobs": jobs,
             "paid_smoke_at_preparation": "NOT_RUN",
             "credentials_and_model_entitlements_at_preparation": "NOT_TESTED",
-            "comparison": "two_pipelines_not_isolated_labeler_effect",
+            "comparison": "same_model_two_roles_baseline"
+            if sonnet_default
+            else "two_pipelines_not_isolated_labeler_effect",
         }
         write_json(partial / "comparison-manifest.json", manifest)
         manifest_pin = pin(partial / "comparison-manifest.json")
@@ -246,7 +258,9 @@ def prepare_optimized_comparison(
         write_json(
             index,
             {
-                "schema_version": "optimized_comparison_index.v3"
+                "schema_version": "optimized_comparison_index.v4"
+                if sonnet_default
+                else "optimized_comparison_index.v3"
                 if minimal_review
                 else "optimized_comparison_index.v2"
                 if no_explanations
@@ -270,28 +284,36 @@ def prepare_optimized_comparison(
 
 def resolve_optimized_job(index, job, *, validate_setup=True):
     try:
-        if job not in JOBS:
+        if job not in set(JOBS) | set(SONNET_DEFAULT_JOBS):
             raise ValueError("Unknown optimized job")
         index = json.loads(Path(index).read_bytes())
         if index["schema_version"] not in {
             "optimized_comparison_index.v1",
             "optimized_comparison_index.v2",
             "optimized_comparison_index.v3",
+            "optimized_comparison_index.v4",
         }:
             raise ValueError
-        minimal_review = index["schema_version"] == "optimized_comparison_index.v3"
+        sonnet_default = index["schema_version"] == "optimized_comparison_index.v4"
+        minimal_review = (
+            sonnet_default or index["schema_version"] == "optimized_comparison_index.v3"
+        )
         no_explanations = (
             minimal_review or index["schema_version"] == "optimized_comparison_index.v2"
         )
         recipes = (
-            MINIMAL_RECIPES
+            SONNET_DEFAULT_RECIPES
+            if sonnet_default
+            else MINIMAL_RECIPES
             if minimal_review
             else NO_EXPLANATION_RECIPES
             if no_explanations
             else RECIPES
         )
         expected_schema = (
-            "optimized_comparison_setup.v3"
+            "optimized_comparison_setup.v4"
+            if sonnet_default
+            else "optimized_comparison_setup.v3"
             if minimal_review
             else "optimized_comparison_setup.v2"
             if no_explanations
@@ -301,7 +323,8 @@ def resolve_optimized_job(index, job, *, validate_setup=True):
         if pin(root / "comparison-manifest.json") != index["comparison_manifest_sha256"]:
             raise ValueError
         manifest = json.loads((root / "comparison-manifest.json").read_bytes())
-        if manifest["schema_version"] != expected_schema or set(manifest["jobs"]) != set(JOBS):
+        expected_jobs = {f"{name}-{suffix}" for name in recipes for suffix in ("r1", "r2", "smoke")}
+        if manifest["schema_version"] != expected_schema or set(manifest["jobs"]) != expected_jobs:
             raise ValueError
         if re.fullmatch(r"cmp-[0-9a-f]{12}", manifest["experiment_id"]) is None:
             raise ValueError
@@ -346,7 +369,7 @@ def resolve_optimized_job(index, job, *, validate_setup=True):
         count = 2 if job.endswith("-smoke") else 40
         if [contract_sha256(i) for i in batch.items] != source["ordered_item_sha256"][:count]:
             raise ValueError
-        pipeline = next(name for name in RECIPES if job.startswith(name + "-"))
+        pipeline = next(name for name in recipes if job.startswith(name + "-"))
         if entry["pipeline"] != pipeline or entry["pairs"] != count:
             raise ValueError
         template = parse_labeling_config(recipes[pipeline].read_bytes())

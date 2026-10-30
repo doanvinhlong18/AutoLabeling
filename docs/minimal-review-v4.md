@@ -1,5 +1,9 @@
 # Pipeline reviewer tối giản v4 — triển khai offline 30/10/2026
 
+**Mặc định mới K25:** cả LLM và reviewer dùng Sonnet5.5, giữ đúng quyền v4. Xem
+[Sonnet hai vai trò](sonnet-default-roles.md); runner không truyền `-Pipeline`
+trỏ preset SonnetSonnet/index mới3 jobs. Các setup2pipeline bên dưới giữ lịch sử.
+
 K23–K24 thực hiện hướng đã chốt ở K22. Protocol `compact_profile.minimal_review.v1`,
 config/result/review packet v4; index comparison v3. Không sửa artifact/nhãn cũ,
 không API thật trong bước triển khai. Không dùng held-out hoặc nhãn AI làm gold.
