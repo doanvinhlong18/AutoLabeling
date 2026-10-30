@@ -71,7 +71,8 @@ def _implementation():
         "labeling_minimal_contracts.py",
         "evidence_contracts.py",
     )
-    return {name: digest_file(directory / name) for name in names}
+    # Code checkout line endings may differ; source data/config pins stay byte-exact.
+    return {name: _digest(_read(directory / name).replace(b"\r\n", b"\n")) for name in names}
 
 
 def _inputs(workset, manifest_pin, config_path, registry_path):
@@ -271,6 +272,7 @@ def _plan(inputs):
         "config": config.model_dump(mode="json"),
         "source_digests": sources,
         "implementation": _implementation(),
+        "implementation_hash_format": "utf8_source_with_lf_line_endings.v1",
         "scope_policy_sha256": MINIMAL_POLICY_PIN,
         "profile_sha256": PROFILE_PIN,
         "selection": sorted(selected, key=lambda row: row["item_sha256"]),

@@ -94,6 +94,9 @@ Giữ nguyên purpose train; sample là metadata draft, chưa có form/packet m�
 Đã phát hiện 147 would-exclude đều nằm trong registered exposure groups; bỏ cả
 những groups này còn 6.133 cặp nhưng 0 would-exclude. Thiết kế reference fresh cần
 xử lý capacity, không dùng audit có exposure rồi gọi independent blind reference.
+**K28:** sửa riêng code pins để ổn định CRLF/LF; primary bundle là `k27-v2`,
+giữ selection/probabilities/report. Raw/config/policy pins vẫn byte-exact, bản đầu
+giữ lịch sử; không dùng sửa metadata để tạo human reference hoặc QA approval.
 
 ## HT-02 — Guideline tối thiểu và chuẩn bị reviewer
 

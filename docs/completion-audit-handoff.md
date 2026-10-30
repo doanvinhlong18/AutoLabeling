@@ -1,6 +1,6 @@
 # HT-00/01 — Audit train trước reference và thử API
 
-Ngày **30/10/2026 — K27**, theo checklist `gold-completion.plan.v1`.
+Ngày **30/10/2026 — K27/K28**, theo checklist `gold-completion.plan.v1`.
 Đây là bước đọc/audit/lập mẫu; chưa có người gán nhãn mới hoặc quyết định release.
 
 ## Quyết định và việc chưa được phép coi hoàn tất
@@ -40,6 +40,8 @@ theo pin có sẵn, không tái chạy retrieval/grouping hoặc tự chứng mi
   names, nhãn hay người phê duyệt. Output ngoài Git, không overwrite bundle cũ.
 - Replay dựng lại lựa chọn từ nguồn pinned và so toàn plan/report; chỉ sửa checksum
   sau khi đổi selection không đủ làm verification PASS.
+- Code provenance dùng UTF-8 source với xuống dòng LF để ổn định giữa các checkout.
+  Hash dữ liệu, config, policy, manifest và exposure vẫn theo bytes nguyên gốc.
 
 ## Kết quả và giới hạn lấy mẫu
 
@@ -83,11 +85,14 @@ uv run --locked emlab plan-train-audit `
   --workset-pin cabb6c38a689c3007aaf4531bc39292ba99ea51f2493126230d37fa81feed3f8 `
   --config configs/annotation/train_audit_300.v1.json `
   --exposures artifacts/completion-inputs-2026-10-30-k27/exposures.json `
-  --output artifacts/completion-train-audit-2026-10-30-k27 `
-  --verify-pin 0ef34746ba1ead4f71973ca2821a32e32a337b6ee7b3fa15a12ad6c22a09147b
+  --output artifacts/completion-train-audit-2026-10-30-k27-v2 `
+  --verify-pin 5390d89607b76538fd0410ac706bbf978225e63c0a16417892147e22c57ad16f
 ```
 
-Pin áp dụng bundle local của K27. Code/config/source đổi thì tạo bundle mới;
+Pin áp dụng bundle local v2 sau kiểm K28. Bundle K27 đầu được giữ làm lịch sử:
+post-commit phát hiện code hash phụ thuộc CRLF/LF, không dùng làm bundle portable.
+V2 giữ đúng selection/probabilities/source digests/report, đổi provenance code pins.
+Code/config/source đổi thì tạo bundle mới;
 không cập nhật pin âm thầm để resume bundle cũ. Bỏ `--verify-pin` chỉ khi tạo một
 output mới. CLI chỉ in số tổng hợp, lỗi cố định không chứa paths/IDs/raw values.
 

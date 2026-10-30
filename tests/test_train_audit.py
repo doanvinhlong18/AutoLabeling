@@ -226,6 +226,21 @@ def test_audit_can_annotate_exposure_but_fresh_mode_must_not_fallback(source, tm
     assert report["probability_scope"] == "conditional_on_selected_train_workset"
 
 
+def test_code_pins_survive_checkout_line_endings_without_normalizing_data(monkeypatch):
+    from entity_matching.annotation import train_audit
+
+    expected = train_audit._implementation()
+    original = train_audit._read
+
+    def crlf_checkout(path, *args):
+        raw = original(path, *args)
+        return raw.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+
+    monkeypatch.setattr(train_audit, "_read", crlf_checkout)
+    assert train_audit._implementation() == expected
+    assert train_audit._digest(b"a\r\nb") != train_audit._digest(b"a\nb")
+
+
 def test_refuses_overwrite_and_source_destination(source, tmp_path):
     output = tmp_path / "audit"
     prepare_train_audit(*source, output)
