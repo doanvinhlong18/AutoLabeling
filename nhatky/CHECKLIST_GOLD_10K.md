@@ -221,6 +221,19 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G05 — Sonnet theo schema mới và bounded retry
 
+- [x] G05e — Phân tích offline chi phí/latency hai run 50/100 và đánh giá Jev-first:
+  [báo cáo](../docs/labeling-cost-latency-review.md). Calls/cặp tăng 1,48 → 2,15;
+  38 retry / 414.259 tokens; cache read khoảng 9,4% input. Chi phí/cặp thử người dùng
+  báo tăng 9,29 lần; chưa đối soát hóa đơn và thiếu usage run cũ nên chưa quy hết
+  mức tăng cho từng nguyên nhân. Không gọi API mới, không sửa checkpoint/runtime.
+- [ ] G05f — Contract compact: backend giữ span/hash, model dùng evidence/fact IDs;
+  thêm chẩn đoán validation đã lọc dữ liệu. Đo payload trước/sau, first-pass validity
+  và retry recovery; giữ nguyên source/policy validation. Phác thảo offline giảm
+  39,7% Sonnet text bytes chưa phải kết quả token/tiền/chất lượng.
+- [ ] G05g — Thử Jev như labeler đầu và router chọn lọc (chưa tích hợp, chưa gọi).
+  So Jev-only / Sonnet compact / Jev + Agent trên reference dev mù; lưu probabilities
+  riêng confidence, phân biệt unknown ngữ nghĩa với model uncertainty. Chốt quyền
+  truy cập/ngân sách pilot, đo lỗi ngoài router và chất lượng từng lớp trước scale.
 - [x] G05c — Sửa live compatibility sau khi mở key: HTTP102 interim trên cùng
   POST, total input có cache counters, reservation atomic theo worker, nâng cấp
   checkpoint không replay/làm mất 2 failed calls cũ. Live đầu tiên đủ hai model
@@ -372,10 +385,17 @@ Ghi hash của G00 ở lần cập nhật sau để tránh vòng lặp commit t�
 
 ## 9. Việc kế tiếp
 
-**Đã test live 100 cặp và có 63 cặp đủ để Sơn/Long xem**, run `labeling-timing-100-v1`; 37 technical failures cần tối ưu trước scale. HTTP102/cache đã sửa, batch50 cũ giữ checkpoint (2 failed/48 pending) không replay. Tiếp theo user review63 và kiểm failure queue, thu reference mù G06/G07, rồi adjudication/QA/release G08. Không coi 100 attempts hoặc 63 machine results là gold.
+**Ưu tiên hiện tại: giảm chi phí và lỗi trước scale**, theo G05e–G05g và
+[phân tích chi phí/Jev](../docs/labeling-cost-latency-review.md). Đã test live 100 cặp
+và có 63 cặp đủ để Sơn/Long xem, run `labeling-timing-100-v1`; 37 technical failures
+cần xử lý. HTTP102/cache accounting đã sửa, nhưng cache hit và chi phí vẫn cần đo.
+Batch50 cũ giữ checkpoint (2 failed/48 pending), không replay. Song song thu reference
+mù G06/G07, rồi adjudication/QA/release G08. Không coi 100 attempts hoặc 63 machine
+results là gold. API đã được người dùng mở lại; lần phân tích này không gọi model.
 Phần soạn draft/fixtures không cần chờ chốt con số D01/D02, nhưng phải ghi rõ TBD.
 G02 đo pool giúp đóng composition; G04 là dependency kỹ thuật của reference mù G06.
-Checkpoint implementation 29/10: G01/G03, G02a/G02b và G04 có code/tests/doc; API keys đang khóa, không gọi model. Xem [contracts G01](../docs/evidence-annotation-contracts.md) và [tools G03](../docs/deterministic-attribute-tools.md).
+Checkpoint implementation 29/10: G01/G03, G02a/G02b và G04 có code/tests/doc.
+Xem [contracts G01](../docs/evidence-annotation-contracts.md) và [tools G03](../docs/deterministic-attribute-tools.md).
 
 Tham chiếu: [guideline hiện có](../docs/material-goods-annotation-guideline.md),
 [workflow](../docs/llm-agent-human-review-workflow.md),
