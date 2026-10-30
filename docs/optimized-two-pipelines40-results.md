@@ -1,5 +1,9 @@
 # Đánh giá hai pipeline tối ưu trên40 cặp — 30/10/2026, K17–K18
 
+**K20 bổ sung tiền user đo:** khoảng700 VND/40 Sonnet–Opus và400 VND/40 Haiku–Sonnet;
+xem [đánh giá chi phí–chất lượng](cost-quality40-assessment.md). Các ghi chú thiếu
+meter dưới đây mô tả thời điểm K18, ledger cost lịch sử vẫn NULL.
+
 **Cập nhật K19:** user chọn bỏ giải thích thay vì tiếp tục yêu cầu văn bản<=400
 ký tự. [Protocol không giải thích](no-explanation-protocol.md) đã triển khai offline,
 chưa API mới. Các số đo và đánh giá dưới đây thuộc hai R1 có giải thích, giữ nguyên.

@@ -282,3 +282,10 @@ Kiểm K19:12 fabricated tests mới, full1034 PASS/1 Windows skip159,34s; Ruff1
 PowerShell AST/preflight PASS.6 setup mới0 ledger/API;12 old packet hashes và184
 old results replay/parse PASS, hai R1 reports khớp bản CLI cũ. Không có human/gold
 import trên dữ liệu thật; fixture import không tự approve gold.
+
+K20: user báo tiền khoảng700 VND/40 Sonnet–Opus,400 VND/40 Haiku–Sonnet cho R1
+có giải thích; HS rẻ hơn~42,9% theo cặp chạy. Chưa invoice verification/smoke scope
+riêng, không sửa ledger cost=NULL. Chốt giữ SO baseline, HS ứng viên sau bỏ giải
+thích; agreement trên cùng39 có nhãn38/39 so35/39 là AI agreement, không accuracy.
+Xem [đánh giá tiền và chất lượng](../docs/cost-quality40-assessment.md). Chưa đo tiền
+protocol không explanation hoặc chi phí/cặp gold được người nghiệm thu.
