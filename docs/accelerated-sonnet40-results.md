@@ -1,6 +1,6 @@
 # Thử nhanh Sonnet–Sonnet trên 40 cặp cũ
 
-Ngày **30/10/2026 — K29/K30**. User yêu cầu ưu tiên chạy lại 40 cặp và chạy
+Ngày **30/10/2026 — K29/K30; đối chiếu K31**. User yêu cầu ưu tiên chạy lại 40 cặp và chạy
 10k nếu ổn, thay cho chờ audit/reference 300. Đây là diagnostic trên development
 đã có exposure; không đổi protocol gold hoặc giả có human reference.
 
@@ -52,6 +52,32 @@ Tham chiếu là review Codex có exposure, pin
 `f141d64fd3dab6271257f8989cf8a710df2437e495c6af60f256331429f1f3fd`.
 Đồng thuận AI **không là accuracy** hoặc human gold. Mẫu40 được chọn từ63 ca thành
 công của test100 cũ, không đại diện toàn train và không chứa reference match.
+
+### Đối chiếu bốn bên theo yêu cầu user — K31
+
+Ghép lại theo đúng40item hashes, dùng nhãn cuối sau Agent. Sonnet–Sonnet là
+lượt wording mới nhất; Sonnet–Opus/Haiku–Sonnet là các R1 cũ, không chạy API thêm.
+
+| Bên gán nhãn | Match | Non_match | Unknown | Lỗi kỹ thuật | Trùng nhãn Codex / 40 |
+|---|---:|---:|---:|---:|---|
+| Codex — nhãn mình gán trước đó | 0 | 11 | 29 | 0 | Mốc AI, không tự chấm100% |
+| Sonnet–Opus | 0 | 12 | 28 | 0 | 39/40 =97,5% |
+| Haiku–Sonnet | 0 | 9 | 30 | 1 | 35/40 =87,5% |
+| Sonnet–Sonnet mới nhất | 0 | 7 | 33 | 0 | 36/40 =90,0% |
+
+Sonnet–Opus có **đồng thuận cao nhất với Codex**; chưa thể gọi là accuracy cao
+nhất nếu chưa có reference người độc lập. Nhãn Codex có exposure, không là ground
+truth hoặc một ứng viên tự chứng nhận100% đúng. Prompt/contract giữa các snapshots
+khác nhau; không quy hết chênh lệch cho năng lực model.
+
+Haiku–Sonnet giữ lỗi pair33 trong mẫu số đầu-cuối40; riêng39 cặp có nhãn thì
+35/39≈89,7%. Không chuyển lỗi thành unknown. Các cặp khác Codex/lỗi theo từng bên:
+SO19; HS12/23/28/33(lỗi)/40; SS12/13/28/40.
+
+Bảng chi tiết có evidence và nhãn bốn bên, lọc7cặp bất đồng/lỗi, nằm local ngoàiGit:
+`artifacts/four-pipeline-comparison-2026-10-30-k31/comparison.html` và `comparison.json`.
+Copy phục vụ trên review server: `comparison-four-pipelines.html` trong run hiện tại.
+Bảng chỉ đọc, không tạo judgment, approval hoặc sửa dữ liệu nguồn.
 
 API không trả số tiền. User từng báo khoảng700/400 VND cho hai R1 cũ; chưa có số
 đồng mới từ external meter. Output giảm mạnh không chứng minh bill giảm tương ứng:
