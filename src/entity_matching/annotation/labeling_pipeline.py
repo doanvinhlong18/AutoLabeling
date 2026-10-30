@@ -32,6 +32,7 @@ from entity_matching.annotation.labeling_observability import (
 )
 from entity_matching.annotation.labeling_review import (
     CompactWorkReviewPacket,
+    MinimalWorkReviewPacket,
     NoExplanationWorkReviewPacket,
     WorkReviewPacket,
     WorkReviewSubmission,
@@ -59,10 +60,13 @@ def compact_config(config):
     return isinstance(config, OptimizedLabelingConfig) and config.protocol in {
         "compact_profile.v1",
         "compact_profile.no_explanation.v1",
+        "compact_profile.minimal_review.v1",
     }
 
 
 def protocol_version(config):
+    if compact_config(config) and config.protocol == "compact_profile.minimal_review.v1":
+        return "candidate-minimal-review.v1"
     if compact_config(config) and config.protocol == "compact_profile.no_explanation.v1":
         return "candidate-compact-profile.no-explanation.v1"
     return "candidate-compact-profile.v1" if compact_config(config) else PROMPT_VERSION
@@ -73,6 +77,10 @@ def validate_protocol(config):
         from entity_matching.annotation.labeling_profiles import load_profiles
 
         load_profiles(config.profile_config_sha256)
+        if config.protocol == "compact_profile.minimal_review.v1":
+            from entity_matching.annotation.labeling_minimal_policy import load_minimal_policy
+
+            load_minimal_policy(config.minimal_policy_sha256)
 
 
 def implementation_sha256():
@@ -325,7 +333,10 @@ def _initialize(db, batch, config):
     if {r[0] for r in rows} != expected:
         raise LabelingPipelineError("Run checkpoint items differ from setup")
     for sha, status, result in rows:
-        if status not in {"pending", "in_flight", "review_ready", "failed", "interrupted"}:
+        allowed_statuses = {"pending", "in_flight", "review_ready", "failed", "interrupted"}
+        if compact_config(config) and config.protocol == "compact_profile.minimal_review.v1":
+            allowed_statuses.add("excluded")
+        if status not in allowed_statuses:
             raise LabelingPipelineError("Invalid run checkpoint state")
         if result is not None:
             parsed = parse_labeling_result(result)
@@ -348,7 +359,7 @@ def _initialize(db, batch, config):
                     validate_compact_sources,
                 )
 
-                validate_compact_sources(parsed, item_index[sha], config)
+                validate_compact_sources(parsed, item_index[sha], config, batch=batch)
             elif parsed.schema_version != "candidate_labeling_result.v1":
                 raise LabelingPipelineError("Unexpected result protocol")
     with db:
@@ -361,6 +372,18 @@ def _initialize(db, batch, config):
                     )
 
                     result_class = CompactLabelingResult
+                    if config.protocol == "compact_profile.no_explanation.v1":
+                        from entity_matching.annotation.labeling_compact_contracts import (
+                            NoExplanationLabelingResult,
+                        )
+
+                        result_class = NoExplanationLabelingResult
+                    elif config.protocol == "compact_profile.minimal_review.v1":
+                        from entity_matching.annotation.labeling_minimal_contracts import (
+                            MinimalLabelingResult,
+                        )
+
+                        result_class = MinimalLabelingResult
                 result = result_class(
                     item_sha256=sha, status="interrupted", reason="ambiguous_dispatch_not_replayed"
                 )
@@ -390,6 +413,8 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, wo
             packet_class = CompactWorkReviewPacket if compact_config(config) else WorkReviewPacket
             if compact_config(config) and config.protocol == "compact_profile.no_explanation.v1":
                 packet_class = NoExplanationWorkReviewPacket
+            if compact_config(config) and config.protocol == "compact_profile.minimal_review.v1":
+                packet_class = MinimalWorkReviewPacket
             extra = (
                 {"execution_id": config.execution_id or "fixture-unscoped"}
                 if compact_config(config)
@@ -487,6 +512,62 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, wo
             "policy_review_pairs": report["policy_review_pairs"],
             "review_ready_without_policy_hold": len(ready) - report["policy_review_pairs"],
         }
+    if compact_config(config) and config.protocol == "compact_profile.minimal_review.v1":
+        from entity_matching.annotation.labeling_minimal_policy import shadow_reference_metrics
+
+        minimal = [r for r in results if r.schema_version == "candidate_labeling_result.v4"]
+        report["schema_version"] = "candidate_labeling_run_report.v4"
+        report["explanation_requested"] = False
+        report["scope_mode"] = config.scope_mode
+        report["excluded_pairs"] = sum(r.status == "excluded" for r in minimal)
+        report["failure_reasons"] = dict(
+            Counter(r.reason for r in minimal if r.status in {"failed", "interrupted"})
+        )
+        report["scope_eligibility"] = dict(
+            Counter(r.scope.eligibility for r in minimal if r.scope is not None)
+        )
+        report["scope_rule_counts"] = dict(
+            Counter(rule for r in minimal if r.scope is not None for rule in r.scope.rule_ids)
+        )
+        report["eligible_pairs"] = len(batch.items) - report["excluded_pairs"]
+        report["controller_gate_passed_labels"] = dict(
+            Counter(
+                r.agent.decision.label
+                for r in minimal
+                if r.status == "review_ready"
+                and r.agent_gate.accepted
+                and r.routing != "policy_review"
+            )
+        )
+        report["patch_block_codes"] = dict(
+            Counter(
+                code
+                for r in minimal
+                if r.patch_audit is not None
+                for code in r.patch_audit.block_codes
+            )
+        )
+        report["extractor_gap_pairs"] = sum(
+            r.patch_audit is not None and r.patch_audit.issue_code == "extractor_gap"
+            for r in minimal
+        )
+        report["shadow_router"] = {
+            "mode": "shadow_all_eligible_proposals",
+            "would_route": sum(
+                r.shadow_route is not None and r.shadow_route.would_route for r in minimal
+            ),
+            "would_not_route": sum(
+                r.shadow_route is not None and not r.shadow_route.would_route for r in minimal
+            ),
+            "basis": "before_agent_output",
+            "selective_calls_enabled": False,
+            "human_reference": shadow_reference_metrics(minimal, {}),
+        }
+        report["end_to_end"].update(
+            excluded=report["excluded_pairs"],
+            eligible_denominator=report["eligible_pairs"],
+            not_completed=len(batch.items) - len(ready) - report["excluded_pairs"],
+        )
     write_json(root / "report.json", report)
     write_json(root / "results.json", [r.model_dump(mode="json") for r in results])
     write_json(
@@ -589,7 +670,7 @@ def run_labeling_setup(
                             (result.status, result.model_dump_json(), sha),
                         )
                         observe_pair(db, sha, queued, started, time.monotonic())
-                    failures = failures + 1 if result.status != "review_ready" else 0
+                    failures = failures + 1 if result.status in {"failed", "interrupted"} else 0
                     if halt or failures >= config.max_consecutive_failures:
                         stop_reason = result.reason
                         break

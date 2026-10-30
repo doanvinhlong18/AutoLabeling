@@ -63,7 +63,11 @@ class OptimizedLabelingConfig(LabelingConfig):
             for value in (self.annotator_output_tokens, self.agent_output_tokens)
         ):
             raise ValueError("Role output caps must fit the shared output cap")
-        if self.protocol in {"compact_profile.v1", "compact_profile.no_explanation.v1"} and (
+        if self.protocol in {
+            "compact_profile.v1",
+            "compact_profile.no_explanation.v1",
+            "compact_profile.minimal_review.v1",
+        } and (
             self.profile_config_sha256 is None
             or self.max_tool_calls != 0
             or self.max_agent_steps != 1
@@ -80,6 +84,14 @@ class NoExplanationLabelingConfig(OptimizedLabelingConfig):
     protocol: Literal["compact_profile.no_explanation.v1"] = "compact_profile.no_explanation.v1"
 
 
+class MinimalLabelingConfig(OptimizedLabelingConfig):
+    schema_version: Literal["candidate_labeling_config.v4"] = "candidate_labeling_config.v4"
+    protocol: Literal["compact_profile.minimal_review.v1"] = "compact_profile.minimal_review.v1"
+    minimal_policy_sha256: Sha256
+    scope_mode: Literal["shadow", "enforce"] = "shadow"
+    router_mode: Literal["shadow"] = "shadow"
+
+
 def parse_labeling_config(value):
     version = json.loads(value).get("schema_version")
     if version == "candidate_labeling_config.v1":
@@ -88,6 +100,8 @@ def parse_labeling_config(value):
         return OptimizedLabelingConfig.model_validate_json(value)
     if version == "candidate_labeling_config.v3":
         return NoExplanationLabelingConfig.model_validate_json(value)
+    if version == "candidate_labeling_config.v4":
+        return MinimalLabelingConfig.model_validate_json(value)
     raise ValueError("Unsupported labeling config version")
 
 
@@ -115,6 +129,10 @@ def parse_labeling_result(value):
         )
 
         return NoExplanationLabelingResult.model_validate_json(value)
+    if version == "candidate_labeling_result.v4":
+        from entity_matching.annotation.labeling_minimal_contracts import MinimalLabelingResult
+
+        return MinimalLabelingResult.model_validate_json(value)
     raise ValueError("Unsupported labeling result version")
 
 

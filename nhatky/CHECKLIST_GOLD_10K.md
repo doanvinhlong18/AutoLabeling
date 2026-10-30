@@ -466,6 +466,12 @@ Sonnet–Opus baseline phát triển, sửa explanation/fact_id và scope trư�
 **K19:** user chọn bỏ explanation tự do của cả LLM/Agent. Đã triển khai protocol/
 config/result/review v3 và setup mới offline, không API thêm; evidence, thuộc tính,
 mã lý do, human/gold gate giữ nguyên. Xem [hướng dẫn mới](../docs/no-explanation-protocol.md).
+**K24:** đã triển khai [reviewer tối giản v4](../docs/minimal-review-v4.md): proof
+role/discriminator, patch Agent, common fallback, scope và shadow router;1062tests
+PASS/1 Windows skip, không API mới. Setup mới sẵn offline; selective routing/scope
+nghiệm thu, human reference và benchmark/model thật vẫn là gate trước scale/gold.
+Kiểm kết thúc K24 trên pin cuối:1065tests PASS/1 Windows skip; role/scope gates
+vẫn chỉ phần mềm và shadow, không tự nghiệm thu human quality hoặc release gold.
 Giảm chi phí và lỗi trước scale, theo G05e–G05g và
 [phân tích chi phí/Jev](../docs/labeling-cost-latency-review.md). Đã test live 100 cặp
 và có 63 cặp đủ để Sơn/Long xem, run `labeling-timing-100-v1`; 37 technical failures

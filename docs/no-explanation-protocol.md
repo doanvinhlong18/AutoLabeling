@@ -1,5 +1,9 @@
 # Bỏ giải thích tự do khỏi LLM và Agent — 30/10/2026, K19
 
+**K24:** phần không giải thích được giữ trong [reviewer v4](minimal-review-v4.md),
+Agent chuyển từ replacement sang patch; runner mặc định trỏ index minimal mới.
+Các path/version bên dưới mô tả bản v3 tại K19, không phải launcher mới nhất.
+
 Theo yêu cầu user, các run mới dùng `compact_profile.no_explanation.v1` và config/
 result/review packet v3. Không yêu cầu model sinh `explanation` hoặc rationale;
 field thừa vẫn bị validator từ chối, không âm thầm nuốt response sai contract.

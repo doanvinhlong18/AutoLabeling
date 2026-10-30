@@ -33,6 +33,7 @@ def register_labeling_commands(app):
 
 def prepare_optimized_command(
     no_explanations: Annotated[bool, typer.Option()] = False,
+    minimal_review: Annotated[bool, typer.Option()] = False,
     output: Annotated[Path, typer.Option()] = Path("data/annotation/optimized-comparison-40-v1"),
     index: Annotated[Path, typer.Option()] = Path(
         "configs/annotation/optimized40_launches.v1.json"
@@ -42,7 +43,9 @@ def prepare_optimized_command(
     from entity_matching.annotation.labeling_optimized_setup import prepare_optimized_comparison
 
     try:
-        report = prepare_optimized_comparison(output, index, no_explanations=no_explanations)
+        report = prepare_optimized_comparison(
+            output, index, no_explanations=no_explanations, minimal_review=minimal_review
+        )
     except (LabelingPipelineError, ValueError, TypeError, KeyError, OSError):
         _error()
     typer.echo(json.dumps(report, indent=2))

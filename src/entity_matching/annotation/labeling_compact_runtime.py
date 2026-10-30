@@ -77,6 +77,27 @@ AGENT_FORMAT_NO_EXPLANATION = """Review the proposal independently; it may be wr
 Revise gives a complete replacement decision. No explanation or rationale field.
 Tools are disabled for this experiment.
 """
+MINIMAL_DECISION_FORMAT = """Decision keys: label, reason_code, evidence_ids, attributes(optional),
+discriminator(optional pair of fact references), unknown_cause(for unknown).
+Use existing F facts first. Additional attributes use source quotes or fact_id as described below:
+attributes: ["L0","brand","unique exact substring"] or {"side":"left","key":"mass","fact_id":"F0"}.
+Attribute references are C0,C1,... in your attributes order. Non_match requires a supported
+discriminator such as ["C0","C1"] or ["F0","F2"], opposite sides, comparable roles and
+different normalized values. Missing is not different. Unknown causes: missing_identity,
+ambiguous_role, internal_conflict, policy_unclear, unsupported_profile, extractor_gap,
+insufficient_evidence. Do not send explanations, rationale, hashes or offsets.
+"""
+MINIMAL_AGENT_FORMAT = """Review this proposal against the supplied controller assessments.
+You see the proposal; this is proposal-visible review mode.
+Return {"action":"keep"} or a bounded decision patch:
+{"action":"revise","label":"unknown","issue_code":"unsupported_discriminator","refs":["C0","C1"]}.
+Issue codes: unsupported_discriminator, missing_identity, role_issue, extractor_gap,
+policy_unclear, internal_conflict, scope_issue. Use existing F/C references only.
+extractor_gap uses field plus L0/L1/R0/R1 evidence refs, never a new value or fact.
+Do not extract attributes, rewrite facts, upgrade a non-match/unknown to match,
+change trust/policy, give explanation, call tools or certify gold. A patch to non_match
+requires two comparable verified discriminator refs, including when lowering match.
+"""
 SOURCE_ALIASES = {
     ("left", "raw.name"): "L0",
     ("left", "trusted_unit_name"): "L1",
@@ -133,7 +154,7 @@ def assessment_with_flags(item, facts, profiles, pin):
     return assessment
 
 
-def context(item, batch, profiles, *, cache=None):
+def context(item, batch, profiles, *, cache=None, minimal=False):
     from entity_matching.annotation.labeling_runtime import _context
 
     _, records, _, _ = _context(item, batch, cache or ExtractionCache())
@@ -175,7 +196,9 @@ def context(item, batch, profiles, *, cache=None):
                 )
     registry = {"F" + str(k): fact for k, fact in enumerate(facts)}
     resolution, profile, _left_type, _right_type = pair_profile(item, profiles)
-    required, applicability_flags = requirements_for_item(item, tuple(facts), profiles)
+    required, applicability_flags = requirements_for_item(
+        item, tuple(facts), profiles, fallback_common=minimal
+    )
     requirements = {side: sorted(keys) for side, keys in required.items()}
     profile_prompt = {
         "id": profile,
@@ -300,11 +323,16 @@ def bind_decision(proposal, item, batch, records, sources, registry, profiles, p
     return analysis, assessment, report
 
 
-def validate_compact_sources(result, item, config):
+def validate_compact_sources(result, item, config, *, batch=None):
     if not isinstance(result, CompactLabelingResult):
         raise TypeError("Unexpected compact result protocol")
     if result.protocol != config.protocol:
         raise ValueError("Compact protocol binding failed")
+    if config.protocol == "compact_profile.minimal_review.v1":
+        from entity_matching.annotation.labeling_minimal_policy import validate_minimal_result
+
+        validate_minimal_result(result, item, config, batch)
+        return
     profiles = load_profiles(config.profile_config_sha256)
     sources = {e.evidence_id: e for e in item.evidence}
     keys = profile_keys(profiles)
@@ -341,18 +369,52 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
     sha = contract_sha256(item)
     initial, initial_profile = None, None
     retries, started = 0, clock()
-    no_explanation = config.protocol == "compact_profile.no_explanation.v1"
+    minimal = config.protocol == "compact_profile.minimal_review.v1"
+    no_explanation = minimal or config.protocol == "compact_profile.no_explanation.v1"
     result_class = NoExplanationLabelingResult if no_explanation else CompactLabelingResult
     decision_class = NoExplanationDecision if no_explanation else CompactDecision
     agent_class = NoExplanationAgentTurn if no_explanation else CompactAgentTurn
     agent_format = AGENT_FORMAT_NO_EXPLANATION if no_explanation else AGENT_FORMAT
+    extras = {}
+    if minimal:
+        from entity_matching.annotation.labeling_minimal_contracts import (
+            MinimalAgentTurn,
+            MinimalDecision,
+            MinimalLabelingResult,
+        )
+        from entity_matching.annotation.labeling_minimal_policy import (
+            assess_scope,
+            load_minimal_policy,
+        )
+
+        result_class, decision_class, agent_class = (
+            MinimalLabelingResult,
+            MinimalDecision,
+            MinimalAgentTurn,
+        )
+        agent_format = MINIMAL_AGENT_FORMAT
     try:
+        if minimal:
+            minimal_policy = load_minimal_policy(config.minimal_policy_sha256)
+            scope = assess_scope(item, minimal_policy, config.minimal_policy_sha256)
+            extras["scope"] = scope
+            if config.scope_mode == "enforce" and scope.eligibility == "out_of_scope":
+                return result_class(
+                    item_sha256=sha, status="excluded", reason="scope_excluded", **extras
+                ), False
         profiles = load_profiles(config.profile_config_sha256)
         sources, records, registry, profile_prompt, payload = context(
-            item, batch, profiles, cache=cache
+            item, batch, profiles, cache=cache, minimal=minimal
         )
         policy = POLICY_NO_EXPLANATION if no_explanation else POLICY
         decision_format = DECISION_FORMAT_NO_EXPLANATION if no_explanation else DECISION_FORMAT
+        if minimal:
+            from entity_matching.annotation.labeling_minimal_policy import role_value
+
+            for row in payload["facts"]:
+                ok, _, reason = role_value(registry[row["id"]], item, minimal_policy)
+                row.update(role_verified=ok, role_issue=reason)
+            decision_format = MINIMAL_DECISION_FORMAT
         common = policy + "\nPROFILE=" + encoded(profile_prompt) + "\n" + decision_format
 
         def call(role, messages, model):
@@ -429,6 +491,24 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
             decision_class,
         )
         initial, initial_profile, _ = bind(proposal)
+        if minimal:
+            from entity_matching.annotation.labeling_minimal_policy import (
+                decision_gate,
+                shadow_route,
+            )
+
+            base_registry = dict(registry)
+            initial_gate = decision_gate(
+                proposal,
+                initial_profile.facts,
+                base_registry,
+                item,
+                profiles,
+                config.profile_config_sha256,
+                minimal_policy,
+            )
+            route = shadow_route(proposal, initial_gate, scope)
+            extras.update(initial_proposal=proposal, initial_gate=initial_gate, shadow_route=route)
         ledger.outcome("accepted")
         ledger.retry_outcome("accepted")
         agent_payload = dict(payload)
@@ -436,7 +516,7 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
         agent_payload["profile_flags"] = initial_profile.issues
         agent_payload["required_not_verified"] = initial_profile.required_not_verified
         agent_required, agent_applicability = requirements_for_item(
-            item, initial_profile.facts, profiles
+            item, initial_profile.facts, profiles, fallback_common=minimal
         )
         agent_profile_prompt = profile_prompt | {
             "required": {s: sorted(keys) for s, keys in agent_required.items()},
@@ -449,7 +529,7 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
         agent_payload["proposal_attributes"] = []
         reverse = {e.evidence_id: key for key, e in sources.items()}
         for index, fact in enumerate(initial_profile.facts):
-            key = "P" + str(index)
+            key = ("C" if minimal else "P") + str(index)
             registry[key] = fact
             agent_payload["proposal_attributes"].append(
                 {
@@ -461,6 +541,19 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
                     "origin": "model_quote",
                 }
             )
+        if minimal:
+            agent_profile_prompt["required"] = initial_gate.requirements
+            agent_common = (
+                policy + "\nPROFILE=" + encoded(agent_profile_prompt) + "\n" + decision_format
+            )
+            agent_payload["decision_gate"] = {
+                "accepted": initial_gate.accepted,
+                "issue_codes": initial_gate.issue_codes,
+            }
+            agent_payload["role_checks"] = [
+                p.model_dump(mode="json") for p in initial_gate.role_proofs
+            ]
+            agent_payload["required_not_verified"] = initial_gate.coverage.required_not_verified
         action = call(
             "agent",
             [
@@ -473,15 +566,33 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
             "UPDATE calls SET agent_action=? WHERE seq=?", (action.action, ledger.last_seq)
         )
         ledger.db.commit()
-        final_proposal = (
-            action.proposal
-            if action.action == "revise"
-            else proposal
-            if no_explanation
-            else proposal.model_copy(
-                update={"explanation": action.explanation or proposal.explanation}
+        if minimal:
+            from entity_matching.annotation.labeling_minimal_policy import apply_patch
+
+            final_proposal, final_gate, patch_audit = apply_patch(
+                action,
+                proposal,
+                initial_profile.facts,
+                base_registry,
+                item,
+                profiles,
+                config.profile_config_sha256,
+                minimal_policy,
+                initial_gate,
             )
-        )
+            extras.update(
+                agent_proposal=final_proposal, agent_gate=final_gate, patch_audit=patch_audit
+            )
+        else:
+            final_proposal = (
+                action.proposal
+                if action.action == "revise"
+                else proposal
+                if no_explanation
+                else proposal.model_copy(
+                    update={"explanation": action.explanation or proposal.explanation}
+                )
+            )
         final, final_profile, report = bind(final_proposal)
         ledger.outcome("accepted")
         ledger.retry_outcome("accepted")
@@ -490,7 +601,14 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
             if final.decision.label == "match" and not final_profile.identity_coverage_complete
             else "human_review"
         )
+        if minimal and (
+            not final_gate.accepted
+            or scope.eligibility != "in_scope"
+            or not extras["patch_audit"].applied
+        ):
+            routing = "policy_review"
         return result_class(
+            **extras,
             item_sha256=sha,
             status="review_ready",
             reason="complete",
@@ -504,6 +622,7 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
         ), False
     except StopLabeling as stop:
         return result_class(
+            **extras,
             item_sha256=sha,
             status="failed",
             reason=stop.code,
@@ -512,6 +631,7 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
         ), stop.halt
     except (ValueError, TypeError, KeyError, AttributeError, OSError):
         return result_class(
+            **extras,
             item_sha256=sha,
             status="failed",
             reason="source_or_contract_invalid",

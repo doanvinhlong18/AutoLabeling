@@ -34,10 +34,14 @@ NO_EXPLANATION_RECIPES = {
     "sonnet-opus": Path("configs/annotation/optimized_sonnet_opus_no_explanation.v3.json"),
     "haiku-sonnet": Path("configs/annotation/optimized_haiku_sonnet_no_explanation.v3.json"),
 }
+MINIMAL_RECIPES = {
+    "sonnet-opus": Path("configs/annotation/optimized_sonnet_opus_minimal.v4.json"),
+    "haiku-sonnet": Path("configs/annotation/optimized_haiku_sonnet_minimal.v4.json"),
+}
 JOBS = tuple(f"{name}-{suffix}" for name in RECIPES for suffix in ("r1", "r2", "smoke"))
 
 
-def effective_batch(batch, profile_pin, *, no_explanations=False):
+def effective_batch(batch, profile_pin, *, no_explanations=False, minimal_review=False):
     from entity_matching.annotation.labeling_compact_runtime import POLICY, POLICY_NO_EXPLANATION
     from entity_matching.annotation.labeling_profiles import load_profiles
 
@@ -55,9 +59,15 @@ def effective_batch(batch, profile_pin, *, no_explanations=False):
     for profile in profiles["profiles"]:
         appendix.append(profile["id"] + ": " + ", ".join(profile["required"]))
         appendix.extend(c["when"] + " → " + ", ".join(c["require"]) for c in profile["conditional"])
+    if minimal_review:
+        appendix.append(
+            "Minimal review v1: Agent patches decisions only; no new facts or match upgrades. Controller requires role-compatible discriminator proof, common fallback floor and shadow scope/router; no automatic gold."
+        )
     guideline = batch.guideline + "\n".join(appendix)
     reference = VersionedReference(
-        version="material_goods.compact_policy.no_explanation.v1"
+        version="material_goods.minimal_review.v1"
+        if minimal_review
+        else "material_goods.compact_policy.no_explanation.v1"
         if no_explanations
         else "material_goods.compact_policy.v1",
         sha256=text_sha256(guideline),
@@ -118,9 +128,11 @@ def prepare_optimized_comparison(
     selection_pin=SELECTION_PIN,
     fixture=False,
     no_explanations=False,
+    minimal_review=False,
 ):
     """Publish fresh run roots/index; refuse overwrite, never contact provider or read env."""
     try:
+        no_explanations = no_explanations or minimal_review
         batch, source = selection_batch(selection, selection_pin)
         if batch.data_kind == "business" and selection_pin != SELECTION_PIN:
             raise ValueError("Business comparison must use the authorized frozen40")
@@ -145,7 +157,13 @@ def prepare_optimized_comparison(
         source_workset = source.get("source_workset") if batch.data_kind == "business" else None
         if source_workset is not None and Path(source_workset).resolve() in index.parents:
             raise ValueError("Publication must not mutate source workset")
-        recipes = NO_EXPLANATION_RECIPES if no_explanations else RECIPES
+        recipes = (
+            MINIMAL_RECIPES
+            if minimal_review
+            else NO_EXPLANATION_RECIPES
+            if no_explanations
+            else RECIPES
+        )
         templates = {
             name: parse_labeling_config(path.read_bytes()) for name, path in recipes.items()
         }
@@ -161,6 +179,7 @@ def prepare_optimized_comparison(
             batch,
             next(iter(templates.values())).profile_config_sha256,
             no_explanations=no_explanations,
+            minimal_review=minimal_review,
         )
         partial.mkdir(parents=True)
         experiment = "cmp-" + uuid.uuid4().hex[:12]
@@ -199,7 +218,9 @@ def prepare_optimized_comparison(
                     "models": {"llm": config.annotator_model, "agent": config.agent_model},
                 }
         manifest = {
-            "schema_version": "optimized_comparison_setup.v2"
+            "schema_version": "optimized_comparison_setup.v3"
+            if minimal_review
+            else "optimized_comparison_setup.v2"
             if no_explanations
             else "optimized_comparison_setup.v1",
             "experiment_id": experiment,
@@ -225,7 +246,9 @@ def prepare_optimized_comparison(
         write_json(
             index,
             {
-                "schema_version": "optimized_comparison_index.v2"
+                "schema_version": "optimized_comparison_index.v3"
+                if minimal_review
+                else "optimized_comparison_index.v2"
                 if no_explanations
                 else "optimized_comparison_index.v1",
                 "comparison_directory": str(output),
@@ -253,12 +276,26 @@ def resolve_optimized_job(index, job, *, validate_setup=True):
         if index["schema_version"] not in {
             "optimized_comparison_index.v1",
             "optimized_comparison_index.v2",
+            "optimized_comparison_index.v3",
         }:
             raise ValueError
-        no_explanations = index["schema_version"] == "optimized_comparison_index.v2"
-        recipes = NO_EXPLANATION_RECIPES if no_explanations else RECIPES
+        minimal_review = index["schema_version"] == "optimized_comparison_index.v3"
+        no_explanations = (
+            minimal_review or index["schema_version"] == "optimized_comparison_index.v2"
+        )
+        recipes = (
+            MINIMAL_RECIPES
+            if minimal_review
+            else NO_EXPLANATION_RECIPES
+            if no_explanations
+            else RECIPES
+        )
         expected_schema = (
-            "optimized_comparison_setup.v2" if no_explanations else "optimized_comparison_setup.v1"
+            "optimized_comparison_setup.v3"
+            if minimal_review
+            else "optimized_comparison_setup.v2"
+            if no_explanations
+            else "optimized_comparison_setup.v1"
         )
         root = Path(index["comparison_directory"]).resolve()
         if pin(root / "comparison-manifest.json") != index["comparison_manifest_sha256"]:
@@ -322,7 +359,10 @@ def resolve_optimized_job(index, job, *, validate_setup=True):
             template.model_copy(update=expected_changes).model_dump_json()
         )
         expected_batch = effective_batch(
-            source_batch, config.profile_config_sha256, no_explanations=no_explanations
+            source_batch,
+            config.profile_config_sha256,
+            no_explanations=no_explanations,
+            minimal_review=minimal_review,
         )
         if (
             manifest["source_selected_batch_sha256"] != contract_sha256(source_batch)

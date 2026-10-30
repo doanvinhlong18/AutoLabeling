@@ -66,7 +66,7 @@ def run_parallel_pairs(root, db, batch, config, provider, *, workers, max_new_pa
             for future in finished:
                 del running[future]
                 result, halt = future.result()
-                failures = failures + 1 if result.status != "review_ready" else 0
+                failures = failures + 1 if result.status in {"failed", "interrupted"} else 0
                 if halt or failures >= config.max_consecutive_failures:
                     stop.set()
                     if reason is None:

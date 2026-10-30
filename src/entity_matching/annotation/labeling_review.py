@@ -13,6 +13,7 @@ from entity_matching.annotation.labeling_compact_contracts import (
     NoExplanationLabelingResult,
 )
 from entity_matching.annotation.labeling_contracts import LabelingResult
+from entity_matching.annotation.labeling_minimal_contracts import MinimalLabelingResult
 from entity_matching.annotation.workset import PreparedWorkItem
 from entity_matching.lexical.contracts import Sha256
 from entity_matching.schemas import Nonblank
@@ -63,6 +64,11 @@ class NoExplanationWorkReviewPacket(CompactWorkReviewPacket):
     results: tuple[NoExplanationLabelingResult, ...] = Field(min_length=1, repr=False)
 
 
+class MinimalWorkReviewPacket(NoExplanationWorkReviewPacket):
+    schema_version: Literal["candidate_review_packet.v4"] = "candidate_review_packet.v4"
+    results: tuple[MinimalLabelingResult, ...] = Field(min_length=1, repr=False)
+
+
 def parse_work_review_packet(value):
     version = json.loads(value).get("schema_version")
     if version == "candidate_review_packet.v1":
@@ -71,6 +77,8 @@ def parse_work_review_packet(value):
         return CompactWorkReviewPacket.model_validate_json(value)
     if version == "candidate_review_packet.v3":
         return NoExplanationWorkReviewPacket.model_validate_json(value)
+    if version == "candidate_review_packet.v4":
+        return MinimalWorkReviewPacket.model_validate_json(value)
     raise ValueError("Unsupported review packet version")
 
 
@@ -91,6 +99,29 @@ def render_work_review(packet):
             agent_decision["explanation"] += "\n\nCờ cần kiểm tra: " + ", ".join(
                 result.validation.reason_codes
             )
+        if isinstance(result, MinimalLabelingResult):
+            gate = result.agent_gate
+            agent_decision["explanation"] += "\nController gate: " + (
+                "pass (chưa gold)"
+                if gate.accepted
+                else "policy hold: " + ", ".join(gate.issue_codes)
+            )
+            agent_decision["explanation"] += "\nScope: " + result.scope.eligibility
+            agent_decision["explanation"] += "\nAgent shadow would_route: " + str(
+                result.shadow_route.would_route
+            )
+            agent_decision["explanation"] += "\nRole checks: " + "; ".join(
+                p.ref
+                + ":"
+                + p.claimed_key
+                + "="
+                + ("verified" if p.role_verified else "unverified")
+                for p in gate.role_proofs
+            )
+            if not result.patch_audit.applied:
+                agent_decision["explanation"] += "\nPatch bị chặn: " + ", ".join(
+                    result.patch_audit.block_codes
+                )
         comparisons = []
         left = {f.name: f for f in result.agent.left.facts}
         right = {f.name: f for f in result.agent.right.facts}

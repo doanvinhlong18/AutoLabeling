@@ -296,22 +296,25 @@ protocol không explanation hoặc chi phí/cặp gold được người nghiệ
   controller; [báo cáo phân quyền](../docs/llm-agent-role-audit.md) và3 probe fabricated
   local đã hoàn thành,0 API, không sửa runtime/pins. Agent hiện cùng evidence,
   có thấy proposal, tools0, chưa reviewer mù hoặc tự tìm thông tin.
-- [ ] Thống nhất requirements theo evidence cho prompt và validator, gồm conditional;
+- [x] Thống nhất requirements theo evidence cho prompt và validator, gồm conditional;
   audit các rule guideline đã có trong policy rút gọn, không chỉ pin hash guideline.
-- [ ] Non_match phải nêu discriminator evidence cấu trúc, đúng role/khả năng so;
+- [x] Non_match phải nêu discriminator evidence cấu trúc, đúng role/khả năng so;
   không dựa vào coarse reason enum hoặc quote đúng nguồn để tự nhận semantic đúng.
-- [ ] Tách source-valid/role-verified, giữ provenance khi đổi key fact_id và kiểm
+- [x] Tách source-valid/role-verified, giữ provenance khi đổi key fact_id và kiểm
   mapping role/type; bổ sung adversarial fixtures trước triển khai.
-- [ ] Agent có nhiệm vụ kiểm từng tiêu chí và issue codes/evidence refs, giữ output
-  ngắn không explanation. Missing map của controller không bắt model chép lại.
-- [ ] Scope/fallback/policy ambiguity routing đầy đủ; repair lane lỗi kỹ thuật nếu
-  thử phải version/budget riêng, không âm thầm cho source retry hoặc bỏ validators.
+- [x] Agent patch hẹp/issue_code/ref khi revise, keep enum; không output checklist
+  hay thêm facts/explanation. Controller tự tính role/required/missing và giữ audit.
+- [x] Common fallback và scope eligibility có shadow/enforce; policy hold khi gate
+  không đạt, patch bị chặn hoặc scope chưa rõ. Source fail vẫn dừng trước Agent.
+- [ ] Nghiệm thu semantic coverage/false exclusion/scope routing bằng người; repair
+  lane nếu thử là thí nghiệm riêng, chưa bật hoặc âm thầm retry source.
 - [ ] Tool Agent chỉ ablation khi có lợi ích evidence cụ thể; tools legacy chưa
   được bật compact. Đo sửa đúng/làm hỏng và human effort bằng reference người,
   không dùng Codex agreement hoặc revise count để tự chốt Agent hiệu quả.
 
-Các mục chưa tick là PROPOSED để user đánh giá, chưa áp dụng.3 probe xác nhận giới
-hạn binding/requirements, không chứng minh lỗi nhãn business hoặc thay nghiệm thu gold.
+K23–K24 đã triển khai phần đánh dấu x bằng protocol v4 riêng sau user yêu cầu làm.
+Các mục nghiệm thu còn mở cần human reference, không dùng test phần mềm hoặc
+Codex agreement để tick quality.3 probe K21 giữ nguyên như bằng chứng lịch sử.
 
 ## K22 — Hướng tinh gọn Agent sau phản biện (chưa runtime)
 
@@ -334,3 +337,44 @@ Thứ tự kế tiếp của OPT16:
 2/40 profile identified chưa đại diện5% pool. Đo train theo pairs và unique records
 để ưu tiên profile;18 schema retries cũ do explanation, chưa phải bằng chứng patch
 sẽ chữa schema. Các mục triển khai OPT16 vẫn chưa tick, K22 không API/code.
+
+## K23–K24 — Triển khai reviewer tối giản v4
+
+- [x] K23 C: một hàm requirements, Agent nhận required/missing sau claims;
+  focused63 PASS; commit `426c103`.
+- [x] V4 labeler có discriminator/unknown cause; controller kiểm nguồn/role/type/
+  canonical comparison. Thiếu proof vào policy hold, không technical error hoặc
+  nhãn unknown giả. Raw proposals vẫn tách gate-passed labels, gold luôn0.
+- [x] Agent chỉ keep/patch; giữ claims immutable, blocked upgrade/ref/proof có
+  audit; extractor_gap có field/evidence pointer, không giá trị mới.
+- [x] Tool loop legacy tách module lazy dispatch; compact không đi legacy. Parsers
+  cũ giữ hash, v4 replay tính lại scope/gates/patch/route thay vì tin saved flags.
+- [x] Scope shadow/enforce và common fallback; template40 default shadow bảo toàn
+  denominator; enforce fixture excluded0calls. Không loại bằng token vé thô.
+- [x] Shadow route trước Agent, helper đo lỗi ngoài router với external reference;
+  chưa selective mode, report NOT_EVALUATED_NO_HUMAN_REFERENCE cho dữ liệu thật.
+- [x] Train census8.000pairs/8.496records:211pairs cùng profile (2,64%);330records
+  identified. Scope shadow147would-exclude/756in-scope/7.097scope-review. Các số là
+  resolver/rule outputs chưa semantic truth; không đọc dev/heldout.
+- [x] Keyword probes để ưu tiên profile tiếp: nhiên liệu153 records,IT/in137,
+  cơ khí110,nhôm106,gia dụng97; không tự bật profiles từ keywords.
+- [x]6 setup v4 mới, root `optimized-comparison-40-minimal-v5`, index
+  `configs/annotation/optimized40_minimal_launches.v3.json`; runner mặc định trỏ mới.
+  Preflight offline, không API. Limits512/768/shared retry1/tools0/workers4 giữ.
+- [x] Full1063 PASS/1 Windows symlink skip trước sửa excluded/resume; minimal26 PASS
+  sau sửa, cluster107 PASS trước positive bổ sung; final full cập nhật ở cuối.
+  Ruff194files PASS. Fixture positive đủ coverage vẫn
+  vào human review không gold; negatives/invalid roles/patch/scope/resume đã kiểm.
+- [ ] Human reference/false-exclusion audit/calibration/router thresholds và
+  repetition xác nhận; chưa selective calls/scale10k hoặc claim matching accuracy.
+- [ ] Smoke/R1 model thật của v4 khi user yêu cầu, meter riêng và báo nhãn/coverage/
+  gates/bytes; bản này chưa có token/tiền/latency thật.
+
+Hướng dẫn và giới hạn: [reviewer tối giản v4](../docs/minimal-review-v4.md). Role
+verifier cố ý bảo thủ; chưa hỗ trợ role thì unverified/policy review, không giả
+nghiệm thu semantic. Các dataset/log/results cũ không sửa tại chỗ.
+
+**Kiểm cuối K24:** full1065 PASS/1 Windows skip137,45s sau tất cả sửa và pin LF;
+minimal26 PASS10,66s; Ruff194/PS AST/preflight PASS. Policy Git blob khớp pin,
+6setup final0ledger/API;12 packet hashes và184 results cũ replay/parse PASS,
+source selection/ledger không đổi. V4 chưa measured model quality hoặc tiền.

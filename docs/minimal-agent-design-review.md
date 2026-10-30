@@ -1,5 +1,9 @@
 # Phản biện và chốt hướng Agent tối giản — 30/10/2026, K22
 
+**Cập nhật K24:** sau user yêu cầu thực hiện, phần nền tảng đã triển khai bằng
+[protocol v4](minimal-review-v4.md); shadow vẫn gọi mọi proposal hợp lệ, selective
+và quality nghiệm thu còn cần human reference. Phần dưới giữ quyết định tại K22.
+
 Trạng thái: **định hướng cho bước triển khai tiếp, chưa thay runtime/prompt/config**.
 Đối chiếu code hiện tại và báo cáo K21; không gọi API, không sửa dữ liệu/ledger.
 

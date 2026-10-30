@@ -1,5 +1,10 @@
 # Báo cáo phân quyền và mức kiểm soát LLM–Agent
 
+**K24:** các gap và quyền rộng dưới đây mô tả code tại K21. User đã yêu cầu sửa;
+xem [reviewer tối giản v4](minimal-review-v4.md) cho hiện trạng mới, proof gates,
+patch không tạo facts và shadow routing. Source-line pointers cuối báo cáo là
+snapshot K21; code hiện tại đã refactor, không coi line cũ là vị trí mới.
+
 Ngày kiểm: **30/10/2026, Asia/Saigon — K21**. Code được đọc tại commit `2d6f75a`,
 runtime mới nhất `9ebdbd4`. Phạm vi: protocol `compact_profile.no_explanation.v1`,
 hai config không giải thích v3. Các số đo model thật bên dưới thuộc hai R1 v2 có

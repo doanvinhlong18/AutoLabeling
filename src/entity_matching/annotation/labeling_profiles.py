@@ -195,9 +195,9 @@ def requirements_for_item(item, facts, profiles, *, fallback_common=False):
     return required, issues
 
 
-def assess_profile(item, facts, profiles, pin):
+def assess_profile(item, facts, profiles, pin, *, fallback_common=False):
     status, profile, left_type, right_type = pair_profile(item, profiles)
-    required, issues = requirements_for_item(item, facts, profiles)
+    required, issues = requirements_for_item(item, facts, profiles, fallback_common=fallback_common)
     missing = {}
     if status != "identified":
         issues.add("identity_profile_" + status)

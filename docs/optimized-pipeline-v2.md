@@ -1,6 +1,9 @@
 # Pipeline tối ưu v2 — offline trước API thật
 
-**Đường chạy mới nhất K19:** user chọn bỏ giải thích tự do. Xem
+**Đường chạy hiện tại K24:** [reviewer tối giản v4](minimal-review-v4.md), index
+`optimized40_minimal_launches.v3.json`; script mặc định trỏ setup mới, chưa API.
+
+**Mốc K19:** user chọn bỏ giải thích tự do. Xem
 [protocol không giải thích](no-explanation-protocol.md); runner mặc định trỏ index
 mới, chưa có API call của protocol này. Nội dung v2 dưới đây giữ mô tả bản lịch sử.
 
