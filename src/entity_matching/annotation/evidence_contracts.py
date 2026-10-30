@@ -43,6 +43,11 @@ AttributeName = Literal[
 class EvidenceValidationError(ValueError):
     """Sanitized boundary error: never includes text, identifiers, or model output."""
 
+    def __init__(self, message, *, diagnostic_code="source_unknown", field_path=()):
+        super().__init__(message)
+        self.diagnostic_code = diagnostic_code
+        self.field_path = tuple(field_path)
+
 
 def text_sha256(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -178,6 +183,12 @@ def resolve_span(span: EvidenceSpan, sources: dict[str, EvidenceText]) -> str:
     """Resolve on original Unicode code points, without normalization or byte offsets."""
     try:
         span = EvidenceSpan.model_validate_json(span.model_dump_json())
+        if span.evidence_id not in sources:
+            raise EvidenceValidationError(
+                "Evidence span verification failed",
+                diagnostic_code="source_alias",
+                field_path=("evidence_id",),
+            )
         source = EvidenceText.model_validate_json(sources[span.evidence_id].model_dump_json())
         if (
             source.status != "observed"
@@ -185,8 +196,19 @@ def resolve_span(span: EvidenceSpan, sources: dict[str, EvidenceText]) -> str:
             or span.text_sha256 != source.text_sha256
             or span.end > len(source.text)
         ):
-            raise ValueError("Source span mismatch")
+            code, path = (
+                ("source_status", "evidence_id")
+                if source.status != "observed" or source.text is None
+                else ("source_hash", "text_sha256")
+                if span.text_sha256 != source.text_sha256
+                else ("source_span", "end")
+            )
+            raise EvidenceValidationError(
+                "Evidence span verification failed", diagnostic_code=code, field_path=(path,)
+            )
         return source.text[span.start : span.end]
+    except EvidenceValidationError:
+        raise
     except (ValueError, TypeError, KeyError, AttributeError):
         raise EvidenceValidationError("Evidence span verification failed") from None
 
@@ -201,22 +223,60 @@ def validate_analysis_sources(analysis: EvidenceAnalysis, evidence: tuple[Eviden
         if len(sources) != len(evidence) or any(
             records.get(e.record.entity_id) != e.record for e in evidence
         ):
-            raise ValueError("Source record binding mismatch")
-        for record in (analysis.left, analysis.right):
-            for fact in record.facts:
-                for span in fact.spans:
-                    quote = resolve_span(span, sources)
+            raise EvidenceValidationError(
+                "Analysis source verification failed",
+                diagnostic_code="source_record",
+                field_path=("evidence",),
+            )
+        for side, record in (("left", analysis.left), ("right", analysis.right)):
+            for fact_index, fact in enumerate(record.facts):
+                path = (side, "facts", fact_index)
+                for span_index, span in enumerate(fact.spans):
+                    span_path = path + ("spans", span_index)
+                    try:
+                        quote = resolve_span(span, sources)
+                    except EvidenceValidationError as error:
+                        raise EvidenceValidationError(
+                            "Analysis source verification failed",
+                            diagnostic_code=error.diagnostic_code,
+                            field_path=span_path + error.field_path,
+                        ) from None
                     if sources[span.evidence_id].record != record.record:
-                        raise ValueError("Attribute cites the other record")
+                        raise EvidenceValidationError(
+                            "Analysis source verification failed",
+                            diagnostic_code="source_side",
+                            field_path=span_path + ("evidence_id",),
+                        )
                     if fact.status == "observed" and fact.value != quote:
-                        raise ValueError("Observed value does not match its exact source span")
+                        raise EvidenceValidationError(
+                            "Analysis source verification failed",
+                            diagnostic_code="source_value",
+                            field_path=path + ("value",),
+                        )
+        for index, key in enumerate(analysis.decision.evidence_ids):
+            if key not in sources:
+                raise EvidenceValidationError(
+                    "Analysis source verification failed",
+                    diagnostic_code="source_alias",
+                    field_path=("decision", "evidence_ids", index),
+                )
         cited = [sources[key] for key in analysis.decision.evidence_ids]
         if {
             e.record.entity_id for e in cited if e.field == "raw.name" and e.status == "observed"
         } != set(records):
-            raise ValueError("Decision needs observed names on both sides")
+            raise EvidenceValidationError(
+                "Analysis source verification failed",
+                diagnostic_code="source_names",
+                field_path=("decision", "evidence_ids"),
+            )
         if analysis.decision.label != "unknown" and any(e.status != "observed" for e in cited):
-            raise ValueError("Resolved decisions require observed evidence")
+            raise EvidenceValidationError(
+                "Analysis source verification failed",
+                diagnostic_code="source_status",
+                field_path=("decision", "evidence_ids"),
+            )
+    except EvidenceValidationError:
+        raise
     except (ValueError, TypeError, KeyError, AttributeError):
         raise EvidenceValidationError("Analysis source verification failed") from None
     return analysis

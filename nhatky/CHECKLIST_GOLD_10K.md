@@ -221,6 +221,13 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G05 — Sonnet theo schema mới và bounded retry
 
+- [x] G05k — Diagnostics offline theo field/attempt, native finish/stop reason và
+  retry disposition; không raw/input/context/message. 15 tests mới, focused 64 PASS;
+  full 956 PASS / 1 Windows skip; Ruff check/format PASS (165 files). Source errors
+  không retry; 23 cặp có retry vẫn hỏng = 21 schema + 2 source sau retry khác.
+  [Protocol K06](../docs/labeling-diagnostics-and-paired-protocol.md). Legacy missing
+  reason giữ NULL; code hash mới, setup cũ cần bản mới/upgrade có audit trước launch.
+  Chưa gọi API, chưa thay model/key binding G05i.
 - [x] G05h — Phân tích trước thử Haiku 5.5 → Sonnet 5.5 theo yêu cầu 30/10:
   [báo cáo](../docs/haiku-sonnet-pretest-analysis.md), nhật ký `2026-10-30/K04`.
   Xác nhận model allowlist và credential mapping còn gắn cứng Sonnet/Opus;
@@ -285,6 +292,11 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ### G06 — Reference mù và calibration 300–500 cặp
 
+- [ ] Pilot dev 40 cặp + confirmation 40 cặp riêng: chọn/khóa manifest trước test,
+  giữ confirmation ngoài prompt/contract/router tuning, ưu tiên record/component
+  disjoint. Hai người initial mù rồi adjudicate. Các mẫu chưa chọn, chưa có packet
+  hoặc nhãn người. Năm Agent changes ở run 100 cũ kiểm riêng nếu không thuộc dev40;
+  không suy hiệu quả toàn bộ từ mẫu chọn theo thay nhãn.
 - [x] G06a — Join timing sidecar với assignments đã kiểm của development store;
   tổng hợp coverage/active/wall, giữ agreement initial độc lập, chặn nhầm mode,
   cộng trùng snapshot và store drift. CLI `calibration-report --timing ...`;
@@ -408,7 +420,9 @@ Ghi hash của G00 ở lần cập nhật sau để tránh vòng lặp commit t�
 ## 9. Việc kế tiếp
 
 **Ưu tiên mới ngày 30/10: phân tích rồi thử Haiku labeler → Sonnet Agent trước Jev**,
-theo G05h–G05i; chưa chạy API mới hay đổi model runtime. Xem
+theo G05h–G05i; diagnostics G05k đã triển khai offline, chưa chạy API mới hay đổi
+model runtime. Cần setup mới vì implementation hash đã đổi; không chạy launcher
+cũ như thể vẫn tương thích. Xem
 [phân tích trước test](../docs/haiku-sonnet-pretest-analysis.md).
 Giảm chi phí và lỗi trước scale, theo G05e–G05g và
 [phân tích chi phí/Jev](../docs/labeling-cost-latency-review.md). Đã test live 100 cặp

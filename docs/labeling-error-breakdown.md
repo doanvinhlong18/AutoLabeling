@@ -1,6 +1,9 @@
 # Bảng lỗi và thiết kế so sánh theo cặp
 
 Ngày kiểm: 30/10/2026, Asia/Saigon. Nhật ký `2026-10-30/K05`.
+Đính chính/bổ sung K06: [diagnostics và protocol dev–confirmation](labeling-diagnostics-and-paired-protocol.md).
+Source errors không được retry; bảng sau retry không đại diện hồ sơ lỗi lượt đầu.
+Native stop_reason chưa được lưu trong ledger cũ; diagnostics mới không backfill.
 Nguồn: SQLite read-only `data/annotation/labeling-timing-100-v1/run/ledger.sqlite3`,
 `results.json` cùng thư mục và code `labeling_runtime.py`. Không gọi API mới.
 Run nguồn là Sonnet labeler / Opus Agent; chưa có số đo Haiku.

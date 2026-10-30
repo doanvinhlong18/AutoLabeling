@@ -1,6 +1,11 @@
 # Chạy model và hai người kiểm duyệt — batch train 50 cặp
 
-## Chỉ cần mở lại key và chạy
+**Lưu ý phiên bản 30/10/2026:** diagnostics theo field/attempt đã đổi implementation
+hash. Setup/launch pin cũ được giữ để bảo toàn lịch sử; cần setup mới hoặc upgrade
+có audit trước chạy lại. Chưa đổi binding sang Haiku labeler / Sonnet Agent.
+Xem [protocol và diagnostics](labeling-diagnostics-and-paired-protocol.md).
+
+## Lệnh của cấu hình Sonnet/Opus trước thay đổi diagnostics
 
 Hai biến trong `.env`: `API_KEY_LLM` cho Sonnet và `API_KEY_AGENT` cho Opus.
 Không đưa key vào command line hoặc chat. Giữ `.env` ngoài Git.

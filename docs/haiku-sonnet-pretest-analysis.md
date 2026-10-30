@@ -1,6 +1,11 @@
 # Phân tích trước thử Haiku 5.5 → Sonnet 5.5
 
 Ngày kiểm: 30/10/2026, Asia/Saigon. Nhật ký: `2026-10-30/K04`.
+**Cập nhật sau K04/K05:** diagnostics theo field/attempt đã được triển khai offline
+ở K06; model/key binding vẫn chưa thay. Benchmark có 40 dev và 40 confirmation
+riêng theo [protocol mới](labeling-diagnostics-and-paired-protocol.md); mẫu chưa chọn.
+Code hash mới yêu cầu setup mới trước khi dùng launcher cũ. Mô tả "không đổi runtime"
+bên dưới là phạm vi lịch sử của lần phân tích K04, không phải trạng thái sau K06.
 Người dùng ưu tiên thử Haiku gán nhãn, Sonnet làm Agent trước Jev; báo đã cập nhật key.
 Lần này chỉ đọc code/artifacts và phân tích, không đọc giá trị key, không gọi API,
 không đổi runtime/config/checkpoint. Tên model theo yêu cầu người dùng; ID và quyền

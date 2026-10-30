@@ -13,6 +13,7 @@ from entity_matching.annotation.attribute_tools import (
 from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.annotation.evidence_contracts import (
     EvidenceAnalysis,
+    EvidenceValidationError,
     text_sha256,
     validate_analysis_sources,
 )
@@ -22,6 +23,11 @@ from entity_matching.annotation.labeling_contracts import (
     LabelingConfig,
     LabelingResult,
     Proposal,
+)
+from entity_matching.annotation.labeling_diagnostics import (
+    safe_finish_reason,
+    safe_stop_reason,
+    validation_diagnostics,
 )
 from entity_matching.annotation.model_provider import ModelReply, ProviderError
 
@@ -70,9 +76,34 @@ class CallLedger:
         for name in ("cache_creation_input_tokens", "cache_read_input_tokens"):
             if name not in columns:
                 self.db.execute("ALTER TABLE calls ADD COLUMN " + name + " INTEGER")
+        for name, kind in (
+            ("stage_call_index", "INTEGER"),
+            ("turn_index", "INTEGER"),
+            ("turn_attempt", "INTEGER"),
+            ("retry_remaining_before", "INTEGER"),
+            ("retry_budget_scope", "TEXT"),
+            ("retry_disposition", "TEXT"),
+            ("finish_reason", "TEXT"),
+            ("stop_reason", "TEXT"),
+            ("validation_errors_json", "TEXT"),
+        ):
+            if name not in columns:
+                self.db.execute("ALTER TABLE calls ADD COLUMN " + name + " " + kind)
         self.db.commit()
 
-    def dispatch(self, item_sha, role, messages, provider, timeout):
+    def dispatch(
+        self,
+        item_sha,
+        role,
+        messages,
+        provider,
+        timeout,
+        *,
+        turn_index=1,
+        turn_attempt=1,
+        retry_remaining=None,
+    ):
+        self.last_seq = None
         config = self.config
         request = encoded(messages)
         size = len(request.encode("utf-8"))
@@ -108,6 +139,14 @@ class CallLedger:
                 ),
             )
             seq = cursor.lastrowid
+            stage_call_index = self.db.execute(
+                "SELECT COUNT(*) FROM calls WHERE item_sha256=? AND role=?", (item_sha, role)
+            ).fetchone()[0]
+            self.db.execute(
+                "UPDATE calls SET stage_call_index=?,turn_index=?,turn_attempt=?,"
+                "retry_remaining_before=?,retry_budget_scope='shared_pair' WHERE seq=?",
+                (stage_call_index, turn_index, turn_attempt, retry_remaining, seq),
+            )
             self.db.commit()
             self.last_seq = seq
         except BaseException:
@@ -139,6 +178,10 @@ class CallLedger:
                 time.monotonic() - start,
                 seq,
             ),
+        )
+        self.db.execute(
+            "UPDATE calls SET finish_reason=?,stop_reason=? WHERE seq=?",
+            (safe_finish_reason(reply.finish_reason), safe_stop_reason(reply.stop_reason), seq),
         )
         input_tokens = (
             reply.total_input_tokens if reply.total_input_tokens is not None else reply.input_tokens
@@ -193,6 +236,20 @@ class CallLedger:
     def outcome(self, code):
         self.db.execute("UPDATE calls SET code=? WHERE seq=?", (code, self.last_seq))
         self.db.commit()
+
+    def diagnostics(self, error, *, target):
+        rows = [{"target": target, **row} for row in validation_diagnostics(error)]
+        self.db.execute(
+            "UPDATE calls SET validation_errors_json=? WHERE seq=?", (encoded(rows), self.last_seq)
+        )
+        self.db.commit()
+
+    def retry_outcome(self, disposition):
+        if self.last_seq is not None:
+            self.db.execute(
+                "UPDATE calls SET retry_disposition=? WHERE seq=?", (disposition, self.last_seq)
+            )
+            self.db.commit()
 
     def report(self):
         roles = {}
@@ -260,9 +317,22 @@ def _context(item, batch, cache):
 def _bind(proposal, item, batch, aliases, facts, rules):
     data = json.loads(proposal.model_dump_json())
     for side in ("left", "right"):
-        for fact in data[side]:
-            for span in fact["spans"]:
+        for fact_index, fact in enumerate(data[side]):
+            for span_index, span in enumerate(fact["spans"]):
+                if span["evidence_id"] not in aliases:
+                    raise EvidenceValidationError(
+                        "Analysis source verification failed",
+                        diagnostic_code="source_alias",
+                        field_path=(side, "facts", fact_index, "spans", span_index, "evidence_id"),
+                    )
                 span["evidence_id"] = aliases[span["evidence_id"]]
+    for index, key in enumerate(data["decision"]["evidence_ids"]):
+        if key not in aliases:
+            raise EvidenceValidationError(
+                "Analysis source verification failed",
+                diagnostic_code="source_alias",
+                field_path=("decision", "evidence_ids", index),
+            )
     data["decision"]["evidence_ids"] = [aliases[key] for key in data["decision"]["evidence_ids"]]
     analysis = EvidenceAnalysis.model_validate_json(
         encoded(
@@ -296,10 +366,14 @@ def _bind(proposal, item, batch, aliases, facts, rules):
         )
     analysis = validate_analysis_sources(analysis.model_copy(update=updates), item.evidence)
     report = validate_consistency(analysis, item.evidence, rules, batch.policy)
-    if report.level in {"technical_reject", "policy_block"}:
-        raise StopLabeling(
-            "source_invalid" if report.level == "technical_reject" else "policy_review_required"
+    if report.level == "technical_reject":
+        raise EvidenceValidationError(
+            "Analysis source verification failed",
+            diagnostic_code="source_consistency",
+            field_path=("comparisons",),
         )
+    if report.level == "policy_block":
+        raise StopLabeling("policy_review_required")
     if disagreements:
         report = report.model_copy(
             update={
@@ -328,25 +402,31 @@ def run_labeling_pair(item, batch, config, provider, ledger, *, cache=None, cloc
             raise StopLabeling("execution_binding_invalid", halt=True)
         aliases, facts, rules, payload = _context(item, batch, cache or ExtractionCache())
 
-        def call(role, messages, model_type):
+        def call(role, messages, model_type, *, turn_index=1):
             nonlocal retries
+            attempt = 0
             while True:
                 remaining = config.pair_timeout_seconds - (clock() - started)
                 if remaining <= 0:
                     raise StopLabeling("pair_deadline_exceeded")
                 try:
+                    attempt += 1
                     raw = ledger.dispatch(
                         item_sha,
                         role,
                         messages,
                         provider,
                         min(config.call_timeout_seconds, remaining),
+                        turn_index=turn_index,
+                        turn_attempt=attempt,
+                        retry_remaining=config.max_technical_retries - retries,
                     )
                     if clock() - started >= config.pair_timeout_seconds:
                         raise StopLabeling("pair_deadline_exceeded")
                     try:
                         return model_type.model_validate_json(raw)
-                    except ValueError:
+                    except ValueError as error:
+                        ledger.diagnostics(error, target="response_schema")
                         ledger.outcome("schema_invalid")
                         raise StopLabeling("schema_invalid") from None
                 except StopLabeling as stop:
@@ -354,7 +434,13 @@ def run_labeling_pair(item, batch, config, provider, ledger, *, cache=None, cloc
                         stop.code not in {"schema_invalid", "output_truncated"}
                         or retries >= config.max_technical_retries
                     ):
+                        ledger.retry_outcome(
+                            "retry_budget_exhausted"
+                            if stop.code in {"schema_invalid", "output_truncated"}
+                            else "not_retryable"
+                        )
                         raise
+                    ledger.retry_outcome("retry_scheduled")
                     retries += 1
                     messages.append(
                         {
@@ -378,10 +464,13 @@ def run_labeling_pair(item, batch, config, provider, ledger, *, cache=None, cloc
         proposal = call("annotator", messages, Proposal)
         try:
             initial, initial_report = _bind(proposal, item, batch, aliases, facts, rules)
-        except (ValueError, TypeError, KeyError):
+        except (ValueError, TypeError, KeyError) as error:
+            ledger.diagnostics(error, target="analysis_binding")
+            ledger.retry_outcome("not_retryable")
             ledger.outcome("source_invalid")
             raise StopLabeling("source_invalid") from None
         ledger.outcome("accepted")
+        ledger.retry_outcome("accepted")
         agent_payload = payload | {
             "response_schema": AgentTurn.model_json_schema(),
             "tools": ["get_evidence", "extract_attributes", "compare_quantity_unit"]
@@ -408,14 +497,17 @@ def run_labeling_pair(item, batch, config, provider, ledger, *, cache=None, cloc
                     ),
                 }
             )
-            action = call("agent", messages, AgentTurn)
+            action = call("agent", messages, AgentTurn, turn_index=step + 1)
             if action.action == "final":
                 try:
                     final, report = _bind(action.proposal, item, batch, aliases, facts, rules)
-                except (ValueError, TypeError, KeyError):
+                except (ValueError, TypeError, KeyError) as error:
+                    ledger.diagnostics(error, target="analysis_binding")
+                    ledger.retry_outcome("not_retryable")
                     ledger.outcome("source_invalid")
                     raise StopLabeling("source_invalid") from None
                 ledger.outcome("accepted")
+                ledger.retry_outcome("accepted")
                 return LabelingResult(
                     item_sha256=item_sha,
                     status="review_ready",
@@ -445,6 +537,7 @@ def run_labeling_pair(item, batch, config, provider, ledger, *, cache=None, cloc
                     else {"relation": "not_comparable", "reason": "unavailable"}
                 )
             ledger.outcome("tool_completed")
+            ledger.retry_outcome("tool_completed")
             ledger.db.execute(
                 "UPDATE calls SET tool_name=?,tool_attribute=?,tool_evidence_alias=?,tool_result_sha256=? WHERE seq=?",
                 (
