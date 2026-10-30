@@ -312,3 +312,25 @@ protocol không explanation hoặc chi phí/cặp gold được người nghiệ
 
 Các mục chưa tick là PROPOSED để user đánh giá, chưa áp dụng.3 probe xác nhận giới
 hạn binding/requirements, không chứng minh lỗi nhãn business hoặc thay nghiệm thu gold.
+
+## K22 — Hướng tinh gọn Agent sau phản biện (chưa runtime)
+
+[Bản phản biện/chốt thiết kế](../docs/minimal-agent-design-review.md) thu gọn quyền
+sửa proposal; keep enum, revise patch allowlist có issue_code/ref, Agent không tạo
+facts, extractor_gap chỉ field/evidence pointer. Không tự nâng match; mọi non_match
+vẫn cần discriminator kể cả khi hạ từ match. Chưa bật các quyền/contract mới.
+
+Thứ tự kế tiếp của OPT16:
+
+1. Requirements dùng chung cả prompt/validator trên cùng snapshot (C).
+2. Discriminator B đi cùng role/type/provenance A tối thiểu; khác chuỗi không phải
+   conflict. Nếu chưa kiểm được thì giữ unverified/review, không giả semantic proof.
+3. Patch/issue_code, bỏ “independently”, cô lập legacy nhưng giữ historical parsers.
+4. Fallback common requirements và scope eligibility gate có audit false exclusion;
+   không xóa cặp khỏi benchmark40 hoặc đếm excluded như resolved/gold.
+5. Shadow routing trên mẫu dev/human reference có positives/hard cases, sau đó mới
+   selective calls; lấy audit nhóm không route, không chọn router bằng held-out.
+
+2/40 profile identified chưa đại diện5% pool. Đo train theo pairs và unique records
+để ưu tiên profile;18 schema retries cũ do explanation, chưa phải bằng chứng patch
+sẽ chữa schema. Các mục triển khai OPT16 vẫn chưa tick, K22 không API/code.
