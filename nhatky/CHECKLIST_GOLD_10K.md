@@ -366,6 +366,16 @@ Bằng chứng local: `artifacts/hhtech-cost-pilot-2026-10-29/cost-summary.json`
 
 ## 8. Ledger hoàn thành và commit
 
+**Quy tắc nhật ký từ 30/10/2026:** mỗi task lớn/lần thử/đổi phương án phải được ghi
+trong `nhatky/YYYY-MM-DD.md`, có ID `YYYY-MM-DD/K01`, `K02`… tăng trong ngày.
+Mỗi mục ghi mục tiêu, ngày chạy và ngày kiểm lại (nếu khác), phiên bản/đầu vào,
+cách đo, expected → observed, số liệu và nguồn, lỗi/giới hạn, phương án/rẽ nhánh
+cùng trạng thái PROPOSED/AGREED/IMPLEMENTED/REJECTED/DEFERRED, việc tiếp theo và
+commit liên quan. Số đo thật, người dùng báo và ước tính phải tách rõ. Ghi bù phải
+nói rõ, correction bổ sung mục mới thay vì xóa lịch sử. Nhật ký vẫn local theo
+quy ước Git ở đầu file; không force-add dữ liệu hay credentials. Mẫu và các nhật ký
+ngày nằm trong folder `nhatky`, không đòi hỏi thay đổi ignore để áp dụng quy tắc.
+
 | Task | Trạng thái | Evidence / giới hạn | Commit |
 |---|---|---|---|
 | G00 | PASS | Checklist/gates, local links và ignore isolation PASS | `63faa17` |
