@@ -447,8 +447,12 @@ model runtime. Cần setup mới vì implementation hash đã đổi; không ch�
 cũ như thể vẫn tương thích. Xem
 [phân tích trước test](../docs/haiku-sonnet-pretest-analysis.md).
 **Thứ tự mới nhất sau G05l:** chờ user xem 40 nhãn cũ đã khóa, sau đó chạy Sonnet/Opus
-mới rồi Haiku/Sonnet mới trên đúng tập đó. Chưa chạy hai lượt này; quyền model/key
-và launch setup vẫn cần chuẩn bị, không tự replay run cũ.
+mới rồi Haiku/Sonnet mới trên đúng tập đó. K10–K13 đã tích hợp compact/profile,
+role keys, timing/cache và chuẩn bị sáu setup mới có execution ID độc lập; cả6
+preflight offline PASS. Full1022 PASS/1 Windows skip, Ruff181 PASS. Xem
+[hướng dẫn chạy mới](../docs/optimized-pipeline-v2.md) và checklist tối ưu.
+Chưa chạy API hai pipeline này; quyền model/key, tariff và paid smoke vẫn chờ.
+Không tự replay run cũ hoặc lấy test phần mềm thay quality/reference.
 Giảm chi phí và lỗi trước scale, theo G05e–G05g và
 [phân tích chi phí/Jev](../docs/labeling-cost-latency-review.md). Đã test live 100 cặp
 và có 63 cặp đủ để Sơn/Long xem, run `labeling-timing-100-v1`; 37 technical failures

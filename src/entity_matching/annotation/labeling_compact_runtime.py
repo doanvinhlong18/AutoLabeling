@@ -28,6 +28,7 @@ from entity_matching.annotation.labeling_compact_contracts import (
 )
 from entity_matching.annotation.labeling_diagnostics import validation_diagnostics
 from entity_matching.annotation.labeling_profiles import (
+    COMPUTED_FIELDS,
     assess_profile,
     load_profiles,
     pair_profile,
@@ -50,7 +51,7 @@ Reasons: match=identity_supported; non_match=identity_conflict; unknown=insuffic
 or evidence_conflict. Explain briefly. Return JSON only, with no markdown or extra fields.
 """
 DECISION_FORMAT = """Decision keys: label, reason_code, evidence_ids, explanation, attributes(optional).
-attributes entries: {"side":"left","key":"brand","source":"L0","quote":"exact substring"}
+attributes entries preferably: ["L0","brand","unique exact substring"]
 or {"side":"right","key":"brand","fact_id":"F0"}. No hashes or offsets in output.
 Example: {"label":"unknown","reason_code":"insufficient_evidence","evidence_ids":["L0","R0"],
 "explanation":"Identity evidence incomplete.","attributes":[]}.
@@ -169,9 +170,15 @@ def context(item, batch, profiles, *, cache=None):
         "keys": sorted(profile_keys(profiles))
         if profile is None
         else sorted(
-            set().union(*[set(v) for v in requirements.values()]) | {"brand", "manufacturer_model"}
+            set().union(*[set(v) for v in requirements.values()])
+            | {"brand", "manufacturer_model", "product_line", "material", "material_grade"}
         ),
     }
+    applicable_groups = set().union(*[set(v) for v in requirements.values()]) & set(COMPUTED_FIELDS)
+    if applicable_groups:
+        profile_prompt["computed_groups"] = {
+            k: COMPUTED_FIELDS[k] for k in sorted(applicable_groups)
+        }
     payload = {
         "evidence_flags": sorted(source_quantity_flags(item)),
         "evidence": [

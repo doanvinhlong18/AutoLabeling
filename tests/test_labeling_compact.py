@@ -162,6 +162,20 @@ def test_quote_offsets_are_backend_owned_unicode_codepoints(tmp_path):
     assert fact.span.text_sha256 == text_sha256("🧪 Nước ngọt AX")
 
 
+def test_short_quote_triplets_preserve_explicit_source_side(tmp_path):
+    def mutate(role, value, messages, index):
+        if role == "annotator":
+            value["attributes"] = [
+                ["L0", "manufacturer_model", "F0"],
+                ["R0", "manufacturer_model", "F0"],
+            ]
+        return value
+
+    *_, results = run(tmp_path, CompactFixture(mutate))
+    facts = results[0].initial_profile.facts
+    assert [f.side for f in facts] == ["left", "right"] and all(f.value == "F0" for f in facts)
+
+
 @pytest.mark.parametrize(
     "kind,code",
     [

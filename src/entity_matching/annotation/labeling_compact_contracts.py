@@ -17,6 +17,27 @@ class CompactClaim(AnnotationContract):
     quote: str | None = Field(default=None, min_length=1, max_length=200, repr=False)
     fact_id: str | None = Field(default=None, min_length=1, max_length=16)
 
+    @model_validator(mode="before")
+    @classmethod
+    def quote_triplet(cls, value):
+        if isinstance(value, (list, tuple)):
+            if (
+                len(value) != 3
+                or not isinstance(value[0], str)
+                or value[0] not in {"L0", "L1", "R0", "R1"}
+            ):
+                raise ValueError(
+                    "Quote triplets require an allowed source, attribute key and quote"
+                )
+            source, key, quote = value
+            return {
+                "side": "left" if source.startswith("L") else "right",
+                "source": source,
+                "key": key,
+                "quote": quote,
+            }
+        return value
+
     @model_validator(mode="after")
     def reference_shape(self):
         if self.fact_id is not None:

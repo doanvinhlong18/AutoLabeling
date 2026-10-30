@@ -1,5 +1,9 @@
 # Chạy model và hai người kiểm duyệt — batch train 50 cặp
 
+**Đường chạy hiện tại:** dùng [pipeline tối ưu v2](optimized-pipeline-v2.md)
+và `scripts/Run-Optimized40.ps1` cho bộ40 đã khóa. Các lệnh50 dưới đây chỉ là
+hướng dẫn lịch sử; không dùng lại launch cũ sau khi implementation đổi.
+
 **Lưu ý phiên bản 30/10/2026:** diagnostics theo field/attempt đã đổi implementation
 hash. Setup/launch pin cũ được giữ để bảo toàn lịch sử; cần setup mới hoặc upgrade
 có audit trước chạy lại. Chưa đổi binding sang Haiku labeler / Sonnet Agent.

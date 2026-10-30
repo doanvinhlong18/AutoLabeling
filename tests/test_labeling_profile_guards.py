@@ -89,3 +89,43 @@ def test_no_pack_total_collapse_model_digit_conversion_or_axis_reordering():
     assert canonical_claim_value("net_content_per_base_item", "500 g") == canonical_claim_value(
         "net_content_per_base_item", "0,5 kg"
     )
+
+
+@pytest.mark.parametrize("omit_pitch", [False, True])
+def test_full_generic_profile_coverage_still_requires_each_thread_specification(
+    tmp_path, omit_pitch
+):
+    name = "Bu lông không thương hiệu tiêu chuẩn STD-FIXTURE-1 thép mạ kẽm hệ M M8 bước 1,25 mm dài 20 mm đầu lục giác cấp 8.8 1 chiếc"
+    fields = {
+        "product_type": "Bu lông",
+        "sellable_unit": "chiếc",
+        "pack_structure": "1 chiếc",
+        "standard_identity": "STD-FIXTURE-1",
+        "material_or_grade": "thép",
+        "surface_finish": "mạ kẽm",
+        "thread_system": "hệ M",
+        "thread_diameter": "M8",
+        "thread_pitch": "1,25 mm",
+        "length": "20 mm",
+        "head_drive_type": "đầu lục giác",
+        "strength_class": "8.8",
+    }
+
+    def mutate(role, value, messages, index):
+        if role == "annotator":
+            value.update(
+                label="match",
+                reason_code="identity_supported",
+                attributes=[
+                    [src, key, quote]
+                    for side, src in [("left", "L0"), ("right", "R0")]
+                    for key, quote in fields.items()
+                    if not (omit_pitch and side == "right" and key == "thread_pitch")
+                ],
+            )
+        return value
+
+    *_, results = run(tmp_path, CompactFixture(mutate), fixture_batch(name, name))
+    assert results[0].agent_profile.identity_coverage_complete is not omit_pitch
+    assert results[0].routing == ("policy_review" if omit_pitch else "human_review")
+    assert not results[0].agent_profile.label_truth_verified and not results[0].gold_approved

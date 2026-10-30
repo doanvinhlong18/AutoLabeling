@@ -56,13 +56,14 @@ Human/gold protocol cuối vẫn phải xử lý flag, không lấy technical yi
 ## Đo offline trên đúng40 đã khóa
 
 - Rich first-call Sonnet text: trung bình **12.895,025 bytes**.
-- Compact first-call text: trung bình **3.424,525 bytes**, tối đa **3.704 bytes**.
-- Giảm **73,44% UTF-8 text bytes**. Chưa đo token, model latency hay tiền mới.
+- Compact first-call text sau K13: trung bình **3.413,925 bytes**, tối đa **3.685 bytes**.
+- Giảm **73,53% UTF-8 text bytes**. Chưa đo token, model latency hay tiền mới.
 - Resolver: **2 identified / 38 unsupported**. Tập40 không đại diện bảy nhóm phổ biến;
   phần lớn vẫn cần guideline chung. Không dùng phép thử này để claim precision hay
   coverage của bảy profile trên toàn catalog.
 - Source/bundle40 không đổi. Aggregate local:
-  `artifacts/compact-profile-offline-2026-10-30/summary.json`.
+  `artifacts/compact-profile-offline-2026-10-30/summary-final-v2.json`.
+  `summary.json` giữ phép đo K11 trước thay đổi format cuối.
 
 ## Giới hạn và bước tiếp
 
@@ -102,3 +103,55 @@ final, retry attribution và not-entered tách nhau. End-to-end đếm thêm pol
 không gọi mọi review-ready là identity đã được kiểm. Agent keep/revise action counts
 tách khỏi số thay đổi nhãn. Provider usage tách total/read/write/uncached và thiếu
 usage; metadata cache sai kiểu không được log thô hay dùng làm bill hợp lệ.
+
+## Setup đã chuẩn bị và cách chạy — K13
+
+Đã tạo sáu setup trong `data/annotation/optimized-comparison-40-v1`: hai pipeline,
+mỗi pipeline có smoke2 cặp và hai lượt độc lập40 cặp. Index metadata trong
+`configs/annotation/optimized40_launches.v1.json` pin manifest, code/config/profile,
+policy mới và thứ tự cặp. Mỗi lượt có execution_id riêng, checkpoint/packet không
+được dùng chéo giữa R1/R2. Các setup này chưa gọi API, chưa tạo ledger chạy.
+
+Hai pipeline dùng cùng policy `material_goods.compact_policy.v1`; guideline mới
+có phụ lục thuộc tính bắt buộc cho người duyệt. Guideline/bundle/nhãn cũ giữ nguyên.
+So sánh mới–cũ vì vậy có thay đổi contract/policy, không chỉ thay đổi model.
+Thuộc tính quote có thể trả bằng triplet `[source,key,quote]`, backend suy side và
+bind span/hash; nhóm thuộc tính tổng hợp được suy coverage từ các facts cụ thể.
+
+Từ repo, không cần activate venv; `uv` dùng môi trường đã khóa. Kiểm tra miễn phí:
+
+```powershell
+.\scripts\Run-Optimized40.ps1 -Pipeline SonnetOpus
+.\scripts\Run-Optimized40.ps1 -Pipeline HaikuSonnet -Smoke
+```
+
+Mặc định chỉ preflight, không đọc `.env`, không gọi mạng. Chỉ sau khi xem xong40
+nhãn cũ, xác nhận key đúng quyền và ghi meter trước chạy, mới dùng `-Live`:
+
+```powershell
+.\scripts\Run-Optimized40.ps1 -Pipeline SonnetOpus -Smoke -Live
+# Kiểm smoke/binding/usage và meter trước khi chạy dòng kế tiếp.
+.\scripts\Run-Optimized40.ps1 -Pipeline SonnetOpus -Round 1 -Live
+# Sau báo cáo Sonnet/Opus và kiểm lại quyền của hai key cho pipeline kế tiếp:
+.\scripts\Run-Optimized40.ps1 -Pipeline HaikuSonnet -Smoke -Live
+.\scripts\Run-Optimized40.ps1 -Pipeline HaikuSonnet -Round 1 -Live
+```
+
+Mỗi lệnh chỉ chạy một job; không tự nối lượt. `-Round 2` là lượt mới, gọi lại
+Round1 là resume cùng checkpoint. Smoke lấy hai cặp đầu của40 nên có overlap cần
+báo cáo riêng. API_KEY_LLM luôn cho labeler, API_KEY_AGENT cho Agent; quyền/model
+ID/tariff gateway vẫn NOT_TESTED. Smoke tối đa6 calls/60k total tokens; mỗi lượt40
+tối đa120 calls/600k tokens, output512/768, shared retry1/cặp, tools0, workers4.
+Local caps không phải trần tiền; không bật hàng loạt trước khi kiểm bill smoke.
+
+Sau chạy, báo cáo tại `<job>/run/report.json`, usage tại `calls.json`, kết quả tại
+`results.json`, trang review riêng tại `reviewer-01.html` / `reviewer-02.html`.
+Các file này chỉ được tạo khi job đã chạy; trang40 cũ đang mở vẫn là kết quả cũ.
+Setup mới trên máy khác cần tạo root/index mới bằng `emlab prepare-optimized40
+--output <new-root> --index <new-index>`, rồi truyền `-Index` cho script; không
+sửa pin hoặc overwrite setup hiện có. Thay code/prompt cũng phải tạo setup mới.
+
+Kiểm cuối K13: focused53 PASS, full1022 PASS/1 Windows symlink skip, Ruff181 files
+PASS, PowerShell AST và preflight thực PASS. Sáu setup verify, frozen40/source
+ledger không đổi, cả4 archived review packets v1 giữ hash. Fixtures kiểm export/
+import và chống dùng chéo run; chưa thay cho browser QA của dữ liệu model thật.

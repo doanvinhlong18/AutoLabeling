@@ -107,6 +107,12 @@ def write_labeling_setup(output, batch, config, *, source_workset=None):
         batch = LabelingBatch.model_validate_json(batch.model_dump_json())
         config = parse_labeling_config(config.model_dump_json())
         validate_protocol(config)
+        if (
+            batch.data_kind == "business"
+            and isinstance(config, OptimizedLabelingConfig)
+            and config.execution_id is None
+        ):
+            raise ValueError("Versioned business runs require an execution ID")
         if len(batch.items) > config.max_pairs or (
             config.provider == "fixture" and batch.data_kind != "fabricated"
         ):
@@ -146,6 +152,8 @@ def write_labeling_setup(output, batch, config, *, source_workset=None):
             "api_calls": 0,
             "requires_explicit_live_launch": True,
         }
+        if isinstance(config, OptimizedLabelingConfig):
+            manifest["execution_id"] = config.execution_id
         write_json(partial / "manifest.json", manifest)
         os.rename(partial, output)
         return {
@@ -229,6 +237,11 @@ def load_labeling_setup(directory, *, expected_manifest_sha256):
         batch = LabelingBatch.model_validate_json((root / "batch.json").read_bytes())
         config = parse_labeling_config((root / "config.json").read_bytes())
         validate_protocol(config)
+        if (
+            isinstance(config, OptimizedLabelingConfig)
+            and manifest.get("execution_id") != config.execution_id
+        ):
+            raise ValueError("Execution ID binding failed")
         if (
             contract_sha256(batch) != manifest["batch_sha256"]
             or contract_sha256(config) != manifest["config_sha256"]
@@ -369,6 +382,11 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, wo
         )
         for reviewer in ("reviewer-01", "reviewer-02"):
             packet_class = CompactWorkReviewPacket if compact_config(config) else WorkReviewPacket
+            extra = (
+                {"execution_id": config.execution_id or "fixture-unscoped"}
+                if compact_config(config)
+                else {}
+            )
             packet = packet_class(
                 reviewer_id=reviewer,
                 created_at=created,
@@ -376,6 +394,7 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, wo
                 guideline=batch.guideline,
                 items=tuple(i for i, _ in ready),
                 results=tuple(r for _, r in ready),
+                **extra,
             )
             archive = root / "review-packets"
             archive.mkdir(exist_ok=True)
@@ -415,6 +434,8 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, wo
     if compact_config(config):
         report["schema_version"] = "candidate_labeling_run_report.v2"
         report["protocol"] = config.protocol
+        report["execution_id"] = config.execution_id
+        report["models"] = {"llm": config.annotator_model, "agent": config.agent_model}
         report["identity_profile_sha256"] = config.profile_config_sha256
         report["timing"] = observation_report(db)
         report["stage_metrics"] = stage_report(db, len(batch.items))
@@ -583,6 +604,10 @@ def import_labeling_review(directory, submission_path, *, expected_manifest_sha2
             )
             if packet.batch_sha256 != contract_sha256(batch):
                 raise ValueError
+            if compact_config(config) and packet.execution_id != (
+                config.execution_id or "fixture-unscoped"
+            ):
+                raise ValueError("Review execution binding failed")
             for item, result in zip(packet.items, packet.results, strict=True):
                 row = db.execute(
                     "SELECT status,result FROM pairs WHERE item_sha256=?", (contract_sha256(item),)

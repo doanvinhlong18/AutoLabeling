@@ -52,6 +52,7 @@ class WorkHumanReview(AnnotationContract):
 class CompactWorkReviewPacket(WorkReviewPacket):
     schema_version: Literal["candidate_review_packet.v2"] = "candidate_review_packet.v2"
     results: tuple[CompactLabelingResult, ...] = Field(min_length=1, repr=False)
+    execution_id: str = Field(min_length=3, max_length=80)
 
 
 def parse_work_review_packet(value):

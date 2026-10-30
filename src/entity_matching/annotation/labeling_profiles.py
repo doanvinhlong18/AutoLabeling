@@ -84,6 +84,18 @@ SUBTYPE_REQUIRED = {
 }
 
 
+COMPUTED_FIELDS = {
+    "industrial_identity_path": "backend derives from brand or explicit unbranded + standard; cite underlying facts",
+    "subtype_dimensions": "backend derives from concrete subtype dimensions",
+    "subtype_variant": "backend derives from concrete subtype variant facts",
+    "brand_both_sides": "cite brand on each side",
+    "manufacturer_model_or_product_line": "cite manufacturer_model or product_line",
+    "material_or_grade": "cite material or material_grade",
+    "relevant_formulation_variant": "cite formulation_variant",
+    "relevant_food_variant": "cite formulation_variant",
+}
+
+
 def load_profiles(pin, path=PROFILE_PATH):
     raw = path.read_bytes().decode("utf-8")
     if text_sha256(raw) != pin or pin != PROFILE_PIN:
@@ -165,7 +177,20 @@ def assess_profile(item, facts, profiles, pin):
         for s in ("left", "right")
     }
     for side in ("left", "right"):
-        present = set(values[side])
+        present = set(values[side]) - set(COMPUTED_FIELDS)
+        if "manufacturer_model" in present or "product_line" in present:
+            present.add("manufacturer_model_or_product_line")
+        if (
+            "material" in present
+            or "material_grade" in present
+            or "material_or_grade" in values[side]
+        ):
+            present.add("material_or_grade")
+        if "formulation_variant" in present:
+            present |= {"relevant_formulation_variant", "relevant_food_variant"}
+        subtype = left_type if side == "left" else right_type
+        if subtype is not None and SUBTYPE_REQUIRED[subtype] <= present:
+            present.add("subtype_variant")
         # Abstract coverage groups are backend conclusions, never fabricated source facts.
         if profile in {"steel_sheet_bar", "pipe_fitting", "fastener"}:
             if (
@@ -202,6 +227,17 @@ def assess_profile(item, facts, profiles, pin):
         missing[side] = tuple(sorted(required[side] - present))
     if any(missing.values()):
         issues.add("required_identity_evidence_not_verified")
+    for group, alternatives in (
+        ("manufacturer_model_or_product_line", {"manufacturer_model", "product_line"}),
+        ("material_or_grade", {"material", "material_grade", "material_or_grade"}),
+    ):
+        if group in required["left"] or group in required["right"]:
+            left_paths, right_paths = (
+                set(values["left"]) & alternatives,
+                set(values["right"]) & alternatives,
+            )
+            if left_paths and right_paths and not left_paths & right_paths:
+                issues.add("identity_alternative_path_not_aligned")
     # Values are claims with exact sources, not verified semantic equivalences.
     # Disagreement flags route review; they do not automatically assign non_match.
     if status == "identified" and left_type != right_type:

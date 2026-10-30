@@ -49,6 +49,9 @@ class OptimizedLabelingConfig(LabelingConfig):
     annotator_model: Literal["claude-haiku-5-5", "claude-sonnet-5-5"] = "claude-sonnet-5-5"
     agent_model: Literal["claude-sonnet-5-5", "claude-opus-5-5"] = "claude-opus-5-5"
     protocol: Literal["evidence.v1", "compact_profile.v1"] = "evidence.v1"
+    execution_id: str | None = Field(
+        default=None, min_length=3, max_length=80, pattern=r"^[a-z0-9][a-z0-9_-]+$"
+    )
     profile_config_sha256: Sha256 | None = None
     annotator_output_tokens: int | None = Field(default=None, ge=128, le=4096)
     agent_output_tokens: int | None = Field(default=None, ge=128, le=4096)

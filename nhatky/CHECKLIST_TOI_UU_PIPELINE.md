@@ -10,7 +10,8 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
   validation hoặc đổi technical error thành unknown để tăng số đẹp.
 - Chốt bảy profile trong [bảng thuộc tính v1](../docs/required-identity-attributes-v1.md)
   và [config](../configs/annotation/identity_profiles.v1.json). Profile đã chốt thiết
-  kế; runtime integration/calibration chưa làm, auto-rule labels vẫn tắt.
+  kế; runtime source/coverage đã tích hợp, quality calibration chưa làm,
+  auto-rule labels vẫn tắt.
 - Dùng đúng bundle40 đã khóa: user review cũ → Sonnet/Opus mới → Haiku/Sonnet mới.
   Cả hai cấu hình mới dùng cùng evidence/policy/contract/tool/retry/concurrency;
   không so kết quả mới với cũ rồi quy riêng tác động model. Đây là so hai pipeline.
@@ -25,7 +26,8 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
   dev/heldout để chốt profile. Keyword probes không phải phân loại đã xác minh.
 - [x] OPT-01 — Bảng thuộc tính bảy nhóm và chính sách chung đã chốt thiết kế v1.
   Required để match, conditional theo subtype, generic-industrial path tường minh;
-  không suy pack=1 hoặc generic từ thiếu brand. Config chưa được runtime load.
+  không suy pack=1 hoặc generic từ thiếu brand. K11–K13 đã nối runtime qua binding
+  riêng pin design immutable; không sửa artifact design cũ.
 - [x] OPT-02 — Diagnostics theo field/attempt và native finish/stop đã triển khai:
   956 tests pass/1 Windows skip, Ruff pass ở commit `b4b805c`. Đây là fixtures,
   chưa có log diagnostics chi tiết từ model thật. Retry nguồn không được bật.
@@ -45,14 +47,15 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
   Config v2 riêng giữ serialized contract v1; fixture kiểm cả Sonnet ở hai role.
 - [ ] Xác minh model ID/quyền và tariff HH Tech cho từng profile. Key đã đổi sang
   Haiku/Sonnet không chứng minh còn quyền Opus. Không silent fallback model.
-- [ ] Setup/launch manifest mới, bind code/config/profile/prompt/selection hashes;
+- [x] Setup/launch manifest mới, bind code/config/profile/prompt/selection hashes;
   run IDs/ledgers riêng, không sửa chữ ký cũ hoặc resume để giả một lượt lặp mới.
-- [ ] Offline preflight không network; báo model/role/key-variable-name, số cặp,
+- [x] Offline preflight không network; báo model/role/key-variable-name, số cặp,
   caps và hashes; không có raw name/tenant/unit values hay secret.
 - **DoD:** fixtures đúng key/role, model mismatch fail-closed; pins/replay/40 identity
   kiểm được. Commit riêng scope provider/contracts sau focused/full checks.
-  Mốc K10: focused43/full963 PASS/1 Windows skip, Ruff171 files PASS. Setup live40
-  và quyền model/tariff còn pending; chưa đánh dấu toàn OPT05 hoàn tất.
+  Mốc K10: focused43/full963 PASS/1 Windows skip, Ruff171 files PASS. K13 đã tạo
+  sáu setup độc lập (2 pipeline × smoke/R1/R2), preflight thực PASS, không API/key
+  access. Quyền model/tariff còn pending; chưa đánh dấu toàn OPT05 hoàn tất.
 
 ### OPT-06 — Profile resolution và evidence coverage
 
@@ -70,11 +73,12 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
   profile version; kiểm cross-tenant isolation và reuse giữa workers. Cache local
   không tự giảm token nếu vẫn gửi lại full facts; không cache judgment để giả lượt
   sinh độc lập trong benchmark lặp.
-- [ ] Fixture cases: unit thiếu nhưng tên đủ pack; chỉ cái/hộp; pack x12 một phía;
+- [x] Fixture cases: unit thiếu nhưng tên đủ pack; chỉ cái/hộp; pack x12 một phía;
   mass/volume hay tổng/per-item khác role; số trong model; đa chiều; generic-standard
   đủ/thiếu spec; ngoài profile; mâu thuẫn name/unit.
-  K11 đã kiểm source/quote/unit/pack/fallback và7 resolver cases; bổ sung explicit
-  generic-path và scalar/orientation guards trong task kiểm chứng kế tiếp.
+  K11–K13 đã kiểm source/quote/unit/pack/fallback, scalar/orientation, generic path
+  đủ/thiếu pitch và coverage từ facts cụ thể. Đây là fabricated software fixtures,
+  chưa có precision extractor/profile trên corpus hoặc bảo đảm semantic roles.
 - **DoD:** không thay nghĩa missing/observed của schema cũ; profile fields mới có
   contract version riêng. Report coverage/unsupported trên40, không ép phủ100%.
   K11: runtime binding riêng pin design immutable, 2/40 identified và 38 unsupported;
@@ -132,14 +136,20 @@ Người dùng ủy quyền chốt bảng thuộc tính và lập checklist; **t
 
 ### OPT-09 — Kiểm chứng offline và độ toàn vẹn
 
-- [ ] Mỗi logical step chạy focused tests và Ruff cho Python đổi; dependencies qua
+- [x] Mỗi logical step chạy focused tests và Ruff cho Python đổi; dependencies qua
   uv sync --locked; cuối task uv run --locked pytest -q, ruff check ., ruff format
   --check ., git diff --check. Fixtures fabricated, không copy raw rows vào tests/Git.
-- [ ] Replay manifest40, source pins và exact pair order; kiểm hash ledger/bundle cũ
+- [x] Replay manifest40, source pins và exact pair order; kiểm hash ledger/bundle cũ
   không đổi. Two-reviewer drafts không overwrite, archive report trước/sau.
-- [ ] Export/import UI và provenance vẫn đúng sau compact; không hiển thị Agent đã
-  review nếu không có actual Agent judgment. Không auto-approve gold.
+- [x] Export/import UI và provenance vẫn đúng sau compact; không hiển thị Agent đã
+  review nếu không có actual Agent judgment. Không auto-approve gold. Fixture
+  export/import và v1 replay PASS; browser QA sau dữ liệu model thật còn chờ.
 - **DoD:** checks pass, new setup pin ready; commit code/docs/checklist sau task lớn.
+  K13: focused53/full1022 PASS/1 Windows skip, Ruff181 PASS, uv sync --locked và
+  PowerShell AST PASS; cả6 job preflight PASS, không ledger/API call.4 archived v1
+  packet hashes và source ledger giữ nguyên. Báo cáo offline cuối giảm73,53% mean
+  first-call text bytes, không phải token/tiền. Xem
+  [hướng dẫn mới](../docs/optimized-pipeline-v2.md); smoke/quyền/bill vẫn OPT10.
 
 ### OPT-10 — Smoke binding và khóa budget
 
@@ -206,3 +216,8 @@ Sau mỗi task ghi ngày, ID lần kiểm, expected→observed, lệnh/số đo,
 rẽ nhánh và commit. Nhật ký hiện tại: 30/10 K09 chốt bảng và checklist này.
 Không tick việc tích hợp/quality chưa có bằng chứng. Bản ghi dữ liệu và nhật ký
 ngày vẫn ngoài Git; hai checklist được allowlist riêng để team theo dõi.
+
+Mốc hoàn thành offline 30/10: K10 `b5b0187` role binding; K11 `fc4bdcb` compact/
+profiles; K12 `282f126` timing/cache; K13 setup độc lập + execution binding +
+source/coverage guards + verification cuối. API thật, human reference và quality
+gates chưa hoàn thành; không scale10k trước các gate OPT10–12.

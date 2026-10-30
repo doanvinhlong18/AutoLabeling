@@ -26,6 +26,97 @@ def register_labeling_commands(app):
     app.command("prepare-labeling")(prepare_command)
     app.command("labeling-demo")(demo_command)
     app.command("import-labeling-review")(import_command)
+    app.command("prepare-optimized40")(prepare_optimized_command)
+    app.command("optimized-preflight")(optimized_preflight_command)
+    app.command("run-optimized40")(optimized_run_command)
+
+
+def prepare_optimized_command(
+    output: Annotated[Path, typer.Option()] = Path("data/annotation/optimized-comparison-40-v1"),
+    index: Annotated[Path, typer.Option()] = Path(
+        "configs/annotation/optimized40_launches.v1.json"
+    ),
+):
+    """Prepare independent run/smoke roots from the frozen40; no network or env reads."""
+    from entity_matching.annotation.labeling_optimized_setup import prepare_optimized_comparison
+
+    try:
+        report = prepare_optimized_comparison(output, index)
+    except (LabelingPipelineError, ValueError, TypeError, KeyError, OSError):
+        _error()
+    typer.echo(json.dumps(report, indent=2))
+
+
+def optimized_preflight_command(
+    run_id: Annotated[str, typer.Option()],
+    index: Annotated[Path, typer.Option()] = Path(
+        "configs/annotation/optimized40_launches.v1.json"
+    ),
+):
+    """Verify selection, execution/config/code and role binding, never inspect keys."""
+    from entity_matching.annotation.labeling_optimized_setup import resolve_optimized_job
+
+    try:
+        root, pin, config, count = resolve_optimized_job(index, run_id)
+    except (LabelingPipelineError, ValueError, TypeError, KeyError, OSError):
+        _error()
+    typer.echo(
+        json.dumps(
+            {
+                "status": "OFFLINE_VERIFIED",
+                "job": run_id,
+                "execution_id": config.execution_id,
+                "pairs": count,
+                "setup_manifest_sha256": pin,
+                "models": {"llm": config.annotator_model, "agent": config.agent_model},
+                "credentials": {
+                    "annotator": "API_KEY_LLM",
+                    "agent": "API_KEY_AGENT",
+                    "status": "NOT_TESTED",
+                },
+                "caps": {
+                    "calls": config.max_calls,
+                    "total_tokens": config.max_total_tokens,
+                    "output_by_role": {
+                        r: output_token_limit(config, r) for r in ("annotator", "agent")
+                    },
+                },
+                "api_calls_this_command": 0,
+                "checkpoint_present": (root / "run/ledger.sqlite3").is_file(),
+                "cost_usd": None,
+                "gold_pairs": 0,
+            },
+            indent=2,
+        )
+    )
+
+
+def optimized_run_command(
+    run_id: Annotated[str, typer.Option()],
+    index: Annotated[Path, typer.Option()] = Path(
+        "configs/annotation/optimized40_launches.v1.json"
+    ),
+    live: Annotated[bool, typer.Option()] = False,
+    max_new_pairs: Annotated[int | None, typer.Option(min=1, max=40)] = None,
+    workers: Annotated[int, typer.Option(min=1, max=4)] = 4,
+):
+    """One explicit optimized run; no automatic smoke/batch/repetition chain."""
+    from entity_matching.annotation.labeling_optimized_setup import resolve_optimized_job
+
+    try:
+        root, pin, _, count = resolve_optimized_job(index, run_id, validate_setup=False)
+        if max_new_pairs is not None and max_new_pairs > count:
+            raise ValueError("Operator limit exceeds this job")
+        report = run_labeling_setup(
+            root,
+            expected_manifest_sha256=pin,
+            live=live,
+            max_new_pairs=max_new_pairs,
+            workers=workers,
+        )
+    except (LabelingPipelineError, ValueError, TypeError, KeyError, OSError, sqlite3.Error):
+        _error()
+    typer.echo(json.dumps(report, indent=2))
 
 
 def _launch(path):
