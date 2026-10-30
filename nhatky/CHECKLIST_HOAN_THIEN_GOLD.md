@@ -1,7 +1,7 @@
 # Checklist hoàn thiện dataset — đo trước, mở rộng sau
 
 Ngày chốt: **30/10/2026, Asia/Saigon — K26**. Version `gold-completion.plan.v1`.
-Trạng thái: **PLAN_READY, chưa nghiệm thu chất lượng**. Đây là workboard ưu tiên
+Trạng thái: **IN_PROGRESS HT-00/01, chưa nghiệm thu chất lượng**. Đây là workboard ưu tiên
 mới sau đánh giá K26; các checklist cũ giữ lịch sử, không tự kế thừa checkbox PASS.
 
 ## Mục tiêu và ranh giới
@@ -41,12 +41,18 @@ Sonnet–Sonnet v4 và không phải chi phí 10k gold. API cost lịch sử v�
 
 - [ ] Sơn/Long xác nhận identity level sellable SKU, scope hàng hóa, generic path,
   pack hierarchy, cách giữ unknown/unresolved và ai xử lý bất đồng nghiệp vụ.
-- [ ] Lập bảng tham số có value/owner/version/status. Giá trị chưa biết ghi TO_SET;
+- [x] Lập bảng tham số có value/owner/version/status. Giá trị chưa biết ghi TO_SET;
   phải có trước bước phụ thuộc, không tự điền bằng phỏng đoán để tick PASS.
 - [ ] Khóa code/config/policy/model/prompt/sampling versions cho từng phép so;
   ghi các thay đổi được phép, không đổi nhiều yếu tố rồi quy kết riêng Agent/model.
-- [ ] Ghi pause/rollback/escalation criteria và quyền quyết định QA/release.
+- [x] Ghi pause/rollback/escalation criteria và quyền quyết định QA/release;
+  registry giữ adjudicator/QA/release authority chưa phân công là null.
 - **DoD:** quyết định có provenance; HT-01–04 có thể bắt đầu, chưa cho sản xuất.
+
+**K27 (30/10):** [registry versioned](../configs/annotation/completion_gates.v1.json)
+đã ghi quyết định user chấp nhận và TO_SET có owner/deadline. Chưa chốt applicability
+pack/generic, quality floors, coverage reference, budget hay nhân sự QA/release.
+Source/config/policy/code pins đã khóa riêng cho audit, chưa khóa các trial model.
 
 | Tham số cần chốt | Thời điểm chậm nhất |
 |---|---|
@@ -63,6 +69,9 @@ mà mẫu không đủ chứng minh rồi coi 0 observed errors là đạt tuy�
 
 ## HT-01 — Audit dữ liệu và tạo các frame mới
 
+- [x] Read-only census + plan audit train 300 cặp có seed/N_h/n_h/xác suất,
+  parent groups và exposure tags; replay nguồn pinned PASS. Đây là chuẩn bị audit,
+  chưa phải human audit hoặc reference mới. Xem [bàn giao K27](../docs/completion-audit-handoff.md).
 - [ ] Dùng train frame được phép; scope/type audit người trên mẫu có xác suất,
   lưu strata/probability/seed. Báo cả pair-level và unique-record-level.
 - [ ] Kiểm scope rules: sampled would-exclude và would-keep, đo false exclusion;
@@ -79,6 +88,13 @@ mà mẫu không đủ chứng minh rồi coi 0 observed errors là đạt tuy�
 - **Đầu ra/DoD:** frame manifest pinned, sampling report, coverage khả thi;
   chưa có đủ class coverage thì chưa bắt đầu so chất lượng model.
 
+**K27:** 8.000 cặp / 8.496 records / 545 parent groups; largest group 98 cặp.
+Audit lấy 50 would-exclude, 75 in-scope, 175 scope-review, gồm 35 strata / 184 groups.
+Giữ nguyên purpose train; sample là metadata draft, chưa có form/packet mới để duyệt.
+Đã phát hiện 147 would-exclude đều nằm trong registered exposure groups; bỏ cả
+những groups này còn 6.133 cặp nhưng 0 would-exclude. Thiết kế reference fresh cần
+xử lý capacity, không dùng audit có exposure rồi gọi independent blind reference.
+
 ## HT-02 — Guideline tối thiểu và chuẩn bị reviewer
 
 - [ ] Tái dùng guideline/forms/contracts đã có; chốt label definitions và các
@@ -89,9 +105,13 @@ mà mẫu không đủ chứng minh rồi coi 0 observed errors là đạt tuy�
   policy. Hàng rời/pack không áp dụng phải có căn cứ, không default pack = 1.
 - [ ] Thử training/calibration nhỏ cho hai người, không lộ nhãn máy/nhãn người kia;
   ghi exposure thật và thống nhất cách dùng guideline trước review diện rộng.
-- [ ] Chốt policy-change protocol: editorial hay semantic, affected slice,
+- [x] Chốt policy-change protocol: editorial hay semantic, affected slice,
   giữ/review lại các nhãn cũ, không âm thầm coi đã có cùng policy mới.
 - **DoD:** guideline v0, mẫu và protocol đủ dùng; không cần viết policy mọi nhóm.
+
+**K27:** tái dùng guideline evidence v0 và protocol migration đã có; registry/handoff
+ghi rõ compatibility review cho editorial, version/re-review cho semantic, không biết
+impact thì gắn cờ toàn batch/partition. Training hai người và packet mới còn chờ thực hiện.
 
 ## HT-03 — Human calibration mù và adjudication
 

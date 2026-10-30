@@ -1,0 +1,60 @@
+{
+  "schema_version": "gold_completion_gate_registry.v1",
+  "version": "completion-gates-2026-10-30.v1",
+  "status": "PLANNING_NOT_PRODUCTION_APPROVED",
+  "source": "user_accepted_completion_checklist_2026_10_30",
+  "accepted_design": {
+    "identity_level": "sellable_sku",
+    "matching_scope": "cross_company",
+    "pair_direction": "unordered",
+    "minimum_natural_unique_human_reviewed_resolved_pairs": 10000,
+    "optional_target_pairs": 30000,
+    "exclude_from_quota": ["unknown", "unresolved", "excluded", "technical_failure", "synthetic", "unreviewed_silver", "reversed_duplicate"],
+    "evidence_fields": ["raw.name", "trusted_unit_name_when_observed"],
+    "reference_protocol": "two_initial_blind_judgments_then_adjudication",
+    "train_protocol": "one_full_review_plus_second_risk_and_random_audit",
+    "annotator_model": "claude-sonnet-5-5",
+    "reviewer_model": "claude-sonnet-5-5",
+    "key_variables": {"annotator": "API_KEY_LLM", "reviewer": "API_KEY_AGENT"},
+    "gold_auto_approval": false,
+    "agent_required_for_all_pairs": false
+  },
+  "current_work": {
+    "stage": "HT-00_01_read_only_train_audit",
+    "api_calls_allowed": 0,
+    "purpose_change_allowed": false,
+    "human_judgments_created_by_controller": false,
+    "scope_signals_are_ground_truth": false,
+    "train_audit_is_independent_reference": false,
+    "planned_reviewers": ["reviewer-01", "reviewer-02"],
+    "adjudicator": null,
+    "qa_owner": null,
+    "release_authority": null
+  },
+  "pending_parameters": [
+    {"id": "scope_generic_and_pack_applicability", "value": null, "status": "TO_SET_FROM_HUMAN_CALIBRATION", "owner": "Son_and_Long", "deadline": "HT-02_before_reference_packet_release"},
+    {"id": "reference_sample_class_hard_group_coverage_and_sizes", "value": null, "status": "TO_SET_AFTER_CAPACITY_AUDIT", "owner": "Son_and_Long", "deadline": "HT-01_before_reference_packet_release"},
+    {"id": "quality_class_error_floors_confidence_and_degradation_margin", "value": null, "status": "TO_SET", "owner": "Son_and_Long", "deadline": "before_HT-06"},
+    {"id": "trial_calls_tokens_vnd_retry_and_repetition_caps", "value": null, "status": "TO_SET", "owner": "Son_and_Long", "deadline": "before_each_paid_trial"},
+    {"id": "human_capacity_and_optional_cost_per_minute", "value": null, "status": "TO_SET_FROM_TIMING", "owner": "Son_and_Long", "deadline": "before_HT-09"},
+    {"id": "release_class_hard_group_split_floors", "value": null, "status": "TO_SET_FROM_DEVELOPMENT", "owner": "Son_and_Long", "deadline": "before_HT-09"},
+    {"id": "audit_probability_error_threshold_and_expansion_schedule", "value": null, "status": "TO_SET_FROM_DEVELOPMENT", "owner": "Son_and_Long", "deadline": "before_HT-09"},
+    {"id": "adjudicator_qa_and_release_assignments", "value": null, "status": "TO_SET", "owner": "Son_and_Long", "deadline": "before_reference_adjudication_and_production"}
+  ],
+  "hold_rules": [
+    "hold_immediately_on_source_hash_scope_binding_privacy_or_leakage_failure",
+    "hold_sample_when_quota_or_positive_probability_strata_cannot_be_satisfied",
+    "never_switch_exposure_handling_or_shrink_quota_silently",
+    "hold_paid_trial_until_reference_and_trial_caps_are_ready",
+    "hold_quality_conclusion_if_class_coverage_or_precision_is_insufficient",
+    "hold_failed_qa_block_then_expand_audit_or_review_affected_slice_before_continue"
+  ],
+  "guideline_change_protocol": {
+    "old_judgments": "immutable_with_original_policy_version",
+    "editorial": "retain_only_after_documented_compatibility_review",
+    "semantic": "new_version_and_rereview_affected_pairs",
+    "unknown_impact": "flag_entire_affected_batch_or_partition_for_rereview",
+    "held_out_used_to_change_policy": "mark_exposure_and_invalidate_independent_evaluation_claim",
+    "rollback": "return_to_last_pinned_configuration_and_hold_affected_outputs_no_history_overwrite"
+  }
+}

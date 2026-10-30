@@ -1,0 +1,11 @@
+{
+  "schema_version": "train_audit_config.v1",
+  "version": "train-scope-profile-audit-300.v1",
+  "seed": 20261030,
+  "exposure_handling": "annotate_only",
+  "scope_quotas": {
+    "out_of_scope": 50,
+    "in_scope": 75,
+    "scope_review": 175
+  }
+}

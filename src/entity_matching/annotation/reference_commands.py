@@ -14,6 +14,30 @@ from entity_matching.annotation.sampling import SamplingError
 
 def register_reference_commands(app):
     app.command("plan-blind-reference")(plan_reference_command)
+    app.command("plan-train-audit")(plan_train_audit_command)
+
+
+def plan_train_audit_command(
+    workset: Annotated[Path, typer.Option()],
+    workset_pin: Annotated[str, typer.Option()],
+    config: Annotated[Path, typer.Option()],
+    exposures: Annotated[Path, typer.Option()],
+    output: Annotated[Path, typer.Option()],
+    verify_pin: Annotated[str | None, typer.Option()] = None,
+) -> None:
+    """Plan/replay a train-only scope audit; never label or call a provider."""
+    import json
+
+    from entity_matching.annotation.train_audit import prepare_train_audit
+
+    try:
+        report = prepare_train_audit(
+            workset, workset_pin, config, exposures, output, verify_pin=verify_pin
+        )
+    except SamplingError:
+        typer.echo("Error: Train audit planning or verification failed", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps(report, indent=2))
 
 
 def plan_reference_command(
