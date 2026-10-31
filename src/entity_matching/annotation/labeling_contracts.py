@@ -93,6 +93,23 @@ class MinimalLabelingConfig(OptimizedLabelingConfig):
     router_mode: Literal["shadow"] = "shadow"
 
 
+class SourceLabelingConfig(OptimizedLabelingConfig):
+    """Decision-first opt-in; no profile/regex acceptance gate inherited from v4."""
+
+    schema_version: Literal["candidate_labeling_config.v5"] = "candidate_labeling_config.v5"
+    protocol: Literal["source_decision.v2"] = "source_decision.v2"
+    agent_model: Literal["claude-sonnet-5-5"] = "claude-sonnet-5-5"
+    annotator_model: Literal["claude-sonnet-5-5"] = "claude-sonnet-5-5"
+    decision_policy_sha256: Sha256
+    reviewer_mode: Literal["off", "advisory"] = "off"
+    max_agent_steps: Literal[1] = 1
+    max_tool_calls: Literal[0] = 0
+    agent_mode: Literal["review"] = "review"
+    profile_config_sha256: None = None
+    max_output_tokens: int = Field(default=512, ge=128, le=4096)
+    max_request_bytes: int = Field(default=12000, ge=1024, le=65536)
+
+
 def parse_labeling_config(value):
     version = json.loads(value).get("schema_version")
     if version == "candidate_labeling_config.v1":
@@ -103,6 +120,8 @@ def parse_labeling_config(value):
         return NoExplanationLabelingConfig.model_validate_json(value)
     if version == "candidate_labeling_config.v4":
         return MinimalLabelingConfig.model_validate_json(value)
+    if version == "candidate_labeling_config.v5":
+        return SourceLabelingConfig.model_validate_json(value)
     raise ValueError("Unsupported labeling config version")
 
 
@@ -134,6 +153,10 @@ def parse_labeling_result(value):
         from entity_matching.annotation.labeling_minimal_contracts import MinimalLabelingResult
 
         return MinimalLabelingResult.model_validate_json(value)
+    if version == "candidate_labeling_result.v5":
+        from entity_matching.annotation.labeling_decision_contracts import SourceLabelingResult
+
+        return SourceLabelingResult.model_validate_json(value)
     raise ValueError("Unsupported labeling result version")
 
 

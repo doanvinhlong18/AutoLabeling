@@ -1,7 +1,7 @@
 # Checklist chính — hoàn thiện hệ thống gán nhãn 10.000 cặp
 
 Ngày lập: **30/10/2026, Asia/Saigon — K34**. Version `label10k.system.plan.v1`.
-Trạng thái: **PLAN_READY — chưa hoàn thiện hệ thống, chưa chạy API10k**.
+Trạng thái: **IN_PROGRESS — SYS-01 đã có contract/controller offline; chưa chạy API10k**.
 Đây là workboard duy nhất trong `nhatky`, thay toàn bộ checklist cũ theo yêu cầu user.
 Các kết quả đo và quyết định lịch sử giữ trong nhật ký, báo cáo và Git history.
 
@@ -49,7 +49,7 @@ Mục tiêu 30k là bước sau, không mở rộng phạm vi trước khi hệ 
 Cơ sở và giới hạn: [nghiên cứu K33](../docs/research-annotation-policy.md).
 [Hồ sơ nguồn K35](THAM_KHAO_NGHIEN_CUU_GAN_NHAN.md) ghi cụ thể mục/bảng/trang
 tham khảo, lý do vận dụng và mapping task; đây là tài liệu tham khảo, không checklist khác.
-Đây là định hướng được đưa vào checklist; các thay đổi runtime dưới đây chưa hoàn thành.
+Đây là định hướng triển khai; từng phần chỉ hoàn thành theo bằng chứng bên dưới.
 
 ## 3. Phần đã có để tái dùng
 
@@ -75,7 +75,7 @@ manifest `8d5b0a2cf8c85543dbc8ad9b21c5ae97c898ee97855331a9a9c1b80a7f22f7f1`.
 
 | Task | Kết quả cần có | Trạng thái |
 |---|---|---|
-| SYS-01 | Contract và policy gọn, tách label với verification | TODO |
+| SYS-01 | Contract và policy gọn, tách label với verification | DONE offline K36; nối runtime ở SYS-02 |
 | SYS-02 | LLM-only chạy thật, output compact/source-valid | TODO |
 | SYS-03 | Agent advisory/selective, đo giá trị và bỏ lọt | TODO |
 | SYS-04 | Tập kiểm người nhỏ và báo cáo chất lượng/coverage | TODO |
@@ -98,22 +98,31 @@ vẫn cần reference/QA phù hợp.50–100 mẫu khởi đầu chỉ để sà
 
 ### SYS-01 — Contract và policy: nhãn không bị đồng nhất với verifier
 
-- [ ] Audit luồng hiện tại, viết bảng hard error / semantic contradiction / warning /
+- [x] Audit luồng hiện tại, viết bảng hard error / semantic contradiction / warning /
   unverified / policy gap; xác định chỗ đổi nhãn hoặc chặn chỉ vì chưa phủ profile.
-- [ ] Version contract cho labeler-only và optional reviewer; giữ raw proposal,
+- [x] Version contract cho labeler-only và optional reviewer; giữ raw proposal,
   chosen machine label, verification flags, execution status và human state riêng.
-- [ ] Chuẩn hóa cause: evidence thiếu thật, model abstain, verifier gap, policy gap,
+- [x] Chuẩn hóa cause: evidence thiếu thật, model abstain, verifier gap, policy gap,
   lỗi kỹ thuật. Cause do model tự khai không được controller coi là đã chứng minh.
-- [ ] Bỏ yêu cầu explicit regex anchor như điều kiện duy nhất công nhận một nhãn
+- [x] Bỏ yêu cầu explicit regex anchor như điều kiện duy nhất công nhận một nhãn
   semantic; giữ nguồn quote/span đúng và cờ role-unverified khi chưa xác nhận được.
-- [ ] Policy v2 ngắn: đường match / discriminator non_match / unknown hợp lệ;
+- [x] Policy v2 ngắn: đường match / discriminator non_match / unknown hợp lệ;
   required có điều kiện, namespace/model/size/pack được so đúng nghĩa; không đoán default.
-- [ ] Migration version rõ; không đổi schema/hash hoặc diễn giải lại các runs cũ.
-- [ ] Đồng bộ registry/launch policy phiên bản mới với thiết kế trên; các registry
+- [x] Migration version rõ; không đổi schema/hash hoặc diễn giải lại các runs cũ.
+- [x] Đồng bộ registry/launch policy phiên bản mới với thiết kế trên; các registry
   và trạng thái HOLD của lượt cũ là lịch sử, không tự trở thành approval cho lượt mới.
 - **DoD:** fabricated cases chứng minh role chưa verify không tự biến nhãn thành
   unknown, đồng thời source giả/khác tenant/quote sai vẫn bị chặn. Có ca match,
   non_match, unknown, thiếu profile, lỗi số đo/model digits và pack applicability.
+
+**K36 — 31/10/2026:** [bảng audit và contract](../docs/decision-first-contract.md),
+config/result v5, policy `source_decision.v2`, registry v2 riêng. V5 không kế thừa
+completion bắt buộc hai model; source/hash/span/tenant vẫn hard-check. Role chỉ
+model khai giữ unverified, unknown cause giữ model-reported. Contradiction số học
+gắn cờ, không sửa nhãn. Launch guard từ chối v5 cho tới khi SYS-02 nối runtime;
+không dùng contract mới để tự chạy legacy hoặc phê duyệt scale.
+Kiểm K36:107 focused PASS; full1.116 PASS/1 Windows symlink skip (148,63s),
+Ruff/format/link/diff PASS. Đây là software QA, không đo accuracy.
 
 ### SYS-02 — Labeler-only thực sự hoạt động
 

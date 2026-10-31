@@ -20,6 +20,7 @@ from entity_matching.annotation.labeling_contracts import (
     LabelingBatch,
     LabelingResult,
     OptimizedLabelingConfig,
+    SourceLabelingConfig,
     parse_labeling_config,
     parse_labeling_result,
 )
@@ -73,6 +74,9 @@ def protocol_version(config):
 
 
 def validate_protocol(config):
+    if isinstance(config, SourceLabelingConfig):
+        # SYS-01 introduces the contract, not an implicit legacy execution path.
+        raise TypeError("Decision-first runtime is not enabled yet")
     if compact_config(config):
         from entity_matching.annotation.labeling_profiles import load_profiles
 

@@ -5,6 +5,8 @@
 - [Cơ sở nghiên cứu gán nhãn](research-annotation-policy.md): nguồn, giới hạn và đề xuất K33.
 - [Hồ sơ tham khảo chi tiết](../nhatky/THAM_KHAO_NGHIEN_CUU_GAN_NHAN.md):
   phần/mục/bảng/trang đã tham khảo, lý do vận dụng và task liên quan.
+- [Contract quyết định và verification v5](decision-first-contract.md): audit luồng cũ,
+  policy ngắn, optional advisory, source hard checks và migration SYS-01.
 
 Tài liệu được chuyển từ MaterialGoodsMatchingEngine ngày 17/10/2026. Không chuyển raw datasets, checkpoints, dependencies hoặc lịch sử Git.
 
