@@ -54,11 +54,18 @@ def observe_pair(db, item_sha, queued, started, finished):
         "SELECT COALESCE(SUM(elapsed_seconds),0) FROM calls WHERE item_sha256=?", (item_sha,)
     ).fetchone()[0]
     wall = max(0.0, finished - started)
+    queue = max(0.0, started - queued)
+    previous = db.execute(
+        "SELECT queue_seconds,wall_seconds FROM pair_observations WHERE item_sha256=?", (item_sha,)
+    ).fetchone()
+    if previous is not None:
+        queue += previous[0]
+        wall += previous[1]
     db.execute(
-        "INSERT INTO pair_observations VALUES(?,?,?,?,?,?)",
+        "INSERT INTO pair_observations VALUES(?,?,?,?,?,?) ON CONFLICT(item_sha256) DO UPDATE SET queue_seconds=excluded.queue_seconds,wall_seconds=excluded.wall_seconds,call_seconds=excluded.call_seconds,controller_seconds=excluded.controller_seconds,completed_at=excluded.completed_at",
         (
             item_sha,
-            max(0.0, started - queued),
+            queue,
             wall,
             calls,
             max(0.0, wall - calls),

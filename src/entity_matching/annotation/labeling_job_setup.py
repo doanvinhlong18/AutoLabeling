@@ -12,7 +12,7 @@ from entity_matching.annotation.labeling_decision_policy import (
     decision_batch,
     validate_decision_batch,
 )
-from entity_matching.annotation.labeling_job_contracts import LabelingJobConfig
+from entity_matching.annotation.labeling_job_contracts import parse_labeling_job_config
 from entity_matching.annotation.labeling_pipeline import (
     LabelingPipelineError,
     _workset_anchor,
@@ -66,7 +66,7 @@ def _source_membership(items, template, source_workset):
 
 def write_labeling_job(output, items, template, config, *, source_workset=None):
     try:
-        config = LabelingJobConfig.model_validate_json(config.model_dump_json())
+        config = parse_labeling_job_config(config.model_dump_json())
         template = LabelingBatch.model_validate_json(template.model_dump_json())
         validate_protocol(config.labeler)
         items = tuple(items)
@@ -133,7 +133,7 @@ def write_labeling_job(output, items, template, config, *, source_workset=None):
         raise LabelingPipelineError("Labeling job preparation failed") from None
 
 
-def load_labeling_job(root, expected_manifest_sha256):
+def _load_labeling_job(root, expected_manifest_sha256, *, implementation_pin):
     try:
         root = Path(root).resolve()
         if digest_file(root / "manifest.json")["sha256"] != expected_manifest_sha256:
@@ -141,11 +141,11 @@ def load_labeling_job(root, expected_manifest_sha256):
         manifest = json.loads((root / "manifest.json").read_bytes())
         if (
             manifest["schema_version"] != "candidate_labeling_job.v1"
-            or manifest["implementation_sha256"] != implementation_sha256()
+            or manifest["implementation_sha256"] != implementation_pin
             or digest_file(root / "config.json") != manifest["config_artifact"]
         ):
             raise ValueError
-        config = LabelingJobConfig.model_validate_json((root / "config.json").read_bytes())
+        config = parse_labeling_job_config((root / "config.json").read_bytes())
         if contract_sha256(config) != manifest["config_sha256"]:
             raise ValueError
         validate_protocol(config.labeler)
@@ -200,3 +200,9 @@ def load_labeling_job(root, expected_manifest_sha256):
         return config, tuple(batches), manifest
     except (ValueError, TypeError, KeyError, OSError, AttributeError):
         raise LabelingPipelineError("Labeling job validation failed") from None
+
+
+def load_labeling_job(root, expected_manifest_sha256):
+    return _load_labeling_job(
+        root, expected_manifest_sha256, implementation_pin=implementation_sha256()
+    )

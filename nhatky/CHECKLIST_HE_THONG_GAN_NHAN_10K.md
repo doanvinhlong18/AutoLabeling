@@ -254,10 +254,34 @@ Full1.168 PASS/1 Windows symlink skip319,71s, Ruff/format/link/diff PASS. Native
 demo riêng đã kiểm Agree, unknown reason, cancel, reload và reviewer isolation;
 nhãn scripted/nhấp demo không tính human reference hoặc gold.
 
-Active job mới: `data/annotation/sonnet-labeler-job10k-v2`, manifest
+Active job tại K39: `data/annotation/sonnet-labeler-job10k-v2`, manifest
 `7622610a3117428101ebf9cb6320ede09216c2854cc7940e7aaa299b85a35807`.
 Source/code/config preflight PASS; UI `run/review/index.html` có10k pending,
 ledger0calls, human0/gold0; key/quota NOT_TESTED. K37/K38 roots giữ nguyên lịch sử.
+
+**K41 — 31/10/2026, khắc phục dừng sớm và chạy tiếp checkpoint:**
+
+- [x] Chẩn đoán từ ledger: 6 calls, 5 review-ready, 1 provider-error, 9.994 pending;
+  nguyên nhân dừng là fail-fast mọi provider error, chưa rõ subtype của lỗi cũ.
+- [x] Config job v2 cô lập lỗi provider đơn lẻ, cooldown, circuit breaker; auth/
+  billing/request fatal dừng ngay. Diagnostics subtype an toàn, không raw response.
+- [x] Recovery opt-in tối đa một lần/cặp, trong cap 2 calls/cặp và global budget;
+  reservation chưa rõ không xóa, lịch sử lỗi/timing giữ riêng. Không replay cặp đã xong.
+- [x] Continuation mới có pin/code/config riêng, bảo toàn frame, 5 kết quả, 6 calls,
+  usage và review-origin; parent v2 không sửa. Không re-pin hoặc tạo job trắng.
+- [x] Script PowerShell preflight/live/stop/resume, tiến độ mỗi batch, một launch
+  config đã pin; [hướng dẫn vận hành](../docs/labeling-provider-resilience.md).
+- [ ] Quan sát live tiếp theo: key/gateway/quota, lỗi mới và hiệu quả recovery;
+  K41 chỉ kiểm phần mềm/offline, không gọi API hoặc tick QA/gold.
+
+Active root **`data/annotation/sonnet-labeler-job10k-v3`**, manifest
+`504e32f9b5fda76b2429787b614a5c6f3b04720d08daeb6e6bfd9a94cf7877aa`.
+Giữ global cap12k calls/120M tokens/2k retries/12h, giảm worker4→2.
+Lệnh không cần activate venv: `.\scripts\Run-Labeling10k.ps1` để preflight;
+thêm `-Live -RecoverProviderFailures` để chạy toàn bộ phần còn lại.
+Kiểm K41: **1.188 PASS / 1 Windows symlink skip, 295,28 giây**, Ruff/format
+toàn repo PASS; PowerShell parse/preflight và mock live/stop arguments PASS.
+Audit checkpoint độc lập PASS, 0 API calls trong lượt sửa/kiểm này.
 
 ### SYS-07 — Thử thật theo tầng, chọn cấu hình rồi khóa
 
@@ -325,7 +349,8 @@ ledger0calls, human0/gold0; key/quota NOT_TESTED. K37/K38 roots giữ nguyên l�
 - Khi đạt SYS-08, dừng thêm model/tool/framework không cần thiết, tập trung review/
   QA. Vấn đề mới có ticket/evidence/impact/version; không viết lại toàn pipeline.
 
-**Bắt đầu tiếp theo:** SYS-04 reference người và SYS-07 smoke/frozen40/pilot theo
-scope/budget phù hợp. SYS-03 vẫn tùy chọn sau baseline. Cần setup mới cho frozen40
-sau thay đổi code; không re-pin artifacts K37/K38. Giữ10k live chưa chạy cho đến
-khi có gate thử phù hợp, không đòi sửa hết mọi verifier trước đó.
+**Bắt đầu tiếp theo (K41):** user đã yêu cầu vận hành toàn bộ; continuation v3 và
+script đã sẵn cho operator chạy phần còn lại. SYS-04 reference người và SYS-07
+quality/pilot gates vẫn chưa nghiệm thu, không tự tick theo preflight phần mềm.
+SYS-03 vẫn tùy chọn sau baseline. Cần setup mới cho frozen40 sau thay đổi code;
+không re-pin artifacts cũ. Phân biệt rõ lệnh chạy được với chất lượng gold đã đạt.

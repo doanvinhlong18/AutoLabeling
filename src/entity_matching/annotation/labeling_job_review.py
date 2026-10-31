@@ -230,16 +230,18 @@ def write_job_review(root, db, batches, config, origin_sha256):
 
 
 def export_job_review(directory, manifest_pin):
-    config, batches, _ = load_labeling_job(directory, manifest_pin)
+    config, batches, manifest = load_labeling_job(directory, manifest_pin)
     root = Path(directory) / "run"
     with exclusive_run(root), closing(sqlite3.connect(root / "ledger.sqlite3")) as db:
         CallLedger(db, config.labeler)
         _initialize_job(db, batches, config, manifest_pin)
-        return write_job_review(root, db, batches, config, manifest_pin)
+        return write_job_review(
+            root, db, batches, config, manifest.get("review_origin_sha256", manifest_pin)
+        )
 
 
 def import_job_review(directory, manifest_pin, submission_path, *, timing_path=None):
-    config, batches, _ = load_labeling_job(directory, manifest_pin)
+    config, batches, manifest = load_labeling_job(directory, manifest_pin)
     path = Path(submission_path)
     if path.stat().st_size > 2 * 1024 * 1024:
         raise LabelingPipelineError("Human submission too large")
@@ -257,7 +259,7 @@ def import_job_review(directory, manifest_pin, submission_path, *, timing_path=N
         batch_id = int(paths[0].parents[1].name.removeprefix("batch-"))
         if (
             not isinstance(packet, DecisionWorkReviewPacket)
-            or packet.origin_sha256 != manifest_pin
+            or packet.origin_sha256 != manifest.get("review_origin_sha256", manifest_pin)
             or contract_sha256(packet) != submission.packet_sha256
         ):
             raise LabelingPipelineError("Job review packet origin mismatch")
@@ -288,7 +290,9 @@ def import_job_review(directory, manifest_pin, submission_path, *, timing_path=N
             if db.in_transaction:
                 db.rollback()
             raise
-        write_job_review(root, db, batches, config, manifest_pin)
+        write_job_review(
+            root, db, batches, config, manifest.get("review_origin_sha256", manifest_pin)
+        )
         return report
 
 
@@ -296,7 +300,7 @@ def pack_job_review(directory, manifest_pin, reviewer_id, output):
     """Local per-reviewer handoff only; does not transmit files to another person."""
     if reviewer_id not in {"reviewer-01", "reviewer-02"}:
         raise LabelingPipelineError("Unsupported reviewer")
-    config, batches, _ = load_labeling_job(directory, manifest_pin)
+    config, batches, manifest = load_labeling_job(directory, manifest_pin)
     root = Path(directory) / "run"
     output = Path(output).resolve()
     partial = output.with_name(output.name + ".partial")
@@ -310,7 +314,9 @@ def pack_job_review(directory, manifest_pin, reviewer_id, output):
     with exclusive_run(root), closing(sqlite3.connect(root / "ledger.sqlite3")) as db:
         CallLedger(db, config.labeler)
         _initialize_job(db, batches, config, manifest_pin)
-        write_job_review(root, db, batches, config, manifest_pin)
+        write_job_review(
+            root, db, batches, config, manifest.get("review_origin_sha256", manifest_pin)
+        )
         review = root / "review"
         metadata = json.loads((review / "index.json").read_bytes())
         assets = {}

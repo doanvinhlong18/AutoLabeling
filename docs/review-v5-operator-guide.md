@@ -41,13 +41,16 @@ Hai reviewer không dùng chung draft. Người mở browser mới có thể th�
 
 Thay `<PIN>` bằng manifest SHA của job đã qua preflight. Các lệnh sau không gọi API:
 
-Active job K39: `7622610a3117428101ebf9cb6320ede09216c2854cc7940e7aaa299b85a35807`.
-Job này có10k pending và0 model calls, chưa có nhãn máy hoặc nhãn người thật.
+**K41:** active job là continuation v3, pin
+`504e32f9b5fda76b2429787b614a5c6f3b04720d08daeb6e6bfd9a94cf7877aa`.
+Kế thừa 5 kết quả máy và lịch sử 6 call của v2; chưa có human review/gold.
+Packet origin giữ pin v2 để giữ draft và submission cũ; CLI luôn dùng pin v3.
+Lệnh chạy/dừng tại [hướng dẫn checkpoint](labeling-provider-resilience.md).
 
 ```powershell
-uv run --locked emlab export-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v2 --manifest-pin <PIN>
-uv run --locked emlab import-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v2 --manifest-pin <PIN> --submission PATH_TO_REVIEW.json --timing PATH_TO_TIMING.json
-uv run --locked emlab pack-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v2 --manifest-pin <PIN> --reviewer reviewer-02 --output artifacts/long-review.zip
+uv run --locked emlab export-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v3 --manifest-pin <PIN>
+uv run --locked emlab import-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v3 --manifest-pin <PIN> --submission PATH_TO_REVIEW.json --timing PATH_TO_TIMING.json
+uv run --locked emlab pack-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v3 --manifest-pin <PIN> --reviewer reviewer-02 --output artifacts/long-review.zip
 ```
 
 `--timing` tùy chọn. Import kiểm source/current result/policy/origin, người duyệt,

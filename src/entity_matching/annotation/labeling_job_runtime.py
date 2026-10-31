@@ -3,6 +3,7 @@
 import json
 import os
 import sqlite3
+import threading
 import time
 from collections import Counter
 from contextlib import closing
@@ -13,6 +14,7 @@ from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.annotation.evidence_contracts import text_sha256
 from entity_matching.annotation.labeling_decision_contracts import SourceLabelingResult
 from entity_matching.annotation.labeling_decision_policy import validate_decision_checkpoint
+from entity_matching.annotation.labeling_job_contracts import ResilientJobConfig
 from entity_matching.annotation.labeling_job_setup import load_labeling_job
 from entity_matching.annotation.labeling_observability import (
     SharedExtractionCache,
@@ -41,6 +43,74 @@ class JobReservationGuard:
     def __init__(self, root, config, *, deadline):
         self.root, self.config, self.deadline = Path(root), config, deadline
         self.stop_reason = None
+        self.provider_streak = self.other_streak = 0
+        self.cooldown_until = 0.0
+        self.cooldown_lock = threading.Lock()
+
+    def before_dispatch(self, stop_event):
+        if not isinstance(self.config, ResilientJobConfig):
+            return
+        started = time.monotonic()
+        while True:
+            if stop_event is not None and stop_event.is_set():
+                raise StopLabeling("batch_stopped", halt=True)
+            if (self.root / "STOP").exists():
+                self.halt("operator_stop")
+            if time.monotonic() >= self.deadline:
+                self.halt("job_time_cap")
+            with self.cooldown_lock:
+                remaining = self.cooldown_until - time.monotonic()
+            if remaining <= 0:
+                return time.monotonic() - started
+            time.sleep(min(remaining, 0.1))
+
+    def provider_error(self, db, status, kind):
+        if not isinstance(self.config, ResilientJobConfig):
+            return True
+        fatal_kind = (
+            "authentication"
+            if status in {401, 403}
+            else "billing"
+            if status == 402
+            else "invalid_request"
+            if status in {400, 404, 405, 410, 413, 422}
+            else kind
+        )
+        if fatal_kind in {
+            "authentication",
+            "billing",
+            "invalid_request",
+            "redirect",
+            "response_too_large",
+        }:
+            self.stop_reason = "provider_" + fatal_kind
+            return True
+        count = db.execute("SELECT COUNT(*) FROM calls WHERE status='provider_error'").fetchone()[0]
+        if count >= self.config.max_provider_errors:
+            self.stop_reason = "provider_error_total_cap"
+            return True
+        with self.cooldown_lock:
+            self.cooldown_until = max(
+                self.cooldown_until, time.monotonic() + self.config.provider_cooldown_seconds
+            )
+        return False
+
+    def pair_outcome(self, result):
+        if not isinstance(self.config, ResilientJobConfig):
+            return None
+        if result.status == "review_ready":
+            self.provider_streak = self.other_streak = 0
+        elif result.reason == "provider_error":
+            self.provider_streak += 1
+            self.other_streak = 0
+            if self.provider_streak >= self.config.max_consecutive_provider_errors:
+                self.stop_reason = self.stop_reason or "provider_error_circuit_open"
+                return True
+        else:
+            self.provider_streak = 0
+            self.other_streak += 1
+            return self.other_streak >= self.config.labeler.max_consecutive_failures
+        return False
 
     def halt(self, code):
         self.stop_reason = self.stop_reason or (
@@ -58,13 +128,22 @@ class JobReservationGuard:
             self.halt("job_time_cap")
         calls, tokens, retries = db.execute(
             "SELECT COUNT(*),COALESCE(SUM(reserved_tokens+charged_tokens),0),"
-            "COALESCE(SUM(turn_attempt>1),0) FROM calls"
+            "COALESCE(SUM(stage_call_index>1),0) FROM calls"
         ).fetchone()
         cfg = self.config
         if (
             calls >= cfg.max_calls
             or tokens + reserved > cfg.max_total_tokens
-            or (turn_attempt > 1 and retries >= cfg.max_retry_calls)
+            or (
+                (
+                    turn_attempt > 1
+                    or db.execute(
+                        "SELECT COUNT(*) FROM calls WHERE item_sha256=?", (item_sha,)
+                    ).fetchone()[0]
+                    > 0
+                )
+                and retries >= cfg.max_retry_calls
+            )
         ):
             self.halt("job_budget_exhausted")
         batch_id = db.execute(
@@ -197,7 +276,7 @@ def _export_job(
     usage = ledger.report()
     if usage["agent"]["calls"]:
         raise LabelingPipelineError("Unexpected Agent calls in labeler-only job")
-    retry_calls = db.execute("SELECT COUNT(*) FROM calls WHERE turn_attempt>1").fetchone()[0]
+    retry_calls = db.execute("SELECT COUNT(*) FROM calls WHERE stage_call_index>1").fetchone()[0]
     report = {
         "schema_version": "candidate_labeling_job_report.v1",
         "job_id": config.job_id,
@@ -217,6 +296,16 @@ def _export_job(
         "stop_reason": stop_reason,
         "role_usage": usage,
         "retry_calls": retry_calls,
+        "provider_error_kinds": dict(
+            db.execute(
+                "SELECT COALESCE(provider_error_kind,'legacy_unclassified'),COUNT(*) FROM calls WHERE status='provider_error' GROUP BY provider_error_kind"
+            )
+        ),
+        "provider_recovery_attempts": db.execute(
+            "SELECT COUNT(*) FROM provider_recoveries"
+        ).fetchone()[0]
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='provider_recoveries'").fetchone()
+        else 0,
         "processing_seconds": used,
         "timing": observation_report(db),
         "stage_metrics": {
@@ -265,8 +354,10 @@ def run_labeling_job(
     provider=None,
     max_new_pairs=None,
     clear_stop=False,
+    recover_provider_failures=False,
+    progress=None,
 ):
-    config, batches, _ = load_labeling_job(directory, expected_manifest_sha256)
+    config, batches, manifest = load_labeling_job(directory, expected_manifest_sha256)
     if max_new_pairs is not None and (
         type(max_new_pairs) is not int or not 1 <= max_new_pairs <= config.expected_pairs
     ):
@@ -288,6 +379,10 @@ def run_labeling_job(
     with exclusive_run(root), closing(sqlite3.connect(root / "ledger.sqlite3", timeout=30)) as db:
         ledger = CallLedger(db, config.labeler)
         _initialize_job(db, batches, config, expected_manifest_sha256)
+        if recover_provider_failures:
+            from entity_matching.annotation.labeling_job_recovery import queue_provider_recovery
+
+            queue_provider_recovery(db, config)
         if clear_stop and (root / "STOP").exists():
             (root / "STOP").unlink()
         used = db.execute("SELECT COALESCE(SUM(elapsed_seconds),0) FROM job_phases").fetchone()[0]
@@ -304,65 +399,83 @@ def run_labeling_job(
             ).lastrowid
         try:
             with execution_phase(db, workers=config.workers, cache=cache):
-                for batch_id, batch in enumerate(batches):
-                    pending = sum(
-                        db.execute(
-                            "SELECT status FROM pairs WHERE item_sha256=?", (contract_sha256(i),)
-                        ).fetchone()[0]
-                        == "pending"
-                        for i in batch.items
-                    )
-                    if not pending:
-                        continue
-                    if (root / "STOP").exists():
-                        reason = "operator_stop"
-                        break
-                    if time.monotonic() >= guard.deadline:
-                        reason = "job_time_cap"
-                        break
+                for pass_id in range(2 if recover_provider_failures else 1):
+                    for batch_id, batch in enumerate(batches):
+                        pending = sum(
+                            db.execute(
+                                "SELECT status FROM pairs WHERE item_sha256=?",
+                                (contract_sha256(i),),
+                            ).fetchone()[0]
+                            == "pending"
+                            for i in batch.items
+                        )
+                        if not pending:
+                            continue
+                        if (root / "STOP").exists():
+                            reason = "operator_stop"
+                            break
+                        if time.monotonic() >= guard.deadline:
+                            reason = "job_time_cap"
+                            break
+                        if max_new_pairs is not None and processed >= max_new_pairs:
+                            reason = "operator_pair_limit"
+                            break
+                        limit = (
+                            min(pending, max_new_pairs - processed)
+                            if max_new_pairs is not None
+                            else pending
+                        )
+                        reason = run_parallel_pairs(
+                            root,
+                            db,
+                            batch,
+                            config.labeler,
+                            provider,
+                            workers=config.workers,
+                            max_new_pairs=limit,
+                            cache=cache,
+                            reservation_guard=guard,
+                        )
+                        processed += limit
+                        current = _export_job(
+                            root,
+                            db,
+                            batches,
+                            config,
+                            ledger,
+                            expected_manifest_sha256,
+                            reason,
+                            snapshot_cache=snapshot_cache,
+                            changed_batches={batch_id},
+                        )
+                        if progress is not None:
+                            progress(
+                                {
+                                    "pass": pass_id + 1,
+                                    "batch": batch_id + 1,
+                                    "batches": len(batches),
+                                    "labelled": current["labelled"],
+                                    "failed": sum(
+                                        current["states"].get(k, 0)
+                                        for k in ("failed", "interrupted")
+                                    ),
+                                    "pending": current["remaining_pairs"],
+                                    "calls": current["role_usage"]["annotator"]["calls"],
+                                }
+                            )
+                        if reason is not None and reason != "operator_pair_limit":
+                            break
+                        reason = None
                     if max_new_pairs is not None and processed >= max_new_pairs:
-                        reason = "operator_pair_limit"
+                        if db.execute(
+                            "SELECT COUNT(*) FROM pairs WHERE status='pending'"
+                        ).fetchone()[0]:
+                            reason = reason or "operator_pair_limit"
                         break
-                    limit = (
-                        min(pending, max_new_pairs - processed)
-                        if max_new_pairs is not None
-                        else pending
-                    )
-                    reason = run_parallel_pairs(
-                        root,
-                        db,
-                        batch,
-                        config.labeler,
-                        provider,
-                        workers=config.workers,
-                        max_new_pairs=limit,
-                        cache=cache,
-                        reservation_guard=guard,
-                    )
-                    processed += limit
-                    # Mid-job durable snapshot; report completion is only global.
-                    _export_job(
-                        root,
-                        db,
-                        batches,
-                        config,
-                        ledger,
-                        expected_manifest_sha256,
-                        reason,
-                        snapshot_cache=snapshot_cache,
-                        changed_batches={batch_id},
-                    )
-                    if reason is not None and reason != "operator_pair_limit":
+                    if reason is not None or not recover_provider_failures or pass_id > 0:
                         break
-                    reason = None
-                if (
-                    max_new_pairs is not None
-                    and processed >= max_new_pairs
-                    and db.execute("SELECT COUNT(*) FROM pairs WHERE status='pending'").fetchone()[
-                        0
-                    ]
-                ):
-                    reason = reason or "operator_pair_limit"
+                    if not queue_provider_recovery(db, config):
+                        break
         except KeyboardInterrupt:
             reason = "operator_interrupt"
         finally:
@@ -376,7 +489,13 @@ def run_labeling_job(
             )
             from entity_matching.annotation.labeling_job_review import write_job_review
 
-            ui = write_job_review(root, db, batches, config, expected_manifest_sha256)
+            ui = write_job_review(
+                root,
+                db,
+                batches,
+                config,
+                manifest.get("review_origin_sha256", expected_manifest_sha256),
+            )
             report.update(ui)
             report["human_reviewed_pairs"] = ui["human_review"]["reviewed_by_at_least_one"]
             atomic_json(root / "report.json", report)

@@ -7,7 +7,7 @@ from typing import Annotated
 
 import typer
 
-from entity_matching.annotation.labeling_job_contracts import LabelingJobConfig
+from entity_matching.annotation.labeling_job_contracts import parse_labeling_job_config
 from entity_matching.annotation.labeling_job_runtime import atomic_json, run_labeling_job
 from entity_matching.annotation.labeling_job_setup import load_labeling_job, write_labeling_job
 from entity_matching.annotation.labeling_pipeline import LabelingPipelineError
@@ -21,6 +21,22 @@ def register_job_commands(app):
     app.command("export-labeling-job-review")(export_job_review_command)
     app.command("import-labeling-job-review")(import_job_review_command)
     app.command("pack-labeling-job-review")(pack_job_review_command)
+    app.command("prepare-labeling-continuation")(prepare_continuation_command)
+
+
+def prepare_continuation_command(
+    snapshot: Annotated[Path, typer.Option()],
+    snapshot_pin: Annotated[str, typer.Option()],
+    output: Annotated[Path, typer.Option()],
+    workers: Annotated[int, typer.Option(min=1, max=4)] = 2,
+):
+    from entity_matching.annotation.labeling_job_recovery import prepare_job_continuation
+
+    try:
+        report = prepare_job_continuation(snapshot, snapshot_pin, output, workers=workers)
+    except (ValueError, TypeError, KeyError, OSError, AttributeError, sqlite3.Error):
+        _error()
+    typer.echo(json.dumps(report, indent=2))
 
 
 def pack_job_review_command(
@@ -98,7 +114,7 @@ def prepare_job_command(
     from entity_matching.annotation.workset import PreparedWorkItem, verify_workset
 
     try:
-        settings = LabelingJobConfig.model_validate_json(config.read_bytes())
+        settings = parse_labeling_job_config(config.read_bytes())
         verify_workset(workset, expanded, snapshot, index_run, expected_manifest_sha256=workset_pin)
         items = tuple(
             PreparedWorkItem.model_validate_json(line)
@@ -190,13 +206,25 @@ def run_job_command(
     live: Annotated[bool, typer.Option()] = False,
     max_new_pairs: Annotated[int | None, typer.Option(min=1, max=30000)] = None,
     clear_stop: Annotated[bool, typer.Option()] = False,
+    recover_provider_failures: Annotated[bool, typer.Option()] = False,
 ):
     if not live:
         status_job_command(job, manifest_pin)
         return
     try:
+        typer.echo(
+            "Running pinned job; checkpoint is saved per pair. Progress is printed after each batch."
+        )
         report = run_labeling_job(
-            job, manifest_pin, live=True, max_new_pairs=max_new_pairs, clear_stop=clear_stop
+            job,
+            manifest_pin,
+            live=True,
+            max_new_pairs=max_new_pairs,
+            clear_stop=clear_stop,
+            recover_provider_failures=recover_provider_failures,
+            progress=lambda p: typer.echo(
+                f"Pass {p['pass']} batch {p['batch']}/{p['batches']}: labelled={p['labelled']} failed={p['failed']} pending={p['pending']} calls={p['calls']}"
+            ),
         )
     except (
         LabelingPipelineError,
@@ -228,4 +256,7 @@ def run_job_command(
         )
     )
     if report["status"] != "MACHINE_PROCESSING_COMPLETE":
+        typer.echo(
+            "Checkpoint saved. Remaining pending and failed/interrupted pairs are listed separately; no completed pair is replayed."
+        )
         raise typer.Exit(code=2)

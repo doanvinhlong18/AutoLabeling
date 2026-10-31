@@ -26,15 +26,36 @@ class ModelReply:
     cache_read_input_tokens: int | None = None
 
 
+PROVIDER_ERROR_KINDS = frozenset(
+    {
+        "unknown",
+        "http_error",
+        "timeout",
+        "connection_error",
+        "protocol_error",
+        "response_decode",
+        "response_shape",
+        "response_too_large",
+        "redirect",
+        "authentication",
+        "billing",
+        "rate_limit",
+        "invalid_request",
+        "overloaded",
+    }
+)
+
+
 class ProviderError(AssistedError):
-    def __init__(self, message, *, status_code=None):
+    def __init__(self, message, *, status_code=None, kind="unknown"):
         super().__init__(message)
         self.status_code = status_code
+        self.kind = kind if isinstance(kind, str) and kind in PROVIDER_ERROR_KINDS else "unknown"
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise ProviderError("Provider redirects are not allowed")
+        raise ProviderError("Provider redirects are not allowed", kind="redirect")
 
 
 class _InterimResponse(HTTPResponse):
@@ -105,12 +126,35 @@ def _http_json(url, payload, timeout, *, key=None, extra_headers=None):
         with opener.open(request, timeout=timeout) as response:
             body = response.read(1024 * 1024 + 1)
             if len(body) > 1024 * 1024:
-                raise ProviderError("Provider response exceeds the limit")
-        return json.loads(body)
+                raise ProviderError(
+                    "Provider response exceeds the limit", kind="response_too_large"
+                )
+            response_status = getattr(response, "status", None)
+        try:
+            return json.loads(body)
+        except (ValueError, TypeError):
+            raise ProviderError(
+                "Model response could not be decoded",
+                status_code=response_status,
+                kind="response_decode",
+            ) from None
+    except ProviderError:
+        raise
     except urllib.error.HTTPError as error:
-        raise ProviderError("Model request failed", status_code=error.code) from None
-    except (ValueError, TypeError, OSError, HTTPException):
-        raise ProviderError("Model request failed") from None
+        raise ProviderError(
+            "Model request failed", status_code=error.code, kind="http_error"
+        ) from None
+    except TimeoutError:
+        raise ProviderError("Model request timed out", kind="timeout") from None
+    except urllib.error.URLError as error:
+        kind = "timeout" if isinstance(error.reason, TimeoutError) else "connection_error"
+        raise ProviderError("Model connection failed", kind=kind) from None
+    except HTTPException:
+        raise ProviderError("Model response protocol failed", kind="protocol_error") from None
+    except OSError:
+        raise ProviderError("Model connection failed", kind="connection_error") from None
+    except (ValueError, TypeError):
+        raise ProviderError("Model request failed", kind="unknown") from None
 
 
 class DeepSeekProvider:
@@ -205,7 +249,7 @@ class HHTechProvider:
     def _complete(self, *, model, messages, max_tokens, timeout, credential_var):
         key = os.environ.get(credential_var, "").strip()
         if not key:
-            raise ProviderError("Provider credential is unavailable")
+            raise ProviderError("Provider credential is unavailable", kind="authentication")
         try:
             system, conversation = [], []
             for message in messages:
@@ -231,6 +275,17 @@ class HHTechProvider:
                 timeout,
                 extra_headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
             )
+            if isinstance(response, dict) and isinstance(response.get("error"), dict):
+                kind = {
+                    "authentication_error": "authentication",
+                    "permission_error": "authentication",
+                    "billing_error": "billing",
+                    "insufficient_quota": "billing",
+                    "rate_limit_error": "rate_limit",
+                    "invalid_request_error": "invalid_request",
+                    "overloaded_error": "overloaded",
+                }.get(response["error"].get("type"), "response_shape")
+                raise ProviderError("Gateway returned an error envelope", kind=kind)
             blocks = response["content"]
             if not isinstance(blocks, list) or not blocks:
                 raise ValueError("Missing text response")
@@ -275,7 +330,9 @@ class HHTechProvider:
         except ProviderError:
             raise
         except (ValueError, TypeError, KeyError, IndexError, AttributeError, OSError):
-            raise ProviderError("Gateway response could not be read") from None
+            raise ProviderError(
+                "Gateway response could not be read", kind="response_shape"
+            ) from None
 
 
 class OllamaProvider:

@@ -99,7 +99,15 @@ def run_parallel_pairs(
                 del running[future]
                 result, halt = future.result()
                 failures = failures + 1 if result.status in {"failed", "interrupted"} else 0
-                if halt or failures >= config.max_consecutive_failures:
+                circuit = (
+                    reservation_guard.pair_outcome(result)
+                    if reservation_guard is not None and hasattr(reservation_guard, "pair_outcome")
+                    else None
+                )
+                should_stop = (
+                    circuit if circuit is not None else failures >= config.max_consecutive_failures
+                )
+                if halt or should_stop:
                     stop.set()
                     if reason is None:
                         reason = result.reason

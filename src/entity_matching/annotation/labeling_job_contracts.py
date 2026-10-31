@@ -1,5 +1,6 @@
 """Pinned multi-batch job configuration; does not authorize a paid execution."""
 
+import json
 from typing import Literal
 
 from pydantic import Field, model_validator
@@ -26,3 +27,20 @@ class LabelingJobConfig(AnnotationContract):
         if self.labeler.reviewer_mode != "off" or self.batch_size > self.labeler.max_pairs:
             raise ValueError("Job requires labeler-only and a supported batch size")
         return self
+
+
+class ResilientJobConfig(LabelingJobConfig):
+    schema_version: Literal["candidate_labeling_job_config.v2"] = "candidate_labeling_job_config.v2"
+    provider_error_mode: Literal["isolate_and_circuit_break"] = "isolate_and_circuit_break"
+    max_consecutive_provider_errors: int = Field(default=5, ge=2, le=20)
+    max_provider_errors: int = Field(default=100, ge=1, le=1000)
+    provider_cooldown_seconds: int = Field(default=2, ge=0, le=30)
+
+
+def parse_labeling_job_config(value):
+    version = json.loads(value).get("schema_version")
+    if version == "candidate_labeling_job_config.v1":
+        return LabelingJobConfig.model_validate_json(value)
+    if version == "candidate_labeling_job_config.v2":
+        return ResilientJobConfig.model_validate_json(value)
+    raise ValueError("Unsupported job config version")

@@ -4,8 +4,9 @@ Ngày **31/10/2026, Asia/Saigon — K38**. Offline software implementation;
 chưa gọi API hoặc phê duyệt chất lượng/scale10k.
 
 **K39:** đã nối UI/import/chunk review, xem [hướng dẫn](review-v5-operator-guide.md).
-Active root là `sonnet-labeler-job10k-v2`; root/pin K38 bên dưới là lịch sử,
-không re-pin để dùng với code mới.
+**K41:** active root kế thừa là `sonnet-labeler-job10k-v3`; dùng script và
+[hướng dẫn checkpoint/recovery](labeling-provider-resilience.md).
+Các root/pin K38/K39 bên dưới là lịch sử, không re-pin để dùng với code mới.
 
 Job khóa toàn bộ train frame và shuffle theo seed, sau đó chia thành batch≤100;
 template hiện là200 batches×50. Mọi batch dùng **một SQLite ledger chung**;
@@ -27,7 +28,9 @@ legacy lên10k và không nhân ngân sách khi chạy nhiều batch.
   số tiền/thời gian hoặc sự phê duyệt chạy12k calls. VND vẫn null, dùng meter ngoài.
 - Pending, in-flight, completed (`review_ready`), failed và interrupted tách rõ.
   Cặp đã commit không gọi lại. Intent chưa rõ chuyển interrupted, reservation
-  chưa rõ vẫn giữ. Provider/key/quota lỗi dừng; không đổi key/model/policy tự động.
+  chưa rõ vẫn giữ. Config v1 dừng với mọi provider error; config v2 cô lập lỗi
+  đơn lẻ và dùng circuit breaker, key/quota fatal vẫn dừng (chi tiết K41).
+  Không đổi key/model/policy tự động.
 - Cap/stop trước intent đầu tiên giữ cặp pending, không đếm thành model failure.
   Retry bị chặn sau một call đã hỏng vẫn có failure record; không gọi đó unknown.
 - `STOP` ngăn dispatch tiếp theo; tối đa số call đang chạy có thể hoàn tất. Resume
@@ -41,8 +44,9 @@ legacy lên10k và không nhân ngân sách khi chạy nhiều batch.
   labels, failures, usage/uncertain reservations, retries, HTTP status, timing và
   stop/resume metadata. Chỉ báo complete khi tất cả input có machine result hợp lệ.
   Còn errors/interrupted thì `INCOMPLETE`, dù không còn pending. Human/gold vẫn0.
-- Failed/interrupted **không tự replay** khi resume. Xử lý lại cần phương án recovery
-  có provenance/budget riêng, không sửa manifest hoặc reset checkpoint để vượt cap.
+- Failed/interrupted **không tự replay** khi resume thông thường. Config v2 có
+  opt-in recovery provider-failed tối đa một lần, giữ provenance và budget cũ;
+  interrupted không replay. Không sửa manifest hoặc reset checkpoint để vượt cap.
   Không hỗ trợ nâng budget/config ngay giữa job đã pin.
 
 ## Lệnh vận hành

@@ -29,7 +29,11 @@ from entity_matching.annotation.labeling_diagnostics import (
     validation_diagnostics,
 )
 from entity_matching.annotation.labeling_observability import initialize_observations
-from entity_matching.annotation.model_provider import ModelReply, ProviderError
+from entity_matching.annotation.model_provider import (
+    PROVIDER_ERROR_KINDS,
+    ModelReply,
+    ProviderError,
+)
 
 PROMPT_VERSION = "candidate-evidence-labeling.v1"
 SYSTEM = """Label catalog pairs at sellable SKU level using only the supplied guideline/evidence.
@@ -89,6 +93,7 @@ class CallLedger:
             ("validation_errors_json", "TEXT"),
             ("output_token_limit", "INTEGER"),
             ("agent_action", "TEXT"),
+            ("provider_error_kind", "TEXT"),
         ):
             if name not in columns:
                 self.db.execute("ALTER TABLE calls ADD COLUMN " + name + " " + kind)
@@ -120,6 +125,14 @@ class CallLedger:
         reserved = input_reservation + output_limit
         if size > config.max_request_bytes:
             raise StopLabeling("request_too_large")
+        if self.reservation_guard is not None and hasattr(
+            self.reservation_guard, "before_dispatch"
+        ):
+            waited = self.reservation_guard.before_dispatch(self.stop_event)
+            if waited is not None:
+                timeout -= waited
+                if timeout <= 0:
+                    raise StopLabeling("pair_deadline_exceeded")
         self.db.execute("BEGIN IMMEDIATE")
         try:
             if self.stop_event is not None and self.stop_event.is_set():
@@ -192,7 +205,16 @@ class CallLedger:
                 (time.monotonic() - start, status, seq),
             )
             self.db.commit()
-            raise StopLabeling("provider_error", halt=True) from None
+            kind = getattr(error, "kind", "unknown")
+            kind = kind if isinstance(kind, str) and kind in PROVIDER_ERROR_KINDS else "unknown"
+            self.db.execute("UPDATE calls SET provider_error_kind=? WHERE seq=?", (kind, seq))
+            self.db.commit()
+            halt = True
+            if self.reservation_guard is not None and hasattr(
+                self.reservation_guard, "provider_error"
+            ):
+                halt = self.reservation_guard.provider_error(self.db, status, kind)
+            raise StopLabeling("provider_error", halt=halt) from None
         self.db.execute(
             "UPDATE calls SET status='received',response_sha256=?,response_model=?,elapsed_seconds=? WHERE seq=?",
             (
