@@ -62,9 +62,10 @@ class StopLabeling(Exception):
 class CallLedger:
     """Commit intent BEFORE network dispatch. Uncertain calls retain full reservation."""
 
-    def __init__(self, connection, config, *, stop_event=None):
+    def __init__(self, connection, config, *, stop_event=None, reservation_guard=None):
         self.db, self.config = connection, config
         self.stop_event = stop_event
+        self.reservation_guard = reservation_guard
         self.last_seq = None
         self.db.execute("""CREATE TABLE IF NOT EXISTS calls(
             seq INTEGER PRIMARY KEY,item_sha256 TEXT,role TEXT,request_sha256 TEXT,
@@ -92,6 +93,8 @@ class CallLedger:
             if name not in columns:
                 self.db.execute("ALTER TABLE calls ADD COLUMN " + name + " " + kind)
         initialize_observations(self.db)
+        if "item_sha256" in columns:
+            self.db.execute("CREATE INDEX IF NOT EXISTS calls_item ON calls(item_sha256)")
         self.db.commit()
 
     def dispatch(
@@ -129,8 +132,15 @@ class CallLedger:
             ).fetchone()[0]
             if pair_calls >= config.max_pair_calls:
                 raise StopLabeling("pair_call_cap")
-            if calls >= config.max_calls or tokens + reserved > config.max_total_tokens:
-                raise StopLabeling("batch_budget_exhausted", halt=True)
+            if self.reservation_guard is None:
+                if calls >= config.max_calls or tokens + reserved > config.max_total_tokens:
+                    raise StopLabeling("batch_budget_exhausted", halt=True)
+            else:
+                # The job guard checks GLOBAL and batch caps in this same write
+                # transaction, before dispatch intent is committed by any worker.
+                timeout = self.reservation_guard.check(
+                    self.db, item_sha, reserved, turn_attempt, timeout
+                )
             model = config.annotator_model if role == "annotator" else config.agent_model
             cursor = self.db.execute(
                 "INSERT INTO calls(item_sha256,role,request_sha256,requested_model,status,code,reserved_tokens,charged_tokens) VALUES (?,?,?,?,?,?,?,0)",

@@ -10,7 +10,18 @@ from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.annotation.labeling_runtime import CallLedger, run_labeling_pair
 
 
-def run_parallel_pairs(root, db, batch, config, provider, *, workers, max_new_pairs, cache):
+def run_parallel_pairs(
+    root,
+    db,
+    batch,
+    config,
+    provider,
+    *,
+    workers,
+    max_new_pairs,
+    cache,
+    reservation_guard=None,
+):
     stop = threading.Event()
     pending = [
         item
@@ -28,16 +39,37 @@ def run_parallel_pairs(root, db, batch, config, provider, *, workers, max_new_pa
 
         started = time.monotonic()
         with closing(sqlite3.connect(root / "ledger.sqlite3", timeout=30)) as connection:
-            ledger = CallLedger(connection, config, stop_event=stop)
+            ledger = CallLedger(
+                connection, config, stop_event=stop, reservation_guard=reservation_guard
+            )
             result, halt = run_labeling_pair(item, batch, config, provider, ledger, cache=cache)
             if halt:
                 stop.set()
             with connection:
-                connection.execute(
-                    "UPDATE pairs SET status=?,result=? WHERE item_sha256=?",
-                    (result.status, result.model_dump_json(), contract_sha256(item)),
+                sha = contract_sha256(item)
+                undispatched = (
+                    reservation_guard is not None
+                    and result.status == "failed"
+                    and result.reason
+                    in {"budget_exhausted", "deadline_exceeded", "ambiguous_dispatch"}
+                    and ledger.last_seq is None
+                    and connection.execute(
+                        "SELECT COUNT(*) FROM calls WHERE item_sha256=?", (sha,)
+                    ).fetchone()[0]
+                    == 0
                 )
-                observe_pair(connection, contract_sha256(item), queued, started, time.monotonic())
+                if undispatched:
+                    # A global cap/stop before any intent is not a failed model
+                    # prediction; retain pending so no fake error label is counted.
+                    connection.execute(
+                        "UPDATE pairs SET status='pending',result=NULL WHERE item_sha256=?", (sha,)
+                    )
+                else:
+                    connection.execute(
+                        "UPDATE pairs SET status=?,result=? WHERE item_sha256=?",
+                        (result.status, result.model_dump_json(), sha),
+                    )
+                    observe_pair(connection, sha, queued, started, time.monotonic())
             return result, halt
 
     todo = iter(pending)
@@ -75,4 +107,8 @@ def run_parallel_pairs(root, db, batch, config, provider, *, workers, max_new_pa
                 if not submit_one(pool):
                     break
     remaining = db.execute("SELECT COUNT(*) FROM pairs WHERE status='pending'").fetchone()[0]
-    return reason or ("operator_pair_limit" if remaining and max_new_pairs is not None else None)
+    return (
+        getattr(reservation_guard, "stop_reason", None)
+        or reason
+        or ("operator_pair_limit" if remaining and max_new_pairs is not None else None)
+    )

@@ -79,7 +79,7 @@ manifest `8d5b0a2cf8c85543dbc8ad9b21c5ae97c898ee97855331a9a9c1b80a7f22f7f1`.
 | SYS-02 | LLM-only chạy thật, output compact/source-valid | CORE DONE K37; UI chờ SYS-06 |
 | SYS-03 | Agent advisory/selective, đo giá trị và bỏ lọt | TODO |
 | SYS-04 | Tập kiểm người nhỏ và báo cáo chất lượng/coverage | TODO |
-| SYS-05 | Runner10k: batch, budget, checkpoint, resume | TODO |
+| SYS-05 | Runner10k: batch, budget, checkpoint, resume | DONE offline K38; live gate ở SYS-07 |
 | SYS-06 | Review UI và export đủ 10k, drafts/provenance ổn định | TODO |
 | SYS-07 | Thử thật theo tầng và khóa cấu hình | TODO |
 | SYS-08 | Chạy 10k, đối soát và bàn giao | TODO |
@@ -186,25 +186,38 @@ chưa chạy Live, chưa kiểm key/quota hoặc đo chất lượng/chi phí. A
 
 ### SYS-05 — Runner xử lý 10k có kiểm soát
 
-- [ ] Một coordinator chia workset thành batch có ID/hash/policy version; tận dụng
+- [x] Một coordinator chia workset thành batch có ID/hash/policy version; tận dụng
   runtime≤100 cặp/batch, không sửa cap để nhét10k vào một request/run legacy.
-- [ ] Khóa ordered execution manifest/seed để batch đầu không chỉ là đầu file một
+- [x] Khóa ordered execution manifest/seed để batch đầu không chỉ là đầu file một
   nhóm hàng; dedupe cả giữa batches và qua resume, không đổi tập cặp/split khi đang chạy.
-- [ ] Chốt global calls/tokens/retries/concurrency/time caps trước live; workers
+- [x] Chốt global calls/tokens/retries/concurrency/time caps trước live; workers
   tính trên toàn job. Tổng cap không bị nhân vô tình khi chạy nhiều batch song song.
-- [ ] Ghi VND thực nếu meter có nguồn tin cậy; chưa có thì null và báo giới hạn.
+- [x] Ghi VND thực nếu meter có nguồn tin cậy; chưa có thì null và báo giới hạn.
   Dừng bằng calls/tokens phải enforce được; không giả có VND hard stop khi chưa tích hợp giá/meter.
-- [ ] Checkpoint bền: pending/in-flight/completed/failed/interrupted tách rõ; resume
+- [x] Checkpoint bền: pending/in-flight/completed/failed/interrupted tách rõ; resume
   bỏ qua kết quả đã commit. Call kết quả không rõ không tự replay tính tiền lần nữa.
-- [ ] Stop/resume rõ cho invalid key/quota/credit/HTTP errors/timeouts và operator
+- [x] Stop/resume rõ cho invalid key/quota/credit/HTTP errors/timeouts và operator
   stop; log mã lỗi, không key/raw response. Không silent fallback model/key/policy.
-- [ ] Progress/report atomic theo batch và toàn job: attempted/labelled/failed/
+- [x] Progress/report atomic theo batch và toàn job: attempted/labelled/failed/
   excluded/pending, label counts, usage/cache, wall/p50/p95, stop reason và resume command.
-- [ ] Preflight verify source/code/config/model-role mapping; quyền API thực tế
+- [x] Preflight verify source/code/config/model-role mapping; quyền API thực tế
   kiểm riêng bằng smoke Live. Không Live thì không đọc key hoặc gọi mạng; không
   ghi đè artifact cũ để vượt pin/checkpoint.
 - **DoD:** fabricated multi-batch E2E pause/resume/duplicate/tamper/provider stop
   PASS; calls không lặp cho cặp đã hoàn tất, global caps đúng khi cạnh tranh; không mất kết quả.
+
+**K38 — 31/10/2026:** [coordinator](../docs/labeling-job-coordinator.md), job config v1,
+200×50 theo seed, một ledger/guard toàn job; batches tuần tự,≤4 workers trong batch.
+Caps global và batch cùng transaction; stop trước intent giữ pending, không tạo
+model failure giả. Resume không replay complete/failed/uncertain dispatch. JSON
+snapshot atomic, chunk tên theo hash bất biến, report tổng không tự là gold.
+Load fixture10k tạo200 batches và chỉ một fake call; không10k model calls.
+Full1.158 PASS/1 Windows symlink skip185,47s sau sửa legacy index; Ruff/format/diff PASS.
+Business job10k/200 batches đã qua source/code/config offline preflight, API0,
+`data/annotation/sonnet-labeler-job10k-v1`, manifest
+`518d064b93b8dc1b76779aed25f7ccaf3ded8474e79274db8274d4383878a64a`.
+Caps versioned là draft để enforce, không là budget/quality approval cho Live.
+UI/import V5 vẫn SYS-06, không packet v4 giả; K37 setup pins giữ lịch sử, không tự cập nhật.
 
 ### SYS-06 — Người dùng xem và duyệt được kết quả 10k
 

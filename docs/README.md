@@ -7,6 +7,8 @@
   phần/mục/bảng/trang đã tham khảo, lý do vận dụng và task liên quan.
 - [Contract quyết định và verification v5](decision-first-contract.md): audit luồng cũ,
   policy ngắn, optional advisory, source hard checks và migration SYS-01.
+- [Coordinator gán nhãn10k](labeling-job-coordinator.md): job manifest, ngân sách
+  toàn job, batch/worker, checkpoint/stop/resume và lệnh preflight offline SYS-05.
 
 Tài liệu được chuyển từ MaterialGoodsMatchingEngine ngày 17/10/2026. Không chuyển raw datasets, checkpoints, dependencies hoặc lịch sử Git.
 

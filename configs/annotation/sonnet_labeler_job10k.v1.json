@@ -1,0 +1,32 @@
+{
+  "schema_version": "candidate_labeling_job_config.v1",
+  "job_id": "sonnet-labeler-10k-v1",
+  "expected_pairs": 10000,
+  "seed": 20261031,
+  "batch_size": 50,
+  "workers": 4,
+  "max_calls": 12000,
+  "max_total_tokens": 120000000,
+  "max_retry_calls": 2000,
+  "max_processing_seconds": 43200,
+  "labeler": {
+    "schema_version": "candidate_labeling_config.v5",
+    "protocol": "source_decision.v2",
+    "provider": "hhtech",
+    "annotator_model": "claude-sonnet-5-5",
+    "agent_model": "claude-sonnet-5-5",
+    "decision_policy_sha256": "315560f01659f6f3f6cc4479f771fb166c2c4fb9e3d08a36ffc4182315c28548",
+    "reviewer_mode": "off",
+    "policy_group": null,
+    "execution_id": "sonnet-labeler-10k-v1",
+    "max_pairs": 50,
+    "max_calls": 100,
+    "max_total_tokens": 600000,
+    "max_output_tokens": 512,
+    "max_request_bytes": 12000,
+    "max_pair_calls": 2,
+    "max_technical_retries": 1,
+    "call_timeout_seconds": 60,
+    "pair_timeout_seconds": 120
+  }
+}

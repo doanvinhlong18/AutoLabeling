@@ -49,6 +49,9 @@ ERROR_MAP = {
     "usage_unavailable_or_invalid": "usage_unavailable_or_invalid",
     "model_mismatch": "model_mismatch",
     "request_too_large": "request_too_large",
+    "job_budget_exhausted": "budget_exhausted",
+    "job_time_cap": "deadline_exceeded",
+    "operator_stop": "ambiguous_dispatch",
 }
 
 
