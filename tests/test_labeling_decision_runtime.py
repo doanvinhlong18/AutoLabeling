@@ -76,7 +76,7 @@ def test_labeler_only_preserves_decision_and_resume_without_agent(tmp_path, labe
     raw = json.loads((root / "run/results.json").read_bytes())[0]
     assert raw["reviewer"] is None and raw["reviewer_status"] == "not_requested"
     assert raw["item_sha256"] and raw["human_review_status"] == "not_reviewed"
-    assert report["review_export_status"] == "MACHINE_JSON_ONLY_UI_PENDING_SYS06"
+    assert report["review_export_status"] == "V5_ASSISTED_PACKETS_EXPORTED"
     payload = json.loads(provider.requests[0]["messages"][1]["content"])
     assert set(payload) == {"evidence"}
     assert len(payload["evidence"]) == 4

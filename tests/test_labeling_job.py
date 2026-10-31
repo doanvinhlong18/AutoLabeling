@@ -281,3 +281,56 @@ def test_10k_frame_prepares_chunks_and_executes_only_requested_one(tmp_path):
     assert len(provider.requests) == 1 and report["input_pairs"] == 10000
     assert len(report["batches"]) == 200
     assert all(sum(b["states"].values()) == 50 for b in report["batches"])
+
+    # Populate SOFTWARE_FIXTURE_ONLY results offline to exercise the FULL review
+    # surface at 10k, without pretending we evaluated 10k real model predictions.
+    from test_labeling_decision_contracts import decision
+    from test_labeling_decision_review import submission
+
+    from entity_matching.annotation.labeling_decision_contracts import SourceLabelingResult
+    from entity_matching.annotation.labeling_decision_policy import verify_source_decision
+    from entity_matching.annotation.labeling_job_review import export_job_review, import_job_review
+    from entity_matching.annotation.labeling_review import parse_work_review_packet
+
+    proposal = decision("unknown")
+    with sqlite3.connect(root / "run/ledger.sqlite3") as db:
+        for item in items:
+            sha = contract_sha256(item)
+            if (
+                db.execute("SELECT status FROM pairs WHERE item_sha256=?", (sha,)).fetchone()[0]
+                == "review_ready"
+            ):
+                continue
+            result = SourceLabelingResult(
+                item_sha256=sha,
+                execution_status="complete",
+                proposal=proposal,
+                chosen_machine_label="unknown",
+                verification=verify_source_decision(proposal, item, DECISION_POLICY_PIN),
+            )
+            db.execute(
+                "UPDATE pairs SET status='review_ready',result=? WHERE item_sha256=?",
+                (result.model_dump_json(), sha),
+            )
+    exported = export_job_review(root, written["manifest_sha256"])
+    assert exported["ready"] == 10000
+    index = json.loads((root / "run/review/index.json").read_bytes())
+    assert index["ready"] == 10000 and index["data_kind"] == "fabricated"
+    assert len(index["batches"]) == 200
+    assert len(list((root / "run/review").glob("batch-*/reviewer-01.html"))) == 200
+    last_folder = root / "run/review/batch-00199"
+    packet = next(
+        parse_work_review_packet(p.read_bytes())
+        for p in (last_folder / "review-packets").glob("*.json")
+        if parse_work_review_packet(p.read_bytes()).reviewer_id == "reviewer-01"
+    )
+    assert len(packet.items) == 50
+    human = tmp_path / "synthetic-review.json"
+    human.write_text(json.dumps(submission(packet)), encoding="utf-8")
+    assert (
+        import_job_review(root, written["manifest_sha256"], human)["reviewed_by_at_least_one"] == 50
+    )
+    assert (
+        import_job_review(root, written["manifest_sha256"], human)["reviewed_by_at_least_one"] == 50
+    )
+    assert len(provider.requests) == 1

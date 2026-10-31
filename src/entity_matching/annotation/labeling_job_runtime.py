@@ -98,6 +98,7 @@ def _initialize_job(db, batches, config, manifest_pin):
     if not found:
         with db:
             db.execute("INSERT INTO meta VALUES('job_manifest',?)", (manifest_pin,))
+            db.execute("INSERT INTO meta VALUES('created_at',?)", (datetime.now(UTC).isoformat(),))
             for sha, batch_id, position in expected:
                 db.execute("INSERT INTO job_items VALUES(?,?,?)", (sha, batch_id, position))
                 db.execute("INSERT INTO pairs VALUES(?,'pending',NULL)", (sha,))
@@ -373,4 +374,10 @@ def run_labeling_job(
             report = _export_job(
                 root, db, batches, config, ledger, expected_manifest_sha256, reason
             )
+            from entity_matching.annotation.labeling_job_review import write_job_review
+
+            ui = write_job_review(root, db, batches, config, expected_manifest_sha256)
+            report.update(ui)
+            report["human_reviewed_pairs"] = ui["human_review"]["reviewed_by_at_least_one"]
+            atomic_json(root / "report.json", report)
         return report

@@ -8,6 +8,9 @@ runner hiện có**, chỉ cho `reviewer_mode=off`. Advisory runtime vẫn bị 
 dispatch, chờ SYS-03. Không có API trả phí, nhãn người hay kết luận accuracy mới.
 Giao diện và import duyệt V5 chưa nối, thuộc SYS-06.
 
+**Cập nhật K39:** UI/import V5 đã nối, xem [hướng dẫn reviewer](review-v5-operator-guide.md).
+Các mô tả “chưa có” ở K37 dưới đây là checkpoint lịch sử, không trạng thái hiện tại.
+
 ## Điều tra luồng cũ
 
 | Điểm trong v4 | Hành vi đã xác nhận | Thiết kế v5 |

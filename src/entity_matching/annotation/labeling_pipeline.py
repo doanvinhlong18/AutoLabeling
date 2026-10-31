@@ -742,12 +742,12 @@ def run_labeling_setup(
         )
 
 
-def import_labeling_review(directory, submission_path, *, expected_manifest_sha256):
+def import_labeling_review(
+    directory, submission_path, *, expected_manifest_sha256, timing_path=None
+):
     batch, config = load_labeling_setup(
         directory, expected_manifest_sha256=expected_manifest_sha256
     )
-    if isinstance(config, SourceLabelingConfig):
-        raise LabelingPipelineError("Decision-first review import requires SYS-06")
     try:
         path = Path(submission_path)
         if path.stat().st_size > 2 * 1024 * 1024:
@@ -761,9 +761,14 @@ def import_labeling_review(directory, submission_path, *, expected_manifest_sha2
             )
             if packet.batch_sha256 != contract_sha256(batch):
                 raise ValueError
-            if compact_config(config) and packet.execution_id != (
-                config.execution_id or "fixture-unscoped"
+            if isinstance(config, SourceLabelingConfig) and (
+                packet.schema_version != "candidate_review_packet.v5"
+                or packet.origin_sha256 != expected_manifest_sha256
             ):
+                raise ValueError("Decision review origin binding failed")
+            if (
+                compact_config(config) or isinstance(config, SourceLabelingConfig)
+            ) and packet.execution_id != (config.execution_id or "fixture-unscoped"):
                 raise ValueError("Review execution binding failed")
             for item, result in zip(packet.items, packet.results, strict=True):
                 row = db.execute(
@@ -775,7 +780,20 @@ def import_labeling_review(directory, submission_path, *, expected_manifest_sha2
                     or parse_labeling_result(row[1]) != result
                 ):
                     raise ValueError
-            report = import_work_review(db, packet, submission)
+            if timing_path is not None:
+                from entity_matching.annotation.labeling_decision_review import import_review_timing
+
+                # Validate/store timing in a savepoint before committing human labels.
+                db.execute("SAVEPOINT review_timing")
+                try:
+                    import_review_timing(db, packet, timing_path)
+                    report = import_work_review(db, packet, submission)
+                except BaseException:
+                    if db.in_transaction:
+                        db.execute("ROLLBACK")
+                    raise
+            else:
+                report = import_work_review(db, packet, submission)
             export_labeling_run(root, batch, config, db, CallLedger(db, config))
             return report
     except (ValueError, TypeError, KeyError, OSError, AttributeError, sqlite3.Error):

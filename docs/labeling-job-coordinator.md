@@ -3,6 +3,10 @@
 Ngày **31/10/2026, Asia/Saigon — K38**. Offline software implementation;
 chưa gọi API hoặc phê duyệt chất lượng/scale10k.
 
+**K39:** đã nối UI/import/chunk review, xem [hướng dẫn](review-v5-operator-guide.md).
+Active root là `sonnet-labeler-job10k-v2`; root/pin K38 bên dưới là lịch sử,
+không re-pin để dùng với code mới.
+
 Job khóa toàn bộ train frame và shuffle theo seed, sau đó chia thành batch≤100;
 template hiện là200 batches×50. Mọi batch dùng **một SQLite ledger chung**;
 batches chạy lần lượt, tối đa4 worker trong batch. Không tăng cap của một batch

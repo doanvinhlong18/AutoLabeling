@@ -268,11 +268,14 @@ def demo_command(output: Annotated[Path, typer.Option()]):
 def import_command(
     submission: Annotated[Path, typer.Option()],
     launch_config: Annotated[Path, typer.Option()] = DEFAULT_LAUNCH,
+    timing: Annotated[Path | None, typer.Option()] = None,
 ):
     """Append one reviewer's saved JSON; no model calls or gold approval."""
     try:
         root, pin = _launch(launch_config)
-        report = import_labeling_review(root, submission, expected_manifest_sha256=pin)
+        report = import_labeling_review(
+            root, submission, expected_manifest_sha256=pin, timing_path=timing
+        )
     except (LabelingPipelineError, ValueError, TypeError, KeyError, OSError):
         _error()
     typer.echo(json.dumps(report, indent=2))

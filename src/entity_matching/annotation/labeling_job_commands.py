@@ -18,6 +18,52 @@ def register_job_commands(app):
     app.command("labeling-job-status")(status_job_command)
     app.command("stop-labeling-job")(stop_job_command)
     app.command("run-labeling-job")(run_job_command)
+    app.command("export-labeling-job-review")(export_job_review_command)
+    app.command("import-labeling-job-review")(import_job_review_command)
+    app.command("pack-labeling-job-review")(pack_job_review_command)
+
+
+def pack_job_review_command(
+    job: Annotated[Path, typer.Option()],
+    manifest_pin: Annotated[str, typer.Option()],
+    reviewer: Annotated[str, typer.Option()],
+    output: Annotated[Path, typer.Option()],
+):
+    from entity_matching.annotation.labeling_job_review import pack_job_review
+
+    try:
+        report = pack_job_review(job, manifest_pin, reviewer, output)
+    except (ValueError, TypeError, KeyError, OSError, AttributeError, sqlite3.Error):
+        _error()
+    typer.echo(json.dumps(report, indent=2))
+
+
+def export_job_review_command(
+    job: Annotated[Path, typer.Option()],
+    manifest_pin: Annotated[str, typer.Option()],
+):
+    from entity_matching.annotation.labeling_job_review import export_job_review
+
+    try:
+        report = export_job_review(job, manifest_pin)
+    except (ValueError, TypeError, KeyError, OSError, AttributeError, sqlite3.Error):
+        _error()
+    typer.echo(json.dumps(report, indent=2))
+
+
+def import_job_review_command(
+    job: Annotated[Path, typer.Option()],
+    manifest_pin: Annotated[str, typer.Option()],
+    submission: Annotated[Path, typer.Option()],
+    timing: Annotated[Path | None, typer.Option()] = None,
+):
+    from entity_matching.annotation.labeling_job_review import import_job_review
+
+    try:
+        report = import_job_review(job, manifest_pin, submission, timing_path=timing)
+    except (ValueError, TypeError, KeyError, OSError, AttributeError, IndexError, sqlite3.Error):
+        _error()
+    typer.echo(json.dumps(report, indent=2))
 
 
 def _error():

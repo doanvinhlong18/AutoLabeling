@@ -9,6 +9,8 @@
   policy ngắn, optional advisory, source hard checks và migration SYS-01.
 - [Coordinator gán nhãn10k](labeling-job-coordinator.md): job manifest, ngân sách
   toàn job, batch/worker, checkpoint/stop/resume và lệnh preflight offline SYS-05.
+- [Duyệt/import V5 và job10k](review-v5-operator-guide.md): index/chunks, hai reviewer,
+  nháp/backup/timing, provenance import và gói ZIP offline riêng từng người.
 
 Tài liệu được chuyển từ MaterialGoodsMatchingEngine ngày 17/10/2026. Không chuyển raw datasets, checkpoints, dependencies hoặc lịch sử Git.
 

@@ -1,11 +1,17 @@
 """V5 machine export only; assisted packets/import are a separate SYS-06 step."""
 
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.annotation.labeling_contracts import parse_labeling_result
+from entity_matching.annotation.labeling_decision_review import (
+    export_decision_packets,
+    stored_review_answers,
+)
 from entity_matching.annotation.labeling_observability import observation_report, stage_report
+from entity_matching.annotation.labeling_review import human_review_report
 from entity_matching.catalog.source import digest_file
 from entity_matching.lexical.pipeline import write_json
 
@@ -31,6 +37,18 @@ def export_source_run(root, batch, config, db, ledger, *, stop_reason=None, work
     usage = ledger.report()
     if usage["agent"]["calls"]:
         raise ValueError("Unexpected Agent dispatch in labeler-only checkpoint")
+    created = datetime.fromisoformat(
+        db.execute("SELECT value FROM meta WHERE key='created_at'").fetchone()[0]
+    )
+    pages = export_decision_packets(
+        root,
+        batch,
+        results,
+        created_at=created,
+        execution_id=config.execution_id or "fixture-unscoped",
+        origin_sha256=digest_file(root.parent / "manifest.json")["sha256"],
+        server_reviews=stored_review_answers(db),
+    )
     report = {
         "schema_version": "candidate_labeling_run_report.v5",
         "protocol": config.protocol,
@@ -68,9 +86,11 @@ def export_source_run(root, batch, config, db, ledger, *, stop_reason=None, work
         "cost_vnd": None,
         "billing": "external_meter_only",
         "label_accuracy": "NOT_EVALUATED_NO_INDEPENDENT_REFERENCE",
-        "human_review_status": "not_reviewed",
+        "human_review": human_review_report(db),
+        "human_review_status": "separate_human_store_machine_artifacts_immutable",
         "gold_pairs": 0,
-        "review_export_status": "MACHINE_JSON_ONLY_UI_PENDING_SYS06",
+        "review_export_status": "V5_ASSISTED_PACKETS_EXPORTED" if pages else "NO_COMPLETED_LABELS",
+        "review_pages": pages,
         "end_to_end": {
             "denominator": len(batch.items),
             "labelled": len(completed),

@@ -1,7 +1,7 @@
 # Checklist chính — hoàn thiện hệ thống gán nhãn 10.000 cặp
 
 Ngày lập: **30/10/2026, Asia/Saigon — K34**. Version `label10k.system.plan.v1`.
-Trạng thái: **IN_PROGRESS — SYS-01 DONE, SYS-02 core offline DONE; chưa chạy API10k**.
+Trạng thái: **IN_PROGRESS — SYS-01/02/05/06 DONE offline; chưa chạy API10k/gold**.
 Đây là workboard duy nhất trong `nhatky`, thay toàn bộ checklist cũ theo yêu cầu user.
 Các kết quả đo và quyết định lịch sử giữ trong nhật ký, báo cáo và Git history.
 
@@ -76,11 +76,11 @@ manifest `8d5b0a2cf8c85543dbc8ad9b21c5ae97c898ee97855331a9a9c1b80a7f22f7f1`.
 | Task | Kết quả cần có | Trạng thái |
 |---|---|---|
 | SYS-01 | Contract và policy gọn, tách label với verification | DONE offline K36; nối runtime ở SYS-02 |
-| SYS-02 | LLM-only chạy thật, output compact/source-valid | CORE DONE K37; UI chờ SYS-06 |
+| SYS-02 | LLM-only chạy thật, output compact/source-valid | DONE offline K39, gồm UI V5 |
 | SYS-03 | Agent advisory/selective, đo giá trị và bỏ lọt | TODO |
 | SYS-04 | Tập kiểm người nhỏ và báo cáo chất lượng/coverage | TODO |
 | SYS-05 | Runner10k: batch, budget, checkpoint, resume | DONE offline K38; live gate ở SYS-07 |
-| SYS-06 | Review UI và export đủ 10k, drafts/provenance ổn định | TODO |
+| SYS-06 | Review UI và export đủ 10k, drafts/provenance ổn định | DONE offline K39; không là nghiệm thu nhãn |
 | SYS-07 | Thử thật theo tầng và khóa cấu hình | TODO |
 | SYS-08 | Chạy 10k, đối soát và bàn giao | TODO |
 | SYS-09 | Duyệt/QA và phát hành gold | TODO |
@@ -130,7 +130,7 @@ Ruff/format/link/diff PASS. Đây là software QA, không đo accuracy.
   giá/category/specs/web vào evidence khi chưa có phiên bản thử riêng.
 - [x] Output tối thiểu3 nhãn, coarse reason/cause và refs cần kiểm; không bắt chép
   lại mọi facts, giải thích dài hoặc tự chứng nhận những check controller đã làm.
-- [ ] Labeler-only không gọi Agent, không tạo kết quả Agent giả; result/report/UI
+- [x] Labeler-only không gọi Agent, không tạo kết quả Agent giả; result/report/UI
   nhận diện được reviewer chưa chạy. Cache extraction theo record hash/version.
 - [x] Cấp policy/examples liên quan từ cùng nguồn versioned; examples fabricated
   hoặc dev được chốt, không test. Profile thiếu đi generic path có hướng dẫn.
@@ -149,6 +149,7 @@ Smoke2 và frozen40 private setup/preflight PASS, giữ selection/order/item has
 gốc, chỉ policy/config/batch version mới. Launch tại
 `artifacts/labeler-only-v5-2026-10-31-k37/{smoke2,frozen40}-launch.json`;
 chưa chạy Live, chưa kiểm key/quota hoặc đo chất lượng/chi phí. API trả phí0.
+K39 đã khép phần UI/import với packet V5 thật; không fake Agent để dùng renderer cũ.
 
 ### SYS-03 — Agent có giá trị đo được
 
@@ -221,20 +222,42 @@ UI/import V5 vẫn SYS-06, không packet v4 giả; K37 setup pins giữ lịch s
 
 ### SYS-06 — Người dùng xem và duyệt được kết quả 10k
 
-- [ ] Index/progress chung, lọc batch/label/unknown cause/flags/challenge/pending;
+- [x] Index/progress chung, lọc batch/label/unknown cause/flags/challenge/pending;
   pagination hoặc chunk loading, không render10k cặp nặng trong một trang.
-- [ ] Hiện tên/unit-status và nhãn LLM; Agent chỉ hiện nếu thực sự đã chạy, tách
+- [x] Hiện tên/unit-status và nhãn LLM; Agent chỉ hiện nếu thực sự đã chạy, tách
   unverified/technical errors khỏi label. Có thể đối chiếu trước/sau Agent.
-- [ ] Hai reviewer độc lập về assignment/draft; Agree/Edit/Save rõ, không tự tính
+- [x] Hai reviewer độc lập về assignment/draft; Agree/Edit/Save rõ, không tự tính
   đã duyệt khi mở trang. Unknown cần reason; cancel không ghi đè quyết định đã lưu.
-- [ ] Task IDs/drafts/progress giữ ổn định khi resume/re-export; có autosave/backup
+- [x] Task IDs/drafts/progress giữ ổn định khi resume/re-export; có autosave/backup
   và export/restore. Import có source/policy/revision binding, không gộp sai reviewer.
-- [ ] Duy trì blind mode đúng dữ liệu cho reference, không chỉ CSS ẩn nhãn máy;
+- [x] Duy trì blind mode đúng dữ liệu cho reference, không chỉ CSS ẩn nhãn máy;
   assisted review không được đổi cờ thành blind sau khi xem proposal.
-- [ ] Export máy/human/adjudicated riêng; manifest/hash/version, evidence refs,
+- [x] Export máy/human riêng, giữ trạng thái adjudication/release riêng; manifest/hash/version, evidence refs,
   execution/human/release statuses và thời gian. Raw/model outputs chỉ private artifacts.
+  **K39 điều chỉnh phụ thuộc công khai:** phần xuất adjudicated thực chuyển sang
+  SYS-09 cùng adjudication/QA, không bỏ yêu cầu hoặc tạo dataset adjudicated giả.
 - **DoD:** QA bằng fabricated data ở quy mô10k về load/filter/draft/resume/import;
   human progress không mất/trùng, terminal không lộ nghiệp vụ. Software load test không là label QA.
+
+**K39 — 31/10/2026:** [hướng dẫn UI/import](../docs/review-v5-operator-guide.md).
+V5 assisted packets không kế thừa fake Agent; index25 batches/trang, form≤100 cặp.
+Nguồn đã import có thể nạp lại đúng reviewer; không ghi đè nháp browser. Namespace
+origin/batch/execution/reviewer ổn định, archive packet/result hashes bảo vệ resume/
+restore/import. Unknown cần reason, cancel không commit; import replay idempotent,
+stale/conflicting revision/wrong origin/reviewer/result bị chặn. Timing sidecar riêng.
+ZIP local riêng reviewer, không gửi file ra ngoài. Blind reference cũ giữ payload
+không nhãn máy; V5 assisted không được đổi exposure thành blind, chưa có reference mới.
+
+Load test10k synthetic results/200 batches/400 forms, import/replay50 scripted labels,
+chỉ1fake provider call rồi populate fixtures offline; không10k model predictions.
+Full1.168 PASS/1 Windows symlink skip319,71s, Ruff/format/link/diff PASS. Native QA
+demo riêng đã kiểm Agree, unknown reason, cancel, reload và reviewer isolation;
+nhãn scripted/nhấp demo không tính human reference hoặc gold.
+
+Active job mới: `data/annotation/sonnet-labeler-job10k-v2`, manifest
+`7622610a3117428101ebf9cb6320ede09216c2854cc7940e7aaa299b85a35807`.
+Source/code/config preflight PASS; UI `run/review/index.html` có10k pending,
+ledger0calls, human0/gold0; key/quota NOT_TESTED. K37/K38 roots giữ nguyên lịch sử.
 
 ### SYS-07 — Thử thật theo tầng, chọn cấu hình rồi khóa
 
@@ -272,6 +295,9 @@ UI/import V5 vẫn SYS-06, không packet v4 giả; K37 setup pins giữ lịch s
 
 ### SYS-09 — Nghiệm thu nhãn và gold, không đánh đồng với chạy xong
 
+- [ ] Xây và kiểm export adjudicated từ quyết định adjudicator thực, cùng provenance/
+  history riêng khỏi machine và initial human labels. Chuyển từ SYS-06 tại K39;
+  chưa adjudicate thì trạng thái NOT_PERFORMED, không xuất gold giả.
 - [ ] Train theo protocol một người duyệt toàn bộ, người thứ hai kiểm ca rủi ro
   và mẫu ngẫu nhiên; reference/test hai người initial mù, có adjudication/unresolved.
 - [ ] Khóa audit frame/rates/error thresholds/escalation/release owner trước QA;
@@ -299,7 +325,7 @@ UI/import V5 vẫn SYS-06, không packet v4 giả; K37 setup pins giữ lịch s
 - Khi đạt SYS-08, dừng thêm model/tool/framework không cần thiết, tập trung review/
   QA. Vấn đề mới có ticket/evidence/impact/version; không viết lại toàn pipeline.
 
-**Bắt đầu tiếp theo:** SYS-05 coordinator và SYS-06 UI/import V5 (khép checkbox
-còn lại của SYS-02); chuẩn bị SYS-04. SYS-03 vẫn tùy chọn sau baseline. Smoke/frozen40
-V5 đã chuẩn bị offline; giữ10k live chưa chạy cho đến khi có gate thử phù hợp,
-không đòi sửa hết mọi verifier trước đó.
+**Bắt đầu tiếp theo:** SYS-04 reference người và SYS-07 smoke/frozen40/pilot theo
+scope/budget phù hợp. SYS-03 vẫn tùy chọn sau baseline. Cần setup mới cho frozen40
+sau thay đổi code; không re-pin artifacts K37/K38. Giữ10k live chưa chạy cho đến
+khi có gate thử phù hợp, không đòi sửa hết mọi verifier trước đó.

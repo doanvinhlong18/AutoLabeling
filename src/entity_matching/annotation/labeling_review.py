@@ -13,6 +13,7 @@ from entity_matching.annotation.labeling_compact_contracts import (
     NoExplanationLabelingResult,
 )
 from entity_matching.annotation.labeling_contracts import LabelingResult
+from entity_matching.annotation.labeling_decision_contracts import SourceLabelingResult
 from entity_matching.annotation.labeling_minimal_contracts import MinimalLabelingResult
 from entity_matching.annotation.workset import PreparedWorkItem
 from entity_matching.lexical.contracts import Sha256
@@ -69,6 +70,13 @@ class MinimalWorkReviewPacket(NoExplanationWorkReviewPacket):
     results: tuple[MinimalLabelingResult, ...] = Field(min_length=1, repr=False)
 
 
+class DecisionWorkReviewPacket(WorkReviewPacket):
+    schema_version: Literal["candidate_review_packet.v5"] = "candidate_review_packet.v5"
+    results: tuple[SourceLabelingResult, ...] = Field(min_length=1, max_length=100, repr=False)
+    origin_sha256: Sha256
+    execution_id: str = Field(min_length=3, max_length=100)
+
+
 def parse_work_review_packet(value):
     version = json.loads(value).get("schema_version")
     if version == "candidate_review_packet.v1":
@@ -79,6 +87,8 @@ def parse_work_review_packet(value):
         return NoExplanationWorkReviewPacket.model_validate_json(value)
     if version == "candidate_review_packet.v4":
         return MinimalWorkReviewPacket.model_validate_json(value)
+    if version == "candidate_review_packet.v5":
+        return DecisionWorkReviewPacket.model_validate_json(value)
     raise ValueError("Unsupported review packet version")
 
 
@@ -92,6 +102,10 @@ class WorkReviewSubmission(AnnotationContract):
 
 def render_work_review(packet):
     packet = parse_work_review_packet(packet.model_dump_json())
+    if isinstance(packet, DecisionWorkReviewPacket):
+        from entity_matching.annotation.labeling_decision_review import render_decision_review
+
+        return render_decision_review(packet)
     tasks = []
     for item, result in zip(packet.items, packet.results, strict=True):
         agent_decision = result.agent.decision.model_dump(mode="json")
@@ -239,7 +253,7 @@ def import_work_review(connection, packet, submission):
             (submission.reviewer_id, review.judgment.task_id, digest),
         ).fetchone()
         previous = connection.execute(
-            "SELECT submitted_at FROM human_reviews WHERE reviewer_id=? AND task_id=? ORDER BY seq DESC LIMIT 1",
+            "SELECT submitted_at,judgment FROM human_reviews WHERE reviewer_id=? AND task_id=? ORDER BY seq DESC LIMIT 1",
             (submission.reviewer_id, review.judgment.task_id),
         ).fetchone()
         if (
@@ -248,6 +262,14 @@ def import_work_review(connection, packet, submission):
             and submission.submitted_at < datetime.fromisoformat(previous[0])
         ):
             raise ValueError("Stale human revision cannot replace latest review")
+        if (
+            isinstance(packet, DecisionWorkReviewPacket)
+            and not replay
+            and previous
+            and submission.submitted_at == datetime.fromisoformat(previous[0])
+            and review.judgment != HumanJudgment.model_validate_json(previous[1])
+        ):
+            raise ValueError("Conflicting human revisions need distinct timestamps")
     with connection:
         for review in submission.reviews:
             connection.execute(
