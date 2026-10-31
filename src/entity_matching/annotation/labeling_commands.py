@@ -7,7 +7,11 @@ from typing import Annotated
 
 import typer
 
-from entity_matching.annotation.labeling_contracts import output_token_limit, parse_labeling_config
+from entity_matching.annotation.labeling_contracts import (
+    SourceLabelingConfig,
+    output_token_limit,
+    parse_labeling_config,
+)
 from entity_matching.annotation.labeling_demo import labeling_demo
 from entity_matching.annotation.labeling_pipeline import (
     LabelingPipelineError,
@@ -153,6 +157,7 @@ def preflight_command(launch_config: Annotated[Path, typer.Option()] = DEFAULT_L
         batch, config = load_labeling_setup(root, expected_manifest_sha256=pin)
     except (LabelingPipelineError, ValueError, TypeError, KeyError, OSError):
         _error()
+    roles = ("annotator",) if isinstance(config, SourceLabelingConfig) else ("annotator", "agent")
     typer.echo(
         json.dumps(
             {
@@ -161,6 +166,8 @@ def preflight_command(launch_config: Annotated[Path, typer.Option()] = DEFAULT_L
                 "provider": config.provider,
                 "models": {"llm": config.annotator_model, "agent": config.agent_model},
                 "credential_variables": {"annotator": "API_KEY_LLM", "agent": "API_KEY_AGENT"},
+                "required_roles": list(roles),
+                "reviewer_mode": getattr(config, "reviewer_mode", "legacy_required"),
                 "protocol": getattr(config, "protocol", "evidence.v1"),
                 "identity_profile_pin": getattr(config, "profile_config_sha256", None),
                 "caps": {

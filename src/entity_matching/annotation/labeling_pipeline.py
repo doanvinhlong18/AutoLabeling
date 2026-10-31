@@ -66,6 +66,8 @@ def compact_config(config):
 
 
 def protocol_version(config):
+    if isinstance(config, SourceLabelingConfig):
+        return "candidate-source-decision.v2"
     if compact_config(config) and config.protocol == "compact_profile.minimal_review.v1":
         return "candidate-minimal-review.v1"
     if compact_config(config) and config.protocol == "compact_profile.no_explanation.v1":
@@ -75,8 +77,11 @@ def protocol_version(config):
 
 def validate_protocol(config):
     if isinstance(config, SourceLabelingConfig):
-        # SYS-01 introduces the contract, not an implicit legacy execution path.
-        raise TypeError("Decision-first runtime is not enabled yet")
+        from entity_matching.annotation.labeling_decision_policy import load_decision_policy
+
+        load_decision_policy(config.decision_policy_sha256)
+        if config.reviewer_mode != "off":
+            raise ValueError("Advisory runtime requires SYS-03")
     if compact_config(config):
         from entity_matching.annotation.labeling_profiles import load_profiles
 
@@ -125,6 +130,10 @@ def write_labeling_setup(output, batch, config, *, source_workset=None):
         batch = LabelingBatch.model_validate_json(batch.model_dump_json())
         config = parse_labeling_config(config.model_dump_json())
         validate_protocol(config)
+        if isinstance(config, SourceLabelingConfig):
+            from entity_matching.annotation.labeling_decision_policy import validate_decision_batch
+
+            validate_decision_batch(batch, config)
         if (
             batch.data_kind == "business"
             and isinstance(config, OptimizedLabelingConfig)
@@ -208,11 +217,20 @@ def prepare_labeling_setup(
                     items.append(PreparedWorkItem.model_validate_json(line))
         if len(items) != limit:
             raise ValueError
-        guideline = Path(guideline_path).read_text(encoding="utf-8")
+        if isinstance(config, SourceLabelingConfig):
+            from entity_matching.annotation.labeling_decision_policy import (
+                decision_policy_prompt,
+                load_decision_policy,
+            )
+
+            decision_policy = load_decision_policy(config.decision_policy_sha256)
+            guideline = decision_policy_prompt(decision_policy, config.policy_group)
+            policy_version = decision_policy["version"]
+        else:
+            guideline = Path(guideline_path).read_text(encoding="utf-8")
+            policy_version = "material_goods.evidence_guideline.v0"
         policy = ConsistencyPolicy(
-            reference=VersionedReference(
-                version="material_goods.evidence_guideline.v0", sha256=text_sha256(guideline)
-            ),
+            reference=VersionedReference(version=policy_version, sha256=text_sha256(guideline)),
             discriminators=(
                 "manufacturer_model",
                 "size",
@@ -255,6 +273,10 @@ def load_labeling_setup(directory, *, expected_manifest_sha256):
         batch = LabelingBatch.model_validate_json((root / "batch.json").read_bytes())
         config = parse_labeling_config((root / "config.json").read_bytes())
         validate_protocol(config)
+        if isinstance(config, SourceLabelingConfig):
+            from entity_matching.annotation.labeling_decision_policy import validate_decision_batch
+
+            validate_decision_batch(batch, config)
         if (
             isinstance(config, OptimizedLabelingConfig)
             and manifest.get("execution_id") != config.execution_id
@@ -346,6 +368,17 @@ def _initialize(db, batch, config):
             parsed = parse_labeling_result(result)
             if parsed.item_sha256 != sha or parsed.status != status:
                 raise LabelingPipelineError("Run result binding failed")
+            if isinstance(config, SourceLabelingConfig):
+                from entity_matching.annotation.labeling_decision_policy import (
+                    validate_decision_checkpoint,
+                )
+
+                if parsed.schema_version != "candidate_labeling_result.v5":
+                    raise LabelingPipelineError("Unexpected result protocol")
+                if parsed.reviewer_status != "not_requested":
+                    raise LabelingPipelineError("Unexpected reviewer in labeler-only checkpoint")
+                validate_decision_checkpoint(parsed, item_index[sha], config.decision_policy_sha256)
+                continue
             for analysis in (parsed.initial, parsed.agent):
                 if analysis is not None:
                     item = item_index[sha]
@@ -369,6 +402,21 @@ def _initialize(db, batch, config):
     with db:
         for sha, status, _ in rows:
             if status == "in_flight":
+                if isinstance(config, SourceLabelingConfig):
+                    from entity_matching.annotation.labeling_decision_contracts import (
+                        SourceLabelingResult,
+                    )
+
+                    result = SourceLabelingResult(
+                        item_sha256=sha,
+                        execution_status="interrupted",
+                        error_code="ambiguous_dispatch",
+                    )
+                    db.execute(
+                        "UPDATE pairs SET status='interrupted',result=? WHERE item_sha256=?",
+                        (result.model_dump_json(), sha),
+                    )
+                    continue
                 result_class = LabelingResult
                 if compact_config(config):
                     from entity_matching.annotation.labeling_compact_contracts import (
@@ -398,6 +446,12 @@ def _initialize(db, batch, config):
 
 
 def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, workers=None):
+    if isinstance(config, SourceLabelingConfig):
+        from entity_matching.annotation.labeling_decision_export import export_source_run
+
+        return export_source_run(
+            root, batch, config, db, ledger, stop_reason=stop_reason, workers=workers
+        )
     root = Path(root)
     rows = {
         sha: (status, value)
@@ -613,8 +667,11 @@ def run_labeling_setup(
             raise LabelingPipelineError(
                 "Live HH Tech requires explicit launch and built-in provider"
             )
+        required_roles = (
+            ("annotator",) if isinstance(config, SourceLabelingConfig) else ("annotator", "agent")
+        )
         credentials_available = (
-            all(HHTechProvider.role_credential_available(r) for r in ("annotator", "agent"))
+            all(HHTechProvider.role_credential_available(r) for r in required_roles)
             if isinstance(config, OptimizedLabelingConfig)
             else all(
                 HHTechProvider.credential_available(m)
@@ -622,7 +679,9 @@ def run_labeling_setup(
             )
         )
         if not credentials_available:
-            raise LabelingPipelineError("Both model credentials are required before dispatch")
+            raise LabelingPipelineError(
+                "Required model credentials are unavailable before dispatch"
+            )
         provider = HHTechProvider()
     elif batch.data_kind != "fabricated" or live or provider is None or provider.name != "fixture":
         raise LabelingPipelineError("Fixture provider is restricted to fabricated offline batches")
@@ -687,6 +746,8 @@ def import_labeling_review(directory, submission_path, *, expected_manifest_sha2
     batch, config = load_labeling_setup(
         directory, expected_manifest_sha256=expected_manifest_sha256
     )
+    if isinstance(config, SourceLabelingConfig):
+        raise LabelingPipelineError("Decision-first review import requires SYS-06")
     try:
         path = Path(submission_path)
         if path.stat().st_size > 2 * 1024 * 1024:

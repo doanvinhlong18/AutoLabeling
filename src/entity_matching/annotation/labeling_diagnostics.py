@@ -7,6 +7,7 @@ from entity_matching.annotation.evidence_contracts import EvidenceValidationErro
 FIELDS = frozenset(
     [
         "discriminator",
+        "role",
         "unknown_cause",
         "refs",
         "field",
@@ -85,6 +86,7 @@ SOURCE_CODES = frozenset(
         "source_span",
         "source_side",
         "source_value",
+        "source_quote",
         "source_status",
         "source_names",
         "source_record",

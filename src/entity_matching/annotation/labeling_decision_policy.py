@@ -58,6 +58,28 @@ def decision_policy_prompt(policy, group=None):
     return "\n".join(policy["general"] + policy["groups"].get(group, []))
 
 
+def decision_batch(batch, config):
+    """Explicit new batch/policy version; source items are never modified."""
+    from entity_matching.annotation.contracts import VersionedReference
+    from entity_matching.annotation.labeling_contracts import LabelingBatch
+
+    policy = load_decision_policy(config.decision_policy_sha256)
+    guideline = decision_policy_prompt(policy, config.policy_group)
+    reference = VersionedReference(version=policy["version"], sha256=text_sha256(guideline))
+    updated = batch.model_copy(
+        update={
+            "guideline": guideline,
+            "policy": batch.policy.model_copy(update={"reference": reference}),
+        }
+    )
+    return LabelingBatch.model_validate_json(updated.model_dump_json())
+
+
+def validate_decision_batch(batch, config):
+    if batch != decision_batch(batch, config):
+        raise ValueError("Decision batch policy binding failed")
+
+
 def decision_sources(item):
     try:
         item = PreparedWorkItem.model_validate_json(item.model_dump_json())

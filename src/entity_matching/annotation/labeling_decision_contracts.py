@@ -179,6 +179,15 @@ class SourceLabelingResult(AnnotationContract):
     gold_approved: Literal[False] = False
     cost_vnd: None = None
 
+    @property
+    def status(self):
+        """Existing scheduler state; serialized execution status remains explicit."""
+        return "review_ready" if self.execution_status == "complete" else self.execution_status
+
+    @property
+    def reason(self):
+        return self.error_code or "complete"
+
     @model_validator(mode="after")
     def bindings(self):
         if (self.proposal is None) != (self.verification is None):

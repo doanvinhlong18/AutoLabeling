@@ -19,6 +19,7 @@ from entity_matching.annotation.labeling_contracts import (
     LabelingBatch,
     LabelingResult,
     OptimizedLabelingConfig,
+    SourceLabelingConfig,
     output_token_limit,
     parse_labeling_config,
 )
@@ -420,6 +421,10 @@ def run_labeling_pair(item, batch, config, provider, ledger, *, cache=None, cloc
             or item not in batch.items
         ):
             raise StopLabeling("execution_binding_invalid", halt=True)
+        if isinstance(config, SourceLabelingConfig):
+            from entity_matching.annotation.labeling_decision_runtime import run_source_pair
+
+            return run_source_pair(item, batch, config, provider, ledger, cache=cache, clock=clock)
         if isinstance(config, OptimizedLabelingConfig) and config.protocol in {
             "compact_profile.v1",
             "compact_profile.no_explanation.v1",
@@ -434,8 +439,20 @@ def run_labeling_pair(item, batch, config, provider, ledger, *, cache=None, cloc
             item, batch, config, provider, ledger, cache=cache, clock=clock, started=started
         )
     except StopLabeling as stop:
+        if isinstance(config, SourceLabelingConfig):
+            from entity_matching.annotation.labeling_decision_contracts import SourceLabelingResult
+
+            return SourceLabelingResult(
+                item_sha256=item_sha, execution_status="failed", error_code="controller_error"
+            ), stop.halt
         return LabelingResult(item_sha256=item_sha, status="failed", reason=stop.code), stop.halt
     except (ValueError, TypeError, KeyError, AttributeError):
+        if isinstance(config, SourceLabelingConfig):
+            from entity_matching.annotation.labeling_decision_contracts import SourceLabelingResult
+
+            return SourceLabelingResult(
+                item_sha256=item_sha, execution_status="failed", error_code="controller_error"
+            ), False
         return LabelingResult(
             item_sha256=item_sha, status="failed", reason="source_or_contract_invalid"
         ), False

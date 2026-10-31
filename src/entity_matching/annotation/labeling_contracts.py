@@ -102,6 +102,7 @@ class SourceLabelingConfig(OptimizedLabelingConfig):
     annotator_model: Literal["claude-sonnet-5-5"] = "claude-sonnet-5-5"
     decision_policy_sha256: Sha256
     reviewer_mode: Literal["off", "advisory"] = "off"
+    policy_group: Literal["beverage", "writing_instrument", "pipe"] | None = None
     max_agent_steps: Literal[1] = 1
     max_tool_calls: Literal[0] = 0
     agent_mode: Literal["review"] = "review"

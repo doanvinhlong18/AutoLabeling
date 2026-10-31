@@ -1,7 +1,7 @@
 # Checklist chính — hoàn thiện hệ thống gán nhãn 10.000 cặp
 
 Ngày lập: **30/10/2026, Asia/Saigon — K34**. Version `label10k.system.plan.v1`.
-Trạng thái: **IN_PROGRESS — SYS-01 đã có contract/controller offline; chưa chạy API10k**.
+Trạng thái: **IN_PROGRESS — SYS-01 DONE, SYS-02 core offline DONE; chưa chạy API10k**.
 Đây là workboard duy nhất trong `nhatky`, thay toàn bộ checklist cũ theo yêu cầu user.
 Các kết quả đo và quyết định lịch sử giữ trong nhật ký, báo cáo và Git history.
 
@@ -76,7 +76,7 @@ manifest `8d5b0a2cf8c85543dbc8ad9b21c5ae97c898ee97855331a9a9c1b80a7f22f7f1`.
 | Task | Kết quả cần có | Trạng thái |
 |---|---|---|
 | SYS-01 | Contract và policy gọn, tách label với verification | DONE offline K36; nối runtime ở SYS-02 |
-| SYS-02 | LLM-only chạy thật, output compact/source-valid | TODO |
+| SYS-02 | LLM-only chạy thật, output compact/source-valid | CORE DONE K37; UI chờ SYS-06 |
 | SYS-03 | Agent advisory/selective, đo giá trị và bỏ lọt | TODO |
 | SYS-04 | Tập kiểm người nhỏ và báo cáo chất lượng/coverage | TODO |
 | SYS-05 | Runner10k: batch, budget, checkpoint, resume | TODO |
@@ -126,18 +126,29 @@ Ruff/format/link/diff PASS. Đây là software QA, không đo accuracy.
 
 ### SYS-02 — Labeler-only thực sự hoạt động
 
-- [ ] Sonnet nhận tên gốc + unit observed/status + policy liên quan; không thêm
+- [x] Sonnet nhận tên gốc + unit observed/status + policy liên quan; không thêm
   giá/category/specs/web vào evidence khi chưa có phiên bản thử riêng.
-- [ ] Output tối thiểu3 nhãn, coarse reason/cause và refs cần kiểm; không bắt chép
+- [x] Output tối thiểu3 nhãn, coarse reason/cause và refs cần kiểm; không bắt chép
   lại mọi facts, giải thích dài hoặc tự chứng nhận những check controller đã làm.
 - [ ] Labeler-only không gọi Agent, không tạo kết quả Agent giả; result/report/UI
   nhận diện được reviewer chưa chạy. Cache extraction theo record hash/version.
-- [ ] Cấp policy/examples liên quan từ cùng nguồn versioned; examples fabricated
+- [x] Cấp policy/examples liên quan từ cùng nguồn versioned; examples fabricated
   hoặc dev được chốt, không test. Profile thiếu đi generic path có hướng dẫn.
-- [ ] Retry lỗi kỹ thuật có cap và field diagnostics; không retry semantic unknown
+- [x] Retry lỗi kỹ thuật có cap và field diagnostics; không retry semantic unknown
   chỉ để ép ra resolved. Ghi first-pass, mọi attempts và usage thiếu/uncertain.
 - **DoD:** offline E2E+fake HTTP đúng key/model/contract,0callsAgent ở labeler-only;
   preserve item/tenant/evidence; bound output/request và không lộ raw/keys trong logs.
+
+**K37 — 31/10/2026:** runtime V5 dùng runner/ledger/worker/cache cũ, chỉ reviewer off;
+fake HTTP xác nhận chỉ key/model role LLM và0call Agent. Policy group là hint explicit
+hoặc generic, examples hiện rỗng. JSON/report/manifest mới nhận reviewer null thật;
+không xuất packet v4 giả. Checkbox có UI còn mở cho SYS-06, không gọi CORE DONE là
+hoàn thiện toàn bộ pipeline.58 tests contract/E2E offline PASS (6,21s);
+full1.139 PASS/1 Windows symlink skip (150,38s), Ruff/format/link/diff PASS.
+Smoke2 và frozen40 private setup/preflight PASS, giữ selection/order/item hashes
+gốc, chỉ policy/config/batch version mới. Launch tại
+`artifacts/labeler-only-v5-2026-10-31-k37/{smoke2,frozen40}-launch.json`;
+chưa chạy Live, chưa kiểm key/quota hoặc đo chất lượng/chi phí. API trả phí0.
 
 ### SYS-03 — Agent có giá trị đo được
 
@@ -275,5 +286,7 @@ Ruff/format/link/diff PASS. Đây là software QA, không đo accuracy.
 - Khi đạt SYS-08, dừng thêm model/tool/framework không cần thiết, tập trung review/
   QA. Vấn đề mới có ticket/evidence/impact/version; không viết lại toàn pipeline.
 
-**Bắt đầu tiếp theo:** SYS-01 và SYS-02; chuẩn bị SYS-04 song song. Giữ10k live
-chưa chạy cho đến khi có gate thử phù hợp, không đòi sửa hết mọi verifier trước đó.
+**Bắt đầu tiếp theo:** SYS-05 coordinator và SYS-06 UI/import V5 (khép checkbox
+còn lại của SYS-02); chuẩn bị SYS-04. SYS-03 vẫn tùy chọn sau baseline. Smoke/frozen40
+V5 đã chuẩn bị offline; giữ10k live chưa chạy cho đến khi có gate thử phù hợp,
+không đòi sửa hết mọi verifier trước đó.

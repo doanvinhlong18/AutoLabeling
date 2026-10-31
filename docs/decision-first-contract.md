@@ -3,10 +3,10 @@
 Ngày **31/10/2026, Asia/Saigon — K36**. Contract config/result `v5`, protocol
 `source_decision.v2`, policy `sellable-sku-2026-10-31.v2`.
 
-Đây là bước contract/controller offline. V5 chưa được nối vào runner ở K36;
-`validate_protocol` chủ động từ chối v5 để không rơi vào legacy gọi hai model.
-SYS-02 sẽ mở đường thực thi sau khi có kiểm thử E2E tương ứng. Không có API call,
-nhãn người hoặc kết luận accuracy mới ở bước này.
+K36 hoàn thành contract/controller offline. **K37 đã nối labeler-only V5 vào
+runner hiện có**, chỉ cho `reviewer_mode=off`. Advisory runtime vẫn bị chặn trước
+dispatch, chờ SYS-03. Không có API trả phí, nhãn người hay kết luận accuracy mới.
+Giao diện và import duyệt V5 chưa nối, thuộc SYS-06.
 
 ## Điều tra luồng cũ
 
@@ -80,6 +80,43 @@ hay các ca business vào policy.
 - Registry mới: [completion_gates.v2.json](../configs/annotation/completion_gates.v2.json).
   Registry là kế hoạch/gate, không phải quyền chi tiền hoặc phê duyệt scale.
 
+## Runtime labeler-only — K37
+
+Template [sonnet_labeler_only.v5.json](../configs/annotation/sonnet_labeler_only.v5.json)
+dùng Sonnet, reviewer off, tối đa50 cặp/100 calls/600k tokens, output512, request12k
+bytes, một technical retry. Đây là template, không tự tạo launch hoặc gọi API.
+Runner≤100 cặp vẫn giữ nguyên; chưa có coordinator10k SYS-05.
+
+- Dùng lại CLI `prepare-labeling`, `labeling-preflight`, `run-labeling`, ledger,
+  transactional reservation và worker pool cũ. Mỗi setup mới pin code/config/batch.
+- Chuẩn bị V5 tạo guideline từ policy v2 đã pin và group hint explicit trong config
+  (`null` là generic). Không đọc guideline legacy rồi âm thầm bỏ qua khi dispatch;
+  setup từ chối batch có guideline/reference không đúng policy mới.
+- Payload chỉ bốn source aliases với text/status: không gửi giá, specs, category,
+  ID nghiệp vụ, toàn bộ facts hoặc verifier gate. Policy là system instructions,
+  record text là untrusted data. Group hint là cấu hình, không evidence sản phẩm.
+- Controller tái dùng extractor/cache có record/scope/evidence/policy/rules binding;
+  facts phục vụ diagnostics, không đưa inventory vào prompt hoặc giả role proof.
+- `reviewer_mode=off` chỉ kiểm key LLM; không yêu cầu/đọc key Agent. Non-live CLI
+  chỉ preflight, không kiểm key. HTTP giả xác minh đúng role/model/header/cap.
+- Chỉ schema/truncation được retry có cap; source failure không retry/không gọi
+  Agent; semantic unknown và contradiction không được retry để ép resolved.
+- Mọi attempt có field diagnostics/first-pass/usage/stop reason; usage thiếu giữ
+  token reservation uncertain, dừng. Không tự replay provider/ambiguous dispatch.
+- Resume bỏ qua complete và đánh dấu interrupted cho dispatch chưa rõ. Tính lại
+  source checks từ checkpoint; không tin flags được lưu hoặc advisory giả.
+- Scheduler dùng trạng thái nội bộ `review_ready`; artifact V5 ghi execution
+  `complete`, human `not_reviewed`, release `not_released`. Ready không phải gold.
+
+Xuất riêng `results.json`, `calls.json`, `report.json`, `machine_manifest.json`.
+Report Agent off/0call, quality metrics của Agent not-applicable; không gọi zero
+Agent calls là100% lỗi Agent. VND `null`, chỉ dùng meter ngoài. File JSON có evidence
+quotes/spans là private artifact. CLI output báo cáo aggregate, không raw replies.
+
+**Chưa có ở K37:** reviewer HTML/import V5, pagination10k, coordinator/global
+multi-batch budget, human reference và live quality/cost measurements. Không xuất
+review packet v4 giả để dùng UI cũ. `import-labeling-review` V5 từ chối rõ cho tới SYS-06.
+
 ## Kiểm nghiệm
 
 Fabricated fixtures kiểm ba nhãn không đổi do profile/role chưa verify, source
@@ -87,3 +124,11 @@ tamper, Unicode spans, đại lượng tương đương/khác nhau, model digits
 advisory không overwrite, checkpoint flag tamper, policy pin và legacy launch guard.
 Số đo test cụ thể được ghi ở checklist/nhật ký sau lượt kiểm. Chưa có bằng chứng
 quality/cost của v5 trên dữ liệu thật; đây là **SOFTWARE QA**.
+
+K37:58 contract/E2E PASS; full1.139 PASS/1 Windows symlink skip (150,38s), Ruff và
+format PASS. Private smoke2/frozen40 từ đúng frozen selection cũ đã qua offline
+setup/source/code/policy preflight,0API. Manifest setup lần lượt
+`9d729bf5f84921cfdc29e2012c5d8a3ec59c8bb2c33646a363459c5ef2581a13` và
+`fb91dade2fa0dcc9c46f2d29bd27ed895afb3b6f93efc56412776dac2c50f657`.
+Launch nằm tại `artifacts/labeler-only-v5-2026-10-31-k37/`; không chuyển chúng vào Git.
+Những bundle này vẫn là train/dev đã exposure, không tạo reference người mới.
