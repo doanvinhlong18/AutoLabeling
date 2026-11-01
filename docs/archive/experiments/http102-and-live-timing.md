@@ -2,7 +2,7 @@
 
 > **Lịch sử — K45, 01/11/2026:** launcher/index 100 cặp đã được gỡ khỏi đường
 > vận hành. Lệnh và pin bên dưới chỉ là evidence của lần đo cũ. Dùng
-> [hướng dẫn 10k](labeling-provider-resilience.md) cho job hiện tại.
+> [hướng dẫn 10k](../../labeling-provider-resilience.md) cho job hiện tại.
 
 ## Chẩn đoán từ run thật
 

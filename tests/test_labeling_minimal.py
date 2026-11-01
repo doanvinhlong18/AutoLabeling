@@ -10,13 +10,13 @@ from entity_matching.annotation.labeling_contracts import (
     MinimalLabelingConfig,
     parse_labeling_result,
 )
-from entity_matching.annotation.labeling_minimal_contracts import MinimalAgentTurn
-from entity_matching.annotation.labeling_minimal_policy import (
+from entity_matching.annotation.labeling_pipeline import run_labeling_setup, write_labeling_setup
+from entity_matching.annotation.labeling_profiles import PROFILE_PIN
+from entity_matching.annotation.legacy.labeling_minimal_contracts import MinimalAgentTurn
+from entity_matching.annotation.legacy.labeling_minimal_policy import (
     MINIMAL_POLICY_PIN,
     shadow_reference_metrics,
 )
-from entity_matching.annotation.labeling_pipeline import run_labeling_setup, write_labeling_setup
-from entity_matching.annotation.labeling_profiles import PROFILE_PIN
 from entity_matching.annotation.model_provider import ModelReply
 
 
@@ -258,7 +258,7 @@ def test_shadow_reference_metric_can_measure_missed_errors_without_tuning(tmp_pa
 def test_minimal_prepare_pins_six_independent_jobs_without_provider(tmp_path, monkeypatch):
     from test_labeling_optimized_setup import frozen_fixture
 
-    from entity_matching.annotation.labeling_optimized_setup import (
+    from entity_matching.annotation.legacy.labeling_optimized_setup import (
         JOBS,
         prepare_optimized_comparison,
         resolve_optimized_job,
@@ -390,7 +390,7 @@ def test_different_brand_strings_are_not_proof_without_alias_registry(tmp_path):
 @pytest.mark.parametrize("workers", [1, 4])
 def test_excluded_batch_does_not_trip_failure_halt_and_resumes(tmp_path, workers):
     from entity_matching.annotation.evidence_contracts import EvidenceText, text_sha256
-    from entity_matching.annotation.labeling_demo import fabricated_labeling_batch
+    from entity_matching.annotation.legacy.labeling_demo import fabricated_labeling_batch
 
     batch = fabricated_labeling_batch(4)
     items = []

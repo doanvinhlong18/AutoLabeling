@@ -7,10 +7,13 @@ from dataclasses import replace
 import pytest
 
 from entity_matching.annotation.labeling_contracts import LabelingConfig
-from entity_matching.annotation.labeling_demo import FixtureLabeler, fabricated_labeling_batch
 from entity_matching.annotation.labeling_diagnostics import safe_finish_reason, safe_stop_reason
 from entity_matching.annotation.labeling_pipeline import run_labeling_setup, write_labeling_setup
 from entity_matching.annotation.labeling_runtime import CallLedger
+from entity_matching.annotation.legacy.labeling_demo import (
+    FixtureLabeler,
+    fabricated_labeling_batch,
+)
 
 
 def run(tmp_path, provider, **changes):

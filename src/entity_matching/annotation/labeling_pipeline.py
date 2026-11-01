@@ -87,27 +87,22 @@ def validate_protocol(config):
 
         load_profiles(config.profile_config_sha256)
         if config.protocol == "compact_profile.minimal_review.v1":
-            from entity_matching.annotation.labeling_minimal_policy import load_minimal_policy
+            from entity_matching.annotation.legacy.labeling_minimal_policy import (
+                load_minimal_policy,
+            )
 
             load_minimal_policy(config.minimal_policy_sha256)
 
 
 def implementation_sha256():
     directory = Path(__file__).parent
-    paths = list(directory.glob("labeling_*.py")) + [
-        directory / n
-        for n in (
-            "model_provider.py",
-            "assisted_form.py",
-            "review_session.py",
-            "attribute_tools.py",
-            "evidence_contracts.py",
-            "evidence_rehearsal.py",
-            "workset.py",
-        )
-    ]
+    # Include compatibility dependencies and their relative paths: moving a
+    # module must require an explicit continuation, not silently reuse an old pin.
+    paths = sorted(directory.rglob("*.py"))
     return text_sha256(
-        json.dumps([[p.name, digest_file(p)] for p in sorted(set(paths))], sort_keys=True)
+        json.dumps(
+            [[p.relative_to(directory).as_posix(), digest_file(p)] for p in paths], sort_keys=True
+        )
     )
 
 
@@ -392,7 +387,7 @@ def _initialize(db, batch, config):
                         raise LabelingPipelineError("Run analysis source binding failed")
                     validate_analysis_sources(analysis, item.evidence)
             if compact_config(config):
-                from entity_matching.annotation.labeling_compact_runtime import (
+                from entity_matching.annotation.legacy.labeling_compact_runtime import (
                     validate_compact_sources,
                 )
 
@@ -419,19 +414,19 @@ def _initialize(db, batch, config):
                     continue
                 result_class = LabelingResult
                 if compact_config(config):
-                    from entity_matching.annotation.labeling_compact_contracts import (
+                    from entity_matching.annotation.legacy.labeling_compact_contracts import (
                         CompactLabelingResult,
                     )
 
                     result_class = CompactLabelingResult
                     if config.protocol == "compact_profile.no_explanation.v1":
-                        from entity_matching.annotation.labeling_compact_contracts import (
+                        from entity_matching.annotation.legacy.labeling_compact_contracts import (
                             NoExplanationLabelingResult,
                         )
 
                         result_class = NoExplanationLabelingResult
                     elif config.protocol == "compact_profile.minimal_review.v1":
-                        from entity_matching.annotation.labeling_minimal_contracts import (
+                        from entity_matching.annotation.legacy.labeling_minimal_contracts import (
                             MinimalLabelingResult,
                         )
 
@@ -571,7 +566,9 @@ def export_labeling_run(root, batch, config, db, ledger, *, stop_reason=None, wo
             "review_ready_without_policy_hold": len(ready) - report["policy_review_pairs"],
         }
     if compact_config(config) and config.protocol == "compact_profile.minimal_review.v1":
-        from entity_matching.annotation.labeling_minimal_policy import shadow_reference_metrics
+        from entity_matching.annotation.legacy.labeling_minimal_policy import (
+            shadow_reference_metrics,
+        )
 
         minimal = [r for r in results if r.schema_version == "candidate_labeling_result.v4"]
         report["schema_version"] = "candidate_labeling_run_report.v4"

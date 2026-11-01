@@ -13,7 +13,6 @@ from entity_matching.annotation.assisted_contracts import (
     ExecutionPermit,
     checked,
 )
-from entity_matching.annotation.assisted_io import AssistedBatch, _bytes, _digest
 from entity_matching.annotation.calibration_packets import (
     CalibrationProtocol,
     DisplayRecord,
@@ -25,6 +24,7 @@ from entity_matching.annotation.contracts import (
     contract_sha256,
 )
 from entity_matching.annotation.handoff import inspect_handoff
+from entity_matching.annotation.legacy.assisted_io import AssistedBatch, _bytes, _digest
 from entity_matching.catalog.source import digest_file
 from entity_matching.lexical.contracts import Sha256
 from entity_matching.schemas import Nonblank

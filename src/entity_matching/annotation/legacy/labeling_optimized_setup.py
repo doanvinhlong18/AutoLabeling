@@ -25,29 +25,32 @@ from entity_matching.annotation.labeling_pipeline import (
 SELECTION_PIN = "f5796053f0b4be2e1170b63fd69054ea3210629a8851186c41fbcc7e0f730821"
 DEFAULT_SELECTION = Path("data/annotation/comparison-40-2026-10-30")
 DEFAULT_OUTPUT = Path("data/annotation/optimized-comparison-40-v1")
-DEFAULT_INDEX = Path("configs/annotation/optimized40_launches.v1.json")
+DEFAULT_INDEX = Path("configs/annotation/legacy/optimized40_launches.v1.json")
 RECIPES = {
-    "sonnet-opus": Path("configs/annotation/optimized_sonnet_opus.v2.json"),
-    "haiku-sonnet": Path("configs/annotation/optimized_haiku_sonnet.v2.json"),
+    "sonnet-opus": Path("configs/annotation/legacy/optimized_sonnet_opus.v2.json"),
+    "haiku-sonnet": Path("configs/annotation/legacy/optimized_haiku_sonnet.v2.json"),
 }
 NO_EXPLANATION_RECIPES = {
-    "sonnet-opus": Path("configs/annotation/optimized_sonnet_opus_no_explanation.v3.json"),
-    "haiku-sonnet": Path("configs/annotation/optimized_haiku_sonnet_no_explanation.v3.json"),
+    "sonnet-opus": Path("configs/annotation/legacy/optimized_sonnet_opus_no_explanation.v3.json"),
+    "haiku-sonnet": Path("configs/annotation/legacy/optimized_haiku_sonnet_no_explanation.v3.json"),
 }
 MINIMAL_RECIPES = {
-    "sonnet-opus": Path("configs/annotation/optimized_sonnet_opus_minimal.v4.json"),
-    "haiku-sonnet": Path("configs/annotation/optimized_haiku_sonnet_minimal.v4.json"),
+    "sonnet-opus": Path("configs/annotation/legacy/optimized_sonnet_opus_minimal.v4.json"),
+    "haiku-sonnet": Path("configs/annotation/legacy/optimized_haiku_sonnet_minimal.v4.json"),
 }
 SONNET_DEFAULT_RECIPES = {
-    "sonnet-sonnet": Path("configs/annotation/optimized_sonnet_sonnet_minimal.v4.json"),
+    "sonnet-sonnet": Path("configs/annotation/legacy/optimized_sonnet_sonnet_minimal.v4.json"),
 }
 SONNET_DEFAULT_JOBS = tuple(f"sonnet-sonnet-{suffix}" for suffix in ("r1", "r2", "smoke"))
 JOBS = tuple(f"{name}-{suffix}" for name in RECIPES for suffix in ("r1", "r2", "smoke"))
 
 
 def effective_batch(batch, profile_pin, *, no_explanations=False, minimal_review=False):
-    from entity_matching.annotation.labeling_compact_runtime import POLICY, POLICY_NO_EXPLANATION
     from entity_matching.annotation.labeling_profiles import load_profiles
+    from entity_matching.annotation.legacy.labeling_compact_runtime import (
+        POLICY,
+        POLICY_NO_EXPLANATION,
+    )
 
     profiles = load_profiles(profile_pin)
     appendix = [

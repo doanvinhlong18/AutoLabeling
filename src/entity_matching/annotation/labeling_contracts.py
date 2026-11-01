@@ -141,17 +141,21 @@ def parse_labeling_result(value):
     if version == "candidate_labeling_result.v1":
         return LabelingResult.model_validate_json(value)
     if version == "candidate_labeling_result.v2":
-        from entity_matching.annotation.labeling_compact_contracts import CompactLabelingResult
+        from entity_matching.annotation.legacy.labeling_compact_contracts import (
+            CompactLabelingResult,
+        )
 
         return CompactLabelingResult.model_validate_json(value)
     if version == "candidate_labeling_result.v3":
-        from entity_matching.annotation.labeling_compact_contracts import (
+        from entity_matching.annotation.legacy.labeling_compact_contracts import (
             NoExplanationLabelingResult,
         )
 
         return NoExplanationLabelingResult.model_validate_json(value)
     if version == "candidate_labeling_result.v4":
-        from entity_matching.annotation.labeling_minimal_contracts import MinimalLabelingResult
+        from entity_matching.annotation.legacy.labeling_minimal_contracts import (
+            MinimalLabelingResult,
+        )
 
         return MinimalLabelingResult.model_validate_json(value)
     if version == "candidate_labeling_result.v5":

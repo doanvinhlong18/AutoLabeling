@@ -7,7 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from entity_matching.annotation.evidence_contracts import text_sha256
-from entity_matching.annotation.labeling_compact_contracts import ProfileAssessment
+from entity_matching.annotation.legacy.labeling_compact_contracts import ProfileAssessment
 
 PROFILE_PATH = Path("configs/annotation/identity_profiles.runtime.v1.json")
 # The design's condition prose is NOT executed. Explicit subtype requirements below

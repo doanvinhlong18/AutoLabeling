@@ -9,6 +9,7 @@ Task hiện tại là catalog–catalog khác công ty, chưa phải hóa đơn�
   `scripts/Run-Labeling10k.ps1` với launch `configs/annotation/labeling_job_active.v1.json`.
 - [Duyệt và import kết quả Sơn/Long](docs/review-v5-operator-guide.md).
 - [Checklist hệ thống và QA/gold](nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
+- [Bản đồ repository và ranh giới legacy](docs/repository-layout.md).
 
 Launcher 40/50/100 và các index thử nghiệm đã hết hiệu lực được gỡ tại K45;
 các tài liệu kết quả cũ giữ làm lịch sử. Cấu hình/decoder cũ còn được CLI và

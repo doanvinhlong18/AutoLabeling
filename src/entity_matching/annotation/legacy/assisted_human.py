@@ -7,12 +7,12 @@ from entity_matching.annotation.assisted_contracts import (
     checked,
     validate_assisted_submission,
 )
-from entity_matching.annotation.assisted_evaluation import (
+from entity_matching.annotation.contracts import contract_sha256
+from entity_matching.annotation.legacy.assisted_evaluation import (
     AssistedReference,
     ReferenceJudgment,
     evaluate_assisted,
 )
-from entity_matching.annotation.contracts import contract_sha256
 
 
 def compare_assisted_reviews(packets, submissions):

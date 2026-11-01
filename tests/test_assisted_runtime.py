@@ -5,8 +5,8 @@ import pytest
 from assisted_fixtures import decision, fake_config, fake_input, final, tool
 
 from entity_matching.annotation.assisted_contracts import AssistedError, ExecutionPermit
-from entity_matching.annotation.assisted_runtime import run_assisted_pair
 from entity_matching.annotation.contracts import contract_sha256
+from entity_matching.annotation.legacy.assisted_runtime import run_assisted_pair
 from entity_matching.annotation.model_provider import (
     DeepSeekProvider,
     ModelReply,

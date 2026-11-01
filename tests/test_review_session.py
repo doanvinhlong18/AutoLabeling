@@ -14,9 +14,7 @@ from entity_matching.annotation.assisted_contracts import (
     AssistedSubmission,
     validate_assisted_submission,
 )
-from entity_matching.annotation.assisted_demo import fabricated_demo
 from entity_matching.annotation.assisted_form import render_assisted_form
-from entity_matching.annotation.assisted_io import load_assisted_run
 from entity_matching.annotation.calibration_packets import (
     CalibrationPacketError,
     DisplayRecord,
@@ -27,6 +25,8 @@ from entity_matching.annotation.contracts import (
     contract_sha256,
     validate_submission,
 )
+from entity_matching.annotation.legacy.assisted_demo import fabricated_demo
+from entity_matching.annotation.legacy.assisted_io import load_assisted_run
 from entity_matching.annotation.review_form import render_review_form
 from entity_matching.annotation.review_session import (
     ReviewTiming,

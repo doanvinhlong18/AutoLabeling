@@ -5,8 +5,8 @@ import typer
 
 from entity_matching import __version__
 from entity_matching.annotation.expansion_commands import register_expansion_commands
-from entity_matching.annotation.labeling_commands import register_labeling_commands
 from entity_matching.annotation.labeling_job_commands import register_job_commands
+from entity_matching.annotation.legacy.labeling_commands import register_labeling_commands
 from entity_matching.annotation.reference_commands import register_reference_commands
 from entity_matching.catalog.contracts import BaselineConfig
 from entity_matching.catalog.pipeline import build_baseline
@@ -42,7 +42,7 @@ def assisted_demo_command(
     import json
 
     from entity_matching.annotation.assisted_contracts import AssistedError
-    from entity_matching.annotation.assisted_demo import fabricated_demo
+    from entity_matching.annotation.legacy.assisted_demo import fabricated_demo
 
     try:
         report = fabricated_demo(output, cases)
@@ -67,7 +67,7 @@ def run_assisted_command(
         AssistedError,
         ExecutionPermit,
     )
-    from entity_matching.annotation.assisted_io import AssistedBatch, publish_assisted_run
+    from entity_matching.annotation.legacy.assisted_io import AssistedBatch, publish_assisted_run
     from entity_matching.annotation.model_provider import (
         DeepSeekProvider,
         HHTechProvider,
@@ -179,11 +179,11 @@ def prepare_assisted_command(
     import json
 
     from entity_matching.annotation.assisted_contracts import AssistedConfig, AssistedError
-    from entity_matching.annotation.assisted_preparation import (
+    from entity_matching.annotation.calibration_packets import CalibrationProtocol
+    from entity_matching.annotation.legacy.assisted_preparation import (
         AssistedPreparationApproval,
         prepare_assisted_inputs,
     )
-    from entity_matching.annotation.calibration_packets import CalibrationProtocol
 
     try:
         report = prepare_assisted_inputs(
@@ -214,8 +214,11 @@ def evaluate_assisted_command(
     import json
 
     from entity_matching.annotation.assisted_contracts import AssistedError
-    from entity_matching.annotation.assisted_evaluation import AssistedReference, evaluate_assisted
-    from entity_matching.annotation.assisted_io import load_assisted_run
+    from entity_matching.annotation.legacy.assisted_evaluation import (
+        AssistedReference,
+        evaluate_assisted,
+    )
+    from entity_matching.annotation.legacy.assisted_io import load_assisted_run
 
     try:
         batch, _, results, _, report = load_assisted_run(
@@ -241,8 +244,8 @@ def compare_assisted_reviews_command(
     import json
 
     from entity_matching.annotation.assisted_contracts import AssistedError, AssistedSubmission
-    from entity_matching.annotation.assisted_human import compare_assisted_reviews
-    from entity_matching.annotation.assisted_io import load_assisted_run
+    from entity_matching.annotation.legacy.assisted_human import compare_assisted_reviews
+    from entity_matching.annotation.legacy.assisted_io import load_assisted_run
 
     try:
         _, _, _, packets, _ = load_assisted_run(run_dir, expected_manifest_sha256=expected_manifest)

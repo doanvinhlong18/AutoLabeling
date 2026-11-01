@@ -4,7 +4,7 @@ Ngày **31/10/2026, Asia/Saigon — K38**. Offline software implementation;
 chưa gọi API hoặc phê duyệt chất lượng/scale10k.
 
 **K39:** đã nối UI/import/chunk review, xem [hướng dẫn](review-v5-operator-guide.md).
-**K41:** active root kế thừa là `sonnet-labeler-job10k-v3`; dùng script và
+**K46:** active root kế thừa là `sonnet-labeler-job10k-v6`; dùng script và
 [hướng dẫn checkpoint/recovery](labeling-provider-resilience.md).
 Các root/pin K38/K39 bên dưới là lịch sử, không re-pin để dùng với code mới.
 

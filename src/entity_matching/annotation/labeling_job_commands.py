@@ -28,7 +28,7 @@ def prepare_continuation_command(
     snapshot: Annotated[Path, typer.Option()],
     snapshot_pin: Annotated[str, typer.Option()],
     output: Annotated[Path, typer.Option()],
-    workers: Annotated[int, typer.Option(min=1, max=4)] = 2,
+    workers: Annotated[int | None, typer.Option(min=1, max=4)] = None,
 ):
     from entity_matching.annotation.labeling_job_recovery import prepare_job_continuation
 

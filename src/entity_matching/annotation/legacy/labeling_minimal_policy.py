@@ -6,22 +6,22 @@ import unicodedata
 from pathlib import Path
 
 from entity_matching.annotation.evidence_contracts import text_sha256
-from entity_matching.annotation.labeling_minimal_contracts import (
-    DecisionGate,
-    PatchAudit,
-    RoleProof,
-    ScopeAssessment,
-    ShadowRoute,
-)
 from entity_matching.annotation.labeling_profiles import (
     assess_profile,
     canonical_claim_value,
     profile_keys,
     requirements_for_item,
 )
+from entity_matching.annotation.legacy.labeling_minimal_contracts import (
+    DecisionGate,
+    PatchAudit,
+    RoleProof,
+    ScopeAssessment,
+    ShadowRoute,
+)
 
 MINIMAL_POLICY_PIN = "0c0e6b3617896589243baf9acca11927bf56e52532bd5c0be34b4b5bd31e3c31"
-POLICY_PATH = Path("configs/annotation/minimal_review_policy.v1.json")
+POLICY_PATH = Path("configs/annotation/legacy/minimal_review_policy.v1.json")
 ANCHORS = {
     "brand": r"(?:hãng|brand|thương hiệu)",
     "manufacturer_model": r"(?:model|mã model)",
@@ -218,7 +218,7 @@ def decision_gate(proposal, claims, registry, item, profiles, profile_pin, polic
     issues = set()
     discriminator_ok = False
     if proposal.label in {"match", "non_match"}:
-        from entity_matching.annotation.labeling_compact_runtime import source_quantity_flags
+        from entity_matching.annotation.legacy.labeling_compact_runtime import source_quantity_flags
 
         if source_quantity_flags(item):
             issues.add("internal_quantity_role_unverified")
@@ -381,13 +381,13 @@ def shadow_reference_metrics(results, reference):
 
 def validate_minimal_result(result, item, config, batch):
     """Recompute controller proofs and patch audit on resume; no trust in saved flags."""
-    from entity_matching.annotation.labeling_compact_runtime import (
+    from entity_matching.annotation.labeling_profiles import load_profiles
+    from entity_matching.annotation.legacy.labeling_compact_runtime import (
         bind_claims,
         bind_decision,
         context,
     )
-    from entity_matching.annotation.labeling_minimal_contracts import MinimalAgentTurn
-    from entity_matching.annotation.labeling_profiles import load_profiles
+    from entity_matching.annotation.legacy.labeling_minimal_contracts import MinimalAgentTurn
 
     if batch is None:
         raise ValueError("Minimal replay requires the bound batch")

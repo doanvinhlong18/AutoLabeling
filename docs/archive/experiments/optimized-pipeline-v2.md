@@ -2,7 +2,7 @@
 
 > **Lịch sử — K45, 01/11/2026:** Run-Optimized40 và các index local v2/v3/v4
 > cũ đã được gỡ. Bản này giữ thiết kế/kết quả nghiên cứu, không là lệnh chạy hiện tại.
-> Job 10k dùng [launcher hiện hành](labeling-provider-resilience.md), Agent tắt.
+> Job 10k dùng [launcher hiện hành](../../labeling-provider-resilience.md), Agent tắt.
 
 **Tại K25:** [Sonnet–Sonnet hai vai trò](sonnet-default-roles.md) là default mới của
 luồng v4. Runner mặc định chỉ preflight, chưa API hoặc mở thêm quyền/tools.
@@ -15,7 +15,7 @@ luồng v4. Runner mặc định chỉ preflight, chưa API hoặc mở thêm qu
 mới, chưa có API call của protocol này. Nội dung v2 dưới đây giữ mô tả bản lịch sử.
 
 Ngày cập nhật: 30/10/2026, Asia/Saigon. Theo
-[checklist hệ thống10k hiện tại](../nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
+[checklist hệ thống10k hiện tại](../../../nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
 Checklist cũ đã được thay ở K34; các mô tả v2/v4 dưới đây là lịch sử triển khai.
 Không có paid API call trong bước triển khai/fixture này.
 
@@ -56,7 +56,7 @@ trích có nguồn và các field chưa xác minh. Nhãn gold không được t�
 ## Profile registry và ý nghĩa coverage
 
 Binding runtime:
-[identity_profiles.runtime.v1.json](../configs/annotation/identity_profiles.runtime.v1.json),
+[identity_profiles.runtime.v1.json](../../../configs/annotation/identity_profiles.runtime.v1.json),
 SHA `0725301dc434019a0a164e6e7abb75a791d4cf6fd72d55e002afd9589436c112`.
 Nó pin design v1 immutable; condition/subtype logic được version bằng implementation
 hash. Không sửa status/bảng của design v1 để giả đã có quality calibration.

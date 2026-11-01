@@ -18,18 +18,21 @@ from entity_matching.annotation.assisted_contracts import (
     ExecutionPermit,
     checked,
 )
-from entity_matching.annotation.assisted_evaluation import AssistedReference, evaluate_assisted
-from entity_matching.annotation.assisted_runtime import (
-    PROMPT_VERSION,
-    encoded,
-    run_assisted_pair,
-    validate_execution,
-)
 from entity_matching.annotation.contracts import (
     AnnotationContract,
     ReleaseArtifact,
     VersionedReference,
     contract_sha256,
+)
+from entity_matching.annotation.legacy.assisted_evaluation import (
+    AssistedReference,
+    evaluate_assisted,
+)
+from entity_matching.annotation.legacy.assisted_runtime import (
+    PROMPT_VERSION,
+    encoded,
+    run_assisted_pair,
+    validate_execution,
 )
 from entity_matching.catalog.pipeline import code_digest
 

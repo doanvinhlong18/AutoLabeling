@@ -9,7 +9,7 @@ Cấu hình: [identity_profiles.v1.json](../configs/annotation/identity_profiles
 File này là design contract riêng được giữ immutable. Sau bước tích hợp K11, runtime
 v2 đọc bảng qua [binding riêng](../configs/annotation/identity_profiles.runtime.v1.json)
 và kết quả profile v2; không chèn field mới vào AttributeName/reason_codes cũ.
-Xem [pipeline v2](optimized-pipeline-v2.md) để phân biệt source coverage và quality.
+Xem [pipeline v2](archive/experiments/optimized-pipeline-v2.md) để phân biệt source coverage và quality.
 
 ## 1. Ý nghĩa bắt buộc
 

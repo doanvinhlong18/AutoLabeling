@@ -11,12 +11,12 @@ from typer.testing import CliRunner
 from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.annotation.labeling_contracts import SourceLabelingConfig
 from entity_matching.annotation.labeling_decision_policy import DECISION_POLICY_PIN
-from entity_matching.annotation.labeling_demo import fabricated_labeling_batch
 from entity_matching.annotation.labeling_job_contracts import LabelingJobConfig
 from entity_matching.annotation.labeling_job_runtime import JobReservationGuard, run_labeling_job
 from entity_matching.annotation.labeling_job_setup import load_labeling_job, write_labeling_job
 from entity_matching.annotation.labeling_pipeline import LabelingPipelineError
 from entity_matching.annotation.labeling_runtime import CallLedger, StopLabeling
+from entity_matching.annotation.legacy.labeling_demo import fabricated_labeling_batch
 from entity_matching.annotation.model_provider import HHTechProvider, ProviderError
 from entity_matching.cli import app
 

@@ -9,9 +9,12 @@ from entity_matching.annotation.assisted_contracts import (
     AssistedError,
     AssistedInput,
 )
-from entity_matching.annotation.assisted_evaluation import AssistedReference, ReferenceJudgment
-from entity_matching.annotation.assisted_io import AssistedBatch, publish_assisted_run
 from entity_matching.annotation.contracts import contract_sha256
+from entity_matching.annotation.legacy.assisted_evaluation import (
+    AssistedReference,
+    ReferenceJudgment,
+)
+from entity_matching.annotation.legacy.assisted_io import AssistedBatch, publish_assisted_run
 from entity_matching.annotation.model_provider import ScriptedProvider
 
 

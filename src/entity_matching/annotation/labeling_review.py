@@ -8,13 +8,13 @@ from pydantic import AwareDatetime, Field, model_validator
 
 from entity_matching.annotation.assisted_form import SCRIPT, render_assisted_payload
 from entity_matching.annotation.contracts import AnnotationContract, HumanJudgment, contract_sha256
-from entity_matching.annotation.labeling_compact_contracts import (
+from entity_matching.annotation.labeling_contracts import LabelingResult
+from entity_matching.annotation.labeling_decision_contracts import SourceLabelingResult
+from entity_matching.annotation.legacy.labeling_compact_contracts import (
     CompactLabelingResult,
     NoExplanationLabelingResult,
 )
-from entity_matching.annotation.labeling_contracts import LabelingResult
-from entity_matching.annotation.labeling_decision_contracts import SourceLabelingResult
-from entity_matching.annotation.labeling_minimal_contracts import MinimalLabelingResult
+from entity_matching.annotation.legacy.labeling_minimal_contracts import MinimalLabelingResult
 from entity_matching.annotation.workset import PreparedWorkItem
 from entity_matching.lexical.contracts import Sha256
 from entity_matching.schemas import Nonblank

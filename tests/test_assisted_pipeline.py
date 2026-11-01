@@ -17,21 +17,21 @@ from entity_matching.annotation.assisted_contracts import (
     checked,
     validate_assisted_submission,
 )
-from entity_matching.annotation.assisted_demo import fabricated_demo, fabricated_inputs
-from entity_matching.annotation.assisted_evaluation import (
+from entity_matching.annotation.assisted_form import SCRIPT, render_assisted_form
+from entity_matching.annotation.contracts import HumanJudgment, contract_sha256
+from entity_matching.annotation.legacy.assisted_demo import fabricated_demo, fabricated_inputs
+from entity_matching.annotation.legacy.assisted_evaluation import (
     AssistedReference,
     ReferenceJudgment,
     evaluate_assisted,
 )
-from entity_matching.annotation.assisted_form import SCRIPT, render_assisted_form
-from entity_matching.annotation.assisted_human import compare_assisted_reviews
-from entity_matching.annotation.assisted_io import (
+from entity_matching.annotation.legacy.assisted_human import compare_assisted_reviews
+from entity_matching.annotation.legacy.assisted_io import (
     AssistedBatch,
     load_assisted_run,
     publish_assisted_run,
 )
-from entity_matching.annotation.assisted_runtime import run_assisted_pair
-from entity_matching.annotation.contracts import HumanJudgment, contract_sha256
+from entity_matching.annotation.legacy.assisted_runtime import run_assisted_pair
 from entity_matching.annotation.model_provider import ProviderError, ScriptedProvider
 from entity_matching.catalog.source import digest_file
 from entity_matching.cli import app

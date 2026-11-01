@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from entity_matching.annotation.contracts import AnnotationContract
-from entity_matching.annotation.labeling_compact_contracts import (
+from entity_matching.annotation.legacy.labeling_compact_contracts import (
     NoExplanationDecision,
     NoExplanationLabelingResult,
     ProfileAssessment,

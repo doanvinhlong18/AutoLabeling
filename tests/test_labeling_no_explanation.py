@@ -6,7 +6,6 @@ import pytest
 from test_labeling_compact import fixture_batch
 
 from entity_matching.annotation.contracts import contract_sha256
-from entity_matching.annotation.labeling_compact_contracts import NoExplanationDecision
 from entity_matching.annotation.labeling_contracts import (
     NoExplanationLabelingConfig,
     parse_labeling_result,
@@ -14,6 +13,7 @@ from entity_matching.annotation.labeling_contracts import (
 from entity_matching.annotation.labeling_pipeline import run_labeling_setup, write_labeling_setup
 from entity_matching.annotation.labeling_profiles import PROFILE_PIN
 from entity_matching.annotation.labeling_review import parse_work_review_packet
+from entity_matching.annotation.legacy.labeling_compact_contracts import NoExplanationDecision
 from entity_matching.annotation.model_provider import ModelReply
 
 
@@ -156,7 +156,7 @@ def test_free_contract_does_not_relax_decision_or_extra_field_checks(field, valu
 def test_prepare_free_comparison_has_fresh_versioned_roots_and_no_env(tmp_path, monkeypatch):
     from test_labeling_optimized_setup import frozen_fixture
 
-    from entity_matching.annotation.labeling_optimized_setup import (
+    from entity_matching.annotation.legacy.labeling_optimized_setup import (
         JOBS,
         prepare_optimized_comparison,
         resolve_optimized_job,

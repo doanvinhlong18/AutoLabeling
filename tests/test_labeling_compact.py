@@ -7,12 +7,10 @@ import pytest
 
 from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.annotation.evidence_contracts import EvidenceText, text_sha256
-from entity_matching.annotation.labeling_compact_contracts import CompactLabelingResult
 from entity_matching.annotation.labeling_contracts import (
     OptimizedLabelingConfig,
     parse_labeling_result,
 )
-from entity_matching.annotation.labeling_demo import fabricated_labeling_batch
 from entity_matching.annotation.labeling_pipeline import (
     LabelingPipelineError,
     run_labeling_setup,
@@ -25,6 +23,8 @@ from entity_matching.annotation.labeling_profiles import (
     verified_pack_quote,
 )
 from entity_matching.annotation.labeling_review import parse_work_review_packet
+from entity_matching.annotation.legacy.labeling_compact_contracts import CompactLabelingResult
+from entity_matching.annotation.legacy.labeling_demo import fabricated_labeling_batch
 from entity_matching.annotation.model_provider import ModelReply
 
 

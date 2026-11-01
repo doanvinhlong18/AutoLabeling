@@ -462,10 +462,12 @@ def run_labeling_pair(item, batch, config, provider, ledger, *, cache=None, cloc
             "compact_profile.no_explanation.v1",
             "compact_profile.minimal_review.v1",
         }:
-            from entity_matching.annotation.labeling_compact_runtime import run_compact_pair
+            from entity_matching.annotation.legacy.labeling_compact_runtime import run_compact_pair
 
             return run_compact_pair(item, batch, config, provider, ledger, cache=cache, clock=clock)
-        from entity_matching.annotation.labeling_legacy_runtime import run_legacy_evidence_pair
+        from entity_matching.annotation.legacy.labeling_legacy_runtime import (
+            run_legacy_evidence_pair,
+        )
 
         return run_legacy_evidence_pair(
             item, batch, config, provider, ledger, cache=cache, clock=clock, started=started

@@ -8,12 +8,12 @@ from entity_matching.annotation.labeling_contracts import (
     OptimizedLabelingConfig,
     parse_labeling_config,
 )
-from entity_matching.annotation.labeling_demo import fabricated_labeling_batch
 from entity_matching.annotation.labeling_pipeline import (
     LabelingPipelineError,
     run_labeling_setup,
     write_labeling_setup,
 )
+from entity_matching.annotation.legacy.labeling_demo import fabricated_labeling_batch
 from entity_matching.annotation.model_provider import HHTechProvider, ProviderError
 
 

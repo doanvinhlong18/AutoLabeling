@@ -109,7 +109,7 @@ không là cam kết thời gian/bill hoặc số gold. Tỷ lệ17,5% proposal 
 
 ## Workset sẵn để scale sau khi xử lý gate
 
-Config [workset_train10k_candidate.v1.json](../configs/annotation/workset_train10k_candidate.v1.json)
+Config [workset_train10k_candidate.v1.json](../../../configs/annotation/workset_train10k_candidate.v1.json)
 giữ seed42, weights và grouping/reservations cũ, chỉ tăng train quota8k→10k.
 Version mới; không sửa workset10k cũ (vốn là8k train+1k dev+1k held-out).
 

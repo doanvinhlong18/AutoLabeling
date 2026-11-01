@@ -6,14 +6,14 @@ from test_labeling_compact import CompactFixture
 from typer.testing import CliRunner
 
 from entity_matching.annotation.contracts import contract_sha256
-from entity_matching.annotation.labeling_demo import fabricated_labeling_batch
-from entity_matching.annotation.labeling_optimized_setup import (
+from entity_matching.annotation.labeling_pipeline import LabelingPipelineError, run_labeling_setup
+from entity_matching.annotation.legacy.labeling_demo import fabricated_labeling_batch
+from entity_matching.annotation.legacy.labeling_optimized_setup import (
     JOBS,
     pin,
     prepare_optimized_comparison,
     resolve_optimized_job,
 )
-from entity_matching.annotation.labeling_pipeline import LabelingPipelineError, run_labeling_setup
 from entity_matching.cli import app
 
 

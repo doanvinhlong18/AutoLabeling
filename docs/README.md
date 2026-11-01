@@ -1,5 +1,9 @@
 # Tài liệu EntityMatchingLab
 
+- [Bản đồ repository](repository-layout.md): luồng V5, common code và namespace/config legacy sau K46.
+- [Kho thí nghiệm lịch sử](archive/experiments/README.md): 17 báo cáo/protocol cũ,
+  giữ số đo và provenance; các link đã chuyển theo vị trí mới.
+
 **Vận hành hiện tại (01/11/2026):** dùng [hướng dẫn checkpoint 10k](labeling-provider-resilience.md)
 và [duyệt V5](review-v5-operator-guide.md). Các launcher 40/50/100 cùng index cũ
 được gỡ ở K45. Tài liệu thử nghiệm vẫn giữ số liệu/lệnh tại thời điểm đo để truy

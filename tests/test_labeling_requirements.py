@@ -3,11 +3,14 @@
 import pytest
 from test_labeling_compact import fixture_batch
 
-from entity_matching.annotation.labeling_compact_runtime import assessment_with_flags, context
 from entity_matching.annotation.labeling_profiles import (
     PROFILE_PIN,
     load_profiles,
     requirements_for_item,
+)
+from entity_matching.annotation.legacy.labeling_compact_runtime import (
+    assessment_with_flags,
+    context,
 )
 
 

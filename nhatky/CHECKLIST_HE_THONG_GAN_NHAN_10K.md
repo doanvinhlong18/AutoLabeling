@@ -65,8 +65,8 @@ tham khảo, lý do vận dụng và mapping task; đây là tài liệu tham kh
   packet mới tương thích đã nghiệm thu hoặc nhãn người mới.
 - [x] Snapshot code K30 full 1.081 tests PASS/1 Windows skip, Ruff PASS; chỉ SOFTWARE QA.
 
-Evidence chính: [kết quả40](../docs/accelerated-sonnet40-results.md),
-[mặc định model/role](../docs/sonnet-default-roles.md),
+Evidence chính: [kết quả40](../docs/archive/experiments/accelerated-sonnet40-results.md),
+[mặc định model/role](../docs/archive/experiments/sonnet-default-roles.md),
 [workset config](../configs/annotation/workset_train10k_candidate.v1.json).
 Local workset: `data/annotation/workset-train10k-2026-10-30`;
 manifest `8d5b0a2cf8c85543dbc8ad9b21c5ae97c898ee97855331a9a9c1b80a7f22f7f1`.
@@ -274,7 +274,7 @@ ledger0calls, human0/gold0; key/quota NOT_TESTED. K37/K38 roots giữ nguyên l�
 - [ ] Quan sát live tiếp theo: key/gateway/quota, lỗi mới và hiệu quả recovery;
   K41 chỉ kiểm phần mềm/offline, không gọi API hoặc tick QA/gold.
 
-Active root **`data/annotation/sonnet-labeler-job10k-v3`**, manifest
+Active root tại K41 **`data/annotation/sonnet-labeler-job10k-v3`**, manifest
 `504e32f9b5fda76b2429787b614a5c6f3b04720d08daeb6e6bfd9a94cf7877aa`.
 Giữ global cap12k calls/120M tokens/2k retries/12h, giảm worker4→2.
 Lệnh không cần activate venv: `.\scripts\Run-Labeling10k.ps1` để preflight;
@@ -331,6 +331,24 @@ lập implementation pin, manifest và machine results/calls không đổi; API0
 đổi trạng thái9lỗi hoặc QA/gold khi dọn file. Kiểm K45: **1.188 PASS / 1 Windows
 symlink skip, 362,06 giây**; Ruff/format/preflight và71local links PASS. Commit/push
 và dọn cache local ghi ở nhật ký ngày, không đưa dữ liệu hoặc key vào Git.
+
+**K46 — 01/11/2026, dọn cấu trúc toàn repo:** 15 module cũ chuyển vào
+`src/entity_matching/annotation/legacy/`, 16 config lịch sử vào `configs/annotation/legacy/`;
+import/monkeypatch/recipe paths cập nhật, không xóa regression coverage. Thêm bản đồ
+repo và README từng nhóm; 17 tài liệu thử nghiệm chuyển `docs/archive/experiments/`,
+link nội bộ được chuyển theo. Job template v2 thay template v1 lịch sử cho prepare mới.
+Implementation hash bao gồm cả namespace legacy. Layout continuation chỉ giữ
+nguyên job config v2, kiểm snapshot/frame/ledger, giữ ancestor chain và review origin.
+Fixture kiểm submission cũ qua nhiều đời continuation, chặn đổi worker/config.
+
+Active root **`data/annotation/sonnet-labeler-job10k-v6`**, manifest
+`df8973b22689e77782552078731211f42f5f5f13d8e3fbed451bbaaf5f7d30e7`.
+Kế thừa nguyên9.991ready/9failed/10.265calls, không API mới. ZIP K44 không đổi;
+import dùng root/pin mới, namespace packet vẫn gốc. Không đạt QA/gold chỉ vì dọn code.
+Kiểm K46: full **1.189 PASS / 1 Windows symlink skip, 367,19 giây**; sau chuẩn hóa
+source LF, 45 job/recovery/review tests PASS206,63s. Ruff/format,217local links và
+preflight active root PASS; config bytes, mọi non-meta table và446packet cũ đối
+soát nguyên vẹn. Snapshot/attempts giữ private, không API hoặc dữ liệu mới vào Git.
 
 - [ ] Chạy phần còn lại theo coordinator đã nghiệm thu; giám sát stop rules và
   audit định kỳ. Không đồng thời rerun/reroll cùng cặp gây nhân tiền hoặc đếm trùng.

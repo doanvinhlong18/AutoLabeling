@@ -1,13 +1,13 @@
 import pytest
 from test_labeling_compact import CompactFixture, fixture_batch, run
 
-from entity_matching.annotation.labeling_compact_contracts import CompactDecision
-from entity_matching.annotation.labeling_compact_runtime import bind_decision, context
 from entity_matching.annotation.labeling_profiles import (
     PROFILE_PIN,
     canonical_claim_value,
     load_profiles,
 )
+from entity_matching.annotation.legacy.labeling_compact_contracts import CompactDecision
+from entity_matching.annotation.legacy.labeling_compact_runtime import bind_decision, context
 
 
 @pytest.mark.parametrize("explicit_generic", [False, True])

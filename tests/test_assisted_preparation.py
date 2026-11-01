@@ -5,12 +5,12 @@ import test_calibration_packets as calibration_fixtures
 from assisted_fixtures import fake_config
 
 from entity_matching.annotation.assisted_contracts import AssistedError, ExecutionPermit
-from entity_matching.annotation.assisted_io import AssistedBatch
-from entity_matching.annotation.assisted_preparation import (
+from entity_matching.annotation.contracts import contract_sha256
+from entity_matching.annotation.legacy.assisted_io import AssistedBatch
+from entity_matching.annotation.legacy.assisted_preparation import (
     AssistedPreparationApproval,
     prepare_assisted_inputs,
 )
-from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.catalog.source import digest_file
 
 source = calibration_fixtures.source

@@ -5,9 +5,9 @@ from assisted_fixtures import decision, fake_config, fake_input, final, tool
 from typer.testing import CliRunner
 
 from entity_matching.annotation.assisted_contracts import AssistedError, ExecutionPermit
-from entity_matching.annotation.assisted_io import AssistedBatch, load_assisted_run
-from entity_matching.annotation.assisted_runtime import run_assisted_pair, validate_execution
 from entity_matching.annotation.contracts import contract_sha256
+from entity_matching.annotation.legacy.assisted_io import AssistedBatch, load_assisted_run
+from entity_matching.annotation.legacy.assisted_runtime import run_assisted_pair, validate_execution
 from entity_matching.annotation.model_provider import HHTechProvider, ModelReply, ProviderError
 from entity_matching.cli import app
 
@@ -293,7 +293,7 @@ def test_missing_role_key_blocks_entire_pair_without_fallback(monkeypatch, missi
 
 
 def test_external_meter_pilot_preserves_tokens_without_claiming_zero_cost(monkeypatch):
-    from entity_matching.annotation.assisted_evaluation import evaluate_assisted
+    from entity_matching.annotation.legacy.assisted_evaluation import evaluate_assisted
 
     monkeypatch.setenv("API_KEY_LLM", "fabricated-sonnet")
     monkeypatch.setenv("API_KEY_AGENT", "fabricated-opus")

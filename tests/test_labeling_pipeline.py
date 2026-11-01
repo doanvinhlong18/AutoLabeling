@@ -4,15 +4,15 @@ import sqlite3
 import pytest
 
 from entity_matching.annotation.labeling_contracts import LabelingConfig
-from entity_matching.annotation.labeling_demo import (
-    FixtureLabeler,
-    fabricated_labeling_batch,
-)
 from entity_matching.annotation.labeling_pipeline import (
     LabelingPipelineError,
     exclusive_run,
     run_labeling_setup,
     write_labeling_setup,
+)
+from entity_matching.annotation.legacy.labeling_demo import (
+    FixtureLabeler,
+    fabricated_labeling_batch,
 )
 from entity_matching.annotation.model_provider import ModelReply, ProviderError
 
@@ -386,7 +386,7 @@ def test_cached_usage_counts_toward_budget_without_guessing_usd(tmp_path):
 
 
 def test_checkpoint_upgrade_preserves_done_calls_and_old_database(tmp_path):
-    from entity_matching.annotation.setup_upgrade import upgrade_labeling_setup
+    from entity_matching.annotation.legacy.setup_upgrade import upgrade_labeling_setup
     from entity_matching.catalog.source import digest_file
 
     _, _, setup, _, _ = execute(tmp_path)

@@ -4,6 +4,10 @@ Ngày **31/10/2026, Asia/Saigon — K39**. Đây là luồng **assisted review**
 nhãn LLM được hiển thị trước, người phải Agree hoặc Edit/Save. Không phải reference
 gán mù; không phê duyệt gold khi hai model/hai người cùng nhãn.
 
+**K46 — 01/11/2026:** active root chuyển sang `sonnet-labeler-job10k-v6` sau dọn
+layout. Giữ nguyên 9.991 kết quả, 9 lỗi và 10.265 calls; không chạy model lại.
+Hai ZIP K44 vẫn dùng được: packet origin/namespace giữ nguyên, archive được kế thừa.
+
 **Cập nhật 01/11/2026 — K44:** đã xử lý frame 200 batches, có **9.991 cặp hợp lệ**,
 còn **9 failed** (8 source_invalid, 1 usage_unavailable_or_invalid), không pending.
 Hai gói riêng ở `artifacts/review-handoff-2026-11-01-k44/`: `son-reviewer-01.zip`
@@ -51,16 +55,16 @@ Hai reviewer không dùng chung draft. Người mở browser mới có thể th�
 
 Thay `<PIN>` bằng manifest SHA của job đã qua preflight. Các lệnh sau không gọi API:
 
-**K41:** active job là continuation v3, pin
-`504e32f9b5fda76b2429787b614a5c6f3b04720d08daeb6e6bfd9a94cf7877aa`.
+**K46:** active job là continuation v6, pin
+`df8973b22689e77782552078731211f42f5f5f13d8e3fbed451bbaaf5f7d30e7`.
 Tại K41 kế thừa 5 kết quả máy và lịch sử 6 call của v2; số lượng hiện tại xem K44.
-Packet origin giữ pin v2 để giữ draft và submission cũ; CLI luôn dùng pin v3.
+Packet origin giữ pin v2 để giữ draft và submission cũ; CLI luôn dùng pin v6.
 Lệnh chạy/dừng tại [hướng dẫn checkpoint](labeling-provider-resilience.md).
 
 ```powershell
-uv run --locked emlab export-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v3 --manifest-pin <PIN>
-uv run --locked emlab import-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v3 --manifest-pin <PIN> --submission PATH_TO_REVIEW.json --timing PATH_TO_TIMING.json
-uv run --locked emlab pack-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v3 --manifest-pin <PIN> --reviewer reviewer-02 --output artifacts/long-review.zip
+uv run --locked emlab export-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v6 --manifest-pin <PIN>
+uv run --locked emlab import-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v6 --manifest-pin <PIN> --submission PATH_TO_REVIEW.json --timing PATH_TO_TIMING.json
+uv run --locked emlab pack-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v6 --manifest-pin <PIN> --reviewer reviewer-02 --output artifacts/long-review.zip
 ```
 
 `--timing` tùy chọn. Import kiểm source/current result/policy/origin, người duyệt,

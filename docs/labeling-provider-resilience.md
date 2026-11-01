@@ -1,5 +1,10 @@
 # Chạy tiếp 10k với checkpoint — K41, 31/10/2026
 
+**K46, 01/11/2026:** active root là `sonnet-labeler-job10k-v6` sau chuyển code/config
+lịch sử vào `legacy/`. Script vẫn dùng launch đã pin, không đổi lệnh. Root mới kế thừa
+nguyên config và 9.991 kết quả/9 lỗi/10.265 calls của v3, giữ review origin để các
+ZIP K44 vẫn import được. Không re-pin hoặc overwrite parent, không gọi API để migrate.
+
 Chạy từ repository root trong PowerShell. `uv` tự dùng `.venv` của dự án;
 không cần activate venv. Script đọc cấu hình launch đã pin, không cần chép hash.
 
@@ -75,7 +80,7 @@ Failed đã dùng hết 2 calls và interrupted cần đối soát riêng, khôn
 
 ## Xem đầu ra
 
-- `data/annotation/sonnet-labeler-job10k-v3/run/report.json`: counts, failure reasons,
+- `data/annotation/sonnet-labeler-job10k-v6/run/report.json`: counts, failure reasons,
   stop reason, calls/tokens/reservations, provider subtype mới; lỗi cũ là
   `legacy_unclassified`, không gán ngược nguyên nhân.
 - `run/ledger.sqlite3`: checkpoint gốc của job mới.

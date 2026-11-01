@@ -7,7 +7,7 @@ import pytest
 from typer.testing import CliRunner
 
 from entity_matching.annotation.evidence_contracts import text_sha256
-from entity_matching.annotation.labeling_demo import fabricated_labeling_batch
+from entity_matching.annotation.legacy.labeling_demo import fabricated_labeling_batch
 from entity_matching.annotation.reserved_sampling import ReservedAssignment, ReservedPlan
 from entity_matching.annotation.sampling import FramePair, SamplingError
 from entity_matching.annotation.train_audit import prepare_train_audit

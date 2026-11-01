@@ -2,7 +2,7 @@
 
 > **Lịch sử — K45, 01/11/2026:** launcher 40 và index minimal local đã được
 > gỡ; không dùng các lệnh này để resume 10k. Job hiện tại là labeler-only,
-> xem [hướng dẫn vận hành](labeling-provider-resilience.md).
+> xem [hướng dẫn vận hành](../../labeling-provider-resilience.md).
 
 **Mặc định mới K25:** cả LLM và reviewer dùng Sonnet5.5, giữ đúng quyền v4. Xem
 [Sonnet hai vai trò](sonnet-default-roles.md); runner không truyền `-Pipeline`

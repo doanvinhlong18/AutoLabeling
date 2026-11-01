@@ -12,12 +12,12 @@ from pydantic import Field
 
 from entity_matching.annotation.contracts import AnnotationContract, contract_sha256
 from entity_matching.annotation.labeling_contracts import LabelingBatch
-from entity_matching.annotation.labeling_minimal_policy import (
+from entity_matching.annotation.labeling_profiles import PROFILE_PIN, load_profiles, pair_profile
+from entity_matching.annotation.legacy.labeling_minimal_policy import (
     MINIMAL_POLICY_PIN,
     assess_scope,
     load_minimal_policy,
 )
-from entity_matching.annotation.labeling_profiles import PROFILE_PIN, load_profiles, pair_profile
 from entity_matching.annotation.reserved_sampling import ReservedPlan
 from entity_matching.annotation.sampling import SamplingError, _quotas
 from entity_matching.annotation.workset import PreparedWorkItem
@@ -67,8 +67,8 @@ def _implementation():
         "contracts.py",
         "workset.py",
         "labeling_profiles.py",
-        "labeling_minimal_policy.py",
-        "labeling_minimal_contracts.py",
+        "legacy/labeling_minimal_policy.py",
+        "legacy/labeling_minimal_contracts.py",
         "evidence_contracts.py",
     )
     # Code checkout line endings may differ; source data/config pins stay byte-exact.

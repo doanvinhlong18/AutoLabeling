@@ -20,15 +20,6 @@ from entity_matching.annotation.evidence_contracts import (
     resolve_span,
     validate_analysis_sources,
 )
-from entity_matching.annotation.labeling_compact_contracts import (
-    BoundProfileFact,
-    CompactAgentTurn,
-    CompactDecision,
-    CompactLabelingResult,
-    NoExplanationAgentTurn,
-    NoExplanationDecision,
-    NoExplanationLabelingResult,
-)
 from entity_matching.annotation.labeling_diagnostics import validation_diagnostics
 from entity_matching.annotation.labeling_profiles import (
     COMPUTED_FIELDS,
@@ -37,6 +28,15 @@ from entity_matching.annotation.labeling_profiles import (
     pair_profile,
     profile_keys,
     requirements_for_item,
+)
+from entity_matching.annotation.legacy.labeling_compact_contracts import (
+    BoundProfileFact,
+    CompactAgentTurn,
+    CompactDecision,
+    CompactLabelingResult,
+    NoExplanationAgentTurn,
+    NoExplanationDecision,
+    NoExplanationLabelingResult,
 )
 
 POLICY = """Match catalog records at sellable SKU/variant/pack level using only supplied evidence.
@@ -331,7 +331,9 @@ def validate_compact_sources(result, item, config, *, batch=None):
     if result.protocol != config.protocol:
         raise ValueError("Compact protocol binding failed")
     if config.protocol == "compact_profile.minimal_review.v1":
-        from entity_matching.annotation.labeling_minimal_policy import validate_minimal_result
+        from entity_matching.annotation.legacy.labeling_minimal_policy import (
+            validate_minimal_result,
+        )
 
         validate_minimal_result(result, item, config, batch)
         return
@@ -379,12 +381,12 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
     agent_format = AGENT_FORMAT_NO_EXPLANATION if no_explanation else AGENT_FORMAT
     extras = {}
     if minimal:
-        from entity_matching.annotation.labeling_minimal_contracts import (
+        from entity_matching.annotation.legacy.labeling_minimal_contracts import (
             MinimalAgentTurn,
             MinimalDecision,
             MinimalLabelingResult,
         )
-        from entity_matching.annotation.labeling_minimal_policy import (
+        from entity_matching.annotation.legacy.labeling_minimal_policy import (
             assess_scope,
             load_minimal_policy,
         )
@@ -411,7 +413,7 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
         policy = POLICY_NO_EXPLANATION if no_explanation else POLICY
         decision_format = DECISION_FORMAT_NO_EXPLANATION if no_explanation else DECISION_FORMAT
         if minimal:
-            from entity_matching.annotation.labeling_minimal_policy import role_value
+            from entity_matching.annotation.legacy.labeling_minimal_policy import role_value
 
             for row in payload["facts"]:
                 ok, _, reason = role_value(registry[row["id"]], item, minimal_policy)
@@ -494,7 +496,7 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
         )
         initial, initial_profile, _ = bind(proposal)
         if minimal:
-            from entity_matching.annotation.labeling_minimal_policy import (
+            from entity_matching.annotation.legacy.labeling_minimal_policy import (
                 decision_gate,
                 shadow_route,
             )
@@ -569,7 +571,7 @@ def run_compact_pair(item, batch, config, provider, ledger, *, cache=None, clock
         )
         ledger.db.commit()
         if minimal:
-            from entity_matching.annotation.labeling_minimal_policy import apply_patch
+            from entity_matching.annotation.legacy.labeling_minimal_policy import apply_patch
 
             final_proposal, final_gate, patch_audit = apply_patch(
                 action,

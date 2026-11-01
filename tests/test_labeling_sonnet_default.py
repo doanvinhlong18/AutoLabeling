@@ -7,14 +7,14 @@ from test_labeling_optimized_setup import frozen_fixture
 from typer.testing import CliRunner
 
 from entity_matching.annotation.labeling_contracts import LabelingConfig, MinimalLabelingConfig
-from entity_matching.annotation.labeling_minimal_policy import MINIMAL_POLICY_PIN
-from entity_matching.annotation.labeling_optimized_setup import (
+from entity_matching.annotation.labeling_pipeline import run_labeling_setup
+from entity_matching.annotation.labeling_profiles import PROFILE_PIN
+from entity_matching.annotation.legacy.labeling_minimal_policy import MINIMAL_POLICY_PIN
+from entity_matching.annotation.legacy.labeling_optimized_setup import (
     SONNET_DEFAULT_JOBS,
     prepare_optimized_comparison,
     resolve_optimized_job,
 )
-from entity_matching.annotation.labeling_pipeline import run_labeling_setup
-from entity_matching.annotation.labeling_profiles import PROFILE_PIN
 from entity_matching.annotation.model_provider import HHTechProvider
 from entity_matching.cli import app
 

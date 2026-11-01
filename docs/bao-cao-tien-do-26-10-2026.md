@@ -169,7 +169,7 @@ Target tiếp theo Sơn chọn là **300 resolved labels: 200 train, 50 dev, 50 
 
 Sơn dùng reviewer-01; Long dùng reviewer-02. Mỗi gói có packet.json, evidence.json, review.html, guideline.html và CHECKSUMS.json trong ZIP. Gói của Long đã được tạo local, **chưa gửi cho Long hoặc người khác**. Review store nằm riêng, không nằm trong gói reviewer. [E09] [E14]
 
-![Form review kiểm thử bằng dữ liệu giả](artifacts/calibration-review-preview.png)
+![Form review kiểm thử bằng dữ liệu giả](../artifacts/calibration-review-preview.png)
 
 Ảnh này dùng dữ liệu giả để kiểm giao diện, không hiển thị một trong 50 cặp nghiệp vụ thật. Form thật có cùng cách thao tác. [E14]
 
@@ -398,7 +398,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 01 Pipeline tạo Golden Dataset
 
 <!-- SMALL_IMAGE -->
-![Slide 01 Pipeline tạo Golden Dataset](artifacts/son-long-slides/previews/01.png)
+![Slide 01 Pipeline tạo Golden Dataset](../artifacts/son-long-slides/previews/01.png)
 
 **Trên slide:** Trang mở đầu giới thiệu nhiệm vụ raw tới gold của Sơn và Long.
 
@@ -409,7 +409,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 02 Bài toán đối sánh hàng hóa
 
 <!-- SMALL_IMAGE -->
-![Slide 02 Bài toán đối sánh hàng hóa](artifacts/son-long-slides/previews/02.png)
+![Slide 02 Bài toán đối sánh hàng hóa](../artifacts/son-long-slides/previews/02.png)
 
 **Trên slide:** Hai mô tả bút M05 được đặt cạnh câu hỏi có cùng SKU hay không.
 
@@ -423,7 +423,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 03 Đầu ra nhóm cần
 
 <!-- SMALL_IMAGE -->
-![Slide 03 Đầu ra nhóm cần](artifacts/son-long-slides/previews/03.png)
+![Slide 03 Đầu ra nhóm cần](../artifacts/son-long-slides/previews/03.png)
 
 **Trên slide:** Slide nêu cặp có nhãn được duyệt và ba judgments MATCH/NON_MATCH/UNKNOWN.
 
@@ -434,7 +434,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 04 Phần việc của Sơn và Long
 
 <!-- SMALL_IMAGE -->
-![Slide 04 Phần việc của Sơn và Long](artifacts/son-long-slides/previews/04.png)
+![Slide 04 Phần việc của Sơn và Long](../artifacts/son-long-slides/previews/04.png)
 
 **Trên slide:** Long phụ trách retrieval lexical; hướng tiếp theo của Sơn là annotation và gold release.
 
@@ -448,7 +448,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 05 Dữ liệu nguồn đã sẵn sàng
 
 <!-- SMALL_IMAGE -->
-![Slide 05 Dữ liệu nguồn đã sẵn sàng](artifacts/son-long-slides/previews/05.png)
+![Slide 05 Dữ liệu nguồn đã sẵn sàng](../artifacts/son-long-slides/previews/05.png)
 
 **Trên slide:** 2.224.014 records accepted, 7.186 companies và khoảng 1,824 GB source.
 
@@ -459,7 +459,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 06 Chất lượng evidence cần kiểm soát
 
 <!-- SMALL_IMAGE -->
-![Slide 06 Chất lượng evidence cần kiểm soát](artifacts/son-long-slides/previews/06.png)
+![Slide 06 Chất lượng evidence cần kiểm soát](../artifacts/son-long-slides/previews/06.png)
 
 **Trên slide:** Chart unit cùng scope/thiếu/khác scope; nhấn mạnh 7.356 unit khác company.
 
@@ -473,7 +473,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 07 Quy trình tạo gold v1
 
 <!-- SMALL_IMAGE -->
-![Slide 07 Quy trình tạo gold v1](artifacts/son-long-slides/previews/07.png)
+![Slide 07 Quy trình tạo gold v1](../artifacts/son-long-slides/previews/07.png)
 
 **Trên slide:** Raw catalog tới kiểm nguồn, candidates, human review/QA rồi gold release.
 
@@ -484,7 +484,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 08 Lexical tìm các cặp đáng xem
 
 <!-- SMALL_IMAGE -->
-![Slide 08 Lexical tìm các cặp đáng xem](artifacts/son-long-slides/previews/08.png)
+![Slide 08 Lexical tìm các cặp đáng xem](../artifacts/son-long-slides/previews/08.png)
 
 **Trên slide:** Hai kênh giữ/bỏ dấu, top 50 mỗi kênh và RRF; candidates vẫn chưa nhãn.
 
@@ -498,7 +498,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 09 Bàn giao một cặp kèm evidence
 
 <!-- SMALL_IMAGE -->
-![Slide 09 Bàn giao một cặp kèm evidence](artifacts/son-long-slides/previews/09.png)
+![Slide 09 Bàn giao một cặp kèm evidence](../artifacts/son-long-slides/previews/09.png)
 
 **Trên slide:** Bảng gồm records/scope/hash, evidence, retrieval và label=null.
 
@@ -509,7 +509,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 10 Human review độc lập
 
 <!-- SMALL_IMAGE -->
-![Slide 10 Human review độc lập](artifacts/son-long-slides/previews/10.png)
+![Slide 10 Human review độc lập](../artifacts/son-long-slides/previews/10.png)
 
 **Trên slide:** Hai initial judgments riêng biệt; adjudicator xử lý bất đồng.
 
@@ -523,7 +523,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 11 Ba kết quả annotation
 
 <!-- SMALL_IMAGE -->
-![Slide 11 Ba kết quả annotation](artifacts/son-long-slides/previews/11.png)
+![Slide 11 Ba kết quả annotation](../artifacts/son-long-slides/previews/11.png)
 
 **Trên slide:** Match cần evidence cùng hàng, non_match có evidence khác, unknown khi chưa đủ rõ.
 
@@ -534,7 +534,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 12 Tách dữ liệu trước tối ưu
 
 <!-- SMALL_IMAGE -->
-![Slide 12 Tách dữ liệu trước tối ưu](artifacts/son-long-slides/previews/12.png)
+![Slide 12 Tách dữ liệu trước tối ưu](../artifacts/son-long-slides/previews/12.png)
 
 **Trên slide:** Train/development/held-out có purposes riêng; kiểm overlap cả hai đầu.
 
@@ -548,7 +548,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 13 Gold release có thể truy vết
 
 <!-- SMALL_IMAGE -->
-![Slide 13 Gold release có thể truy vết](artifacts/son-long-slides/previews/13.png)
+![Slide 13 Gold release có thể truy vết](../artifacts/son-long-slides/previews/13.png)
 
 **Trên slide:** Gold cần hashes, policy, review revisions, split và QA manifest.
 
@@ -559,7 +559,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 14 Lộ trình triển khai
 
 <!-- SMALL_IMAGE -->
-![Slide 14 Lộ trình triển khai](artifacts/son-long-slides/previews/14.png)
+![Slide 14 Lộ trình triển khai](../artifacts/son-long-slides/previews/14.png)
 
 **Trên slide:** A chuẩn bị, B human-only gold v1, C LLM mở rộng sau.
 
@@ -573,7 +573,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 15 Tiến độ tại ngày 26 tháng 10
 
 <!-- SMALL_IMAGE -->
-![Slide 15 Tiến độ tại ngày 26 tháng 10](artifacts/son-long-slides/previews/15.png)
+![Slide 15 Tiến độ tại ngày 26 tháng 10](../artifacts/son-long-slides/previews/15.png)
 
 **Trên slide:** Bảng cũ ghi kết quả lexical chờ bàn giao và human review chưa có runtime.
 
@@ -584,7 +584,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 16 LLM hỗ trợ mở rộng
 
 <!-- SMALL_IMAGE -->
-![Slide 16 LLM hỗ trợ mở rộng](artifacts/son-long-slides/previews/16.png)
+![Slide 16 LLM hỗ trợ mở rộng](../artifacts/son-long-slides/previews/16.png)
 
 **Trên slide:** One-shot trước, Agent cho ca khó; proposal vẫn qua validator và người duyệt.
 
@@ -598,7 +598,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 17 Những quyết định cần nhóm chốt
 
 <!-- SMALL_IMAGE -->
-![Slide 17 Những quyết định cần nhóm chốt](artifacts/son-long-slides/previews/17.png)
+![Slide 17 Những quyết định cần nhóm chốt](../artifacts/son-long-slides/previews/17.png)
 
 **Trên slide:** Identity policy, label budget, reviewers/adjudicator và matcher contract.
 
@@ -609,7 +609,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 18 Golden dataset có thể kiểm chứng
 
 <!-- SMALL_IMAGE -->
-![Slide 18 Golden dataset có thể kiểm chứng](artifacts/son-long-slides/previews/18.png)
+![Slide 18 Golden dataset có thể kiểm chứng](../artifacts/son-long-slides/previews/18.png)
 
 **Trên slide:** Mục tiêu bàn giao dataset, manifest, QA report và loader cho matcher.
 
@@ -623,7 +623,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 19 Phụ lục ví dụ judgment
 
 <!-- SMALL_IMAGE -->
-![Slide 19 Phụ lục ví dụ judgment](artifacts/son-long-slides/previews/19.png)
+![Slide 19 Phụ lục ví dụ judgment](../artifacts/son-long-slides/previews/19.png)
 
 **Trên slide:** Ba cặp giả minh họa match, khác ngòi non_match và thiếu chi tiết unknown.
 
@@ -634,7 +634,7 @@ Phần này dùng đúng 20 bản ảnh/layout lưu của deck được tạo tr
 ### Slide 20 Phụ lục số liệu và nguồn kiểm chứng
 
 <!-- SMALL_IMAGE -->
-![Slide 20 Phụ lục số liệu và nguồn kiểm chứng](artifacts/son-long-slides/previews/20.png)
+![Slide 20 Phụ lục số liệu và nguồn kiểm chứng](../artifacts/son-long-slides/previews/20.png)
 
 **Trên slide:** 2.245.197 input = 2.224.014 accepted + 21.183 quarantine; 7.186 companies.
 

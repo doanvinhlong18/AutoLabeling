@@ -7,7 +7,6 @@ from test_labeling_compact import run as run_compact
 
 from entity_matching.annotation.attribute_tools import load_attribute_rules
 from entity_matching.annotation.labeling_contracts import LabelingConfig
-from entity_matching.annotation.labeling_demo import fabricated_labeling_batch
 from entity_matching.annotation.labeling_observability import (
     SharedExtractionCache,
     distribution,
@@ -17,6 +16,7 @@ from entity_matching.annotation.labeling_observability import (
 )
 from entity_matching.annotation.labeling_pipeline import run_labeling_setup, write_labeling_setup
 from entity_matching.annotation.labeling_runtime import CallLedger
+from entity_matching.annotation.legacy.labeling_demo import fabricated_labeling_batch
 
 
 def test_pair_latency_math_and_legacy_missing_not_backfilled():

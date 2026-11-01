@@ -12,7 +12,6 @@ from entity_matching.annotation.labeling_contracts import (
     output_token_limit,
     parse_labeling_config,
 )
-from entity_matching.annotation.labeling_demo import labeling_demo
 from entity_matching.annotation.labeling_pipeline import (
     LabelingPipelineError,
     import_labeling_review,
@@ -20,8 +19,9 @@ from entity_matching.annotation.labeling_pipeline import (
     prepare_labeling_setup,
     run_labeling_setup,
 )
+from entity_matching.annotation.legacy.labeling_demo import labeling_demo
 
-DEFAULT_LAUNCH = Path("configs/annotation/labeling_launch_50.json")
+DEFAULT_LAUNCH = Path("configs/annotation/legacy/labeling_launch_50.json")
 
 
 def register_labeling_commands(app):
@@ -41,11 +41,13 @@ def prepare_optimized_command(
     sonnet_default: Annotated[bool, typer.Option()] = False,
     output: Annotated[Path, typer.Option()] = Path("data/annotation/optimized-comparison-40-v1"),
     index: Annotated[Path, typer.Option()] = Path(
-        "configs/annotation/optimized40_launches.v1.json"
+        "configs/annotation/legacy/optimized40_launches.v1.json"
     ),
 ):
     """Prepare independent run/smoke roots from the frozen40; no network or env reads."""
-    from entity_matching.annotation.labeling_optimized_setup import prepare_optimized_comparison
+    from entity_matching.annotation.legacy.labeling_optimized_setup import (
+        prepare_optimized_comparison,
+    )
 
     try:
         report = prepare_optimized_comparison(
@@ -63,11 +65,11 @@ def prepare_optimized_command(
 def optimized_preflight_command(
     run_id: Annotated[str, typer.Option()],
     index: Annotated[Path, typer.Option()] = Path(
-        "configs/annotation/optimized40_launches.v1.json"
+        "configs/annotation/legacy/optimized40_launches.v1.json"
     ),
 ):
     """Verify selection, execution/config/code and role binding, never inspect keys."""
-    from entity_matching.annotation.labeling_optimized_setup import resolve_optimized_job
+    from entity_matching.annotation.legacy.labeling_optimized_setup import resolve_optimized_job
 
     try:
         root, pin, config, count = resolve_optimized_job(index, run_id)
@@ -107,14 +109,14 @@ def optimized_preflight_command(
 def optimized_run_command(
     run_id: Annotated[str, typer.Option()],
     index: Annotated[Path, typer.Option()] = Path(
-        "configs/annotation/optimized40_launches.v1.json"
+        "configs/annotation/legacy/optimized40_launches.v1.json"
     ),
     live: Annotated[bool, typer.Option()] = False,
     max_new_pairs: Annotated[int | None, typer.Option(min=1, max=40)] = None,
     workers: Annotated[int, typer.Option(min=1, max=4)] = 4,
 ):
     """One explicit optimized run; no automatic smoke/batch/repetition chain."""
-    from entity_matching.annotation.labeling_optimized_setup import resolve_optimized_job
+    from entity_matching.annotation.legacy.labeling_optimized_setup import resolve_optimized_job
 
     try:
         root, pin, _, count = resolve_optimized_job(index, run_id, validate_setup=False)
@@ -231,7 +233,9 @@ def prepare_command(
     workset_pin: Annotated[
         str, typer.Option()
     ] = "cabb6c38a689c3007aaf4531bc39292ba99ea51f2493126230d37fa81feed3f8",
-    config: Annotated[Path, typer.Option()] = Path("configs/annotation/labeling_hhtech_50.json"),
+    config: Annotated[Path, typer.Option()] = Path(
+        "configs/annotation/legacy/labeling_hhtech_50.json"
+    ),
     guideline: Annotated[Path, typer.Option()] = Path("docs/material-goods-guideline-v0.md"),
     limit: Annotated[int, typer.Option(min=1, max=100)] = 50,
     offset: Annotated[int, typer.Option(min=0)] = 0,
