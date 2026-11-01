@@ -303,6 +303,25 @@ Audit checkpoint độc lập PASS, 0 API calls trong lượt sửa/kiểm này.
 
 ### SYS-08 — Chạy và bàn giao10k
 
+**K44 — 01/11/2026:** user đã chạy hết 200 batches; đối soát frame 10.000 unique
+items/positions, 200 batches; SQLite OK, không open phase/in-flight/pending.
+Có **9.991 review_ready + 9 failed** (8 source_invalid, 1 usage invalid), nên
+machine processing vẫn `INCOMPLETE`, SYS-08 chưa đóng. 10.265 annotator calls,
+Agent0; 551 match / 3.471 non_match / 5.969 unknown, human0/gold0. Chỉ 4.022
+proposal resolved, chưa đạt quota 10k resolved được người duyệt.
+
+- [x] Bàn giao phần đã hợp lệ: hai gói offline riêng reviewer-01 (Sơn) và
+  reviewer-02 (Long), mỗi gói200forms,9.991cặp; audit hash/packet/reviewer isolation
+  PASS, giữ nguyên calls/results. Artifacts private tại
+  `artifacts/review-handoff-2026-11-01-k44/`, hướng dẫn trong folder và review guide.
+- [ ] Chẩn đoán/giải quyết 9 lỗi còn lại theo provenance và budget rõ; không giả
+  unknown hoặc sửa checkpoint để đủ10k. K44 không phát sinh API.
+- [ ] Xác nhận phạm vi với Long: frame hiện là catalog–catalog khác công ty,
+  không phải invoice→target catalog. Nếu mục tiêu cuối khác, ghi đúng vai trò bộ
+  này và xây input/eval protocol phù hợp; không đổi tên kết quả hoặc dùng sai benchmark.
+- [ ] Duyệt chung30–50cặp thuộc cả3nhãn trước khi huy động review toàn bộ;
+  kiểm guideline/evidence sufficiency và nguyên nhânunknown; assisted không là blind.
+
 - [ ] Chạy phần còn lại theo coordinator đã nghiệm thu; giám sát stop rules và
   audit định kỳ. Không đồng thời rerun/reroll cùng cặp gây nhân tiền hoặc đếm trùng.
 - [ ] Đối soát10k unique inputs với outputs; không thiếu/trùng identities, pending/

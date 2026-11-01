@@ -4,6 +4,16 @@ Ngày **31/10/2026, Asia/Saigon — K39**. Đây là luồng **assisted review**
 nhãn LLM được hiển thị trước, người phải Agree hoặc Edit/Save. Không phải reference
 gán mù; không phê duyệt gold khi hai model/hai người cùng nhãn.
 
+**Cập nhật 01/11/2026 — K44:** đã xử lý frame 200 batches, có **9.991 cặp hợp lệ**,
+còn **9 failed** (8 source_invalid, 1 usage_unavailable_or_invalid), không pending.
+Hai gói riêng ở `artifacts/review-handoff-2026-11-01-k44/`: `son-reviewer-01.zip`
+và `long-reviewer-02.zip`. Giải nén rồi mở index; backup checkpoint/submission/timing
+cuối buổi. Hash/packet/isolation đã kiểm offline, không API mới. Phân bố nhãn máy:
+551 match / 3.471 non_match / 5.969 unknown; chưa có human review hoặc gold.
+Đây là catalog–catalog, chưa phải hóa đơn–danh mục đích của Long. Nên cùng xem
+30–50 cặp trước khi duyệt toàn bộ để thống nhất phạm vi; không gọi mẫu assisted
+là initial blind reference. Chín cặp lỗi và quota resolved còn cần xử lý riêng.
+
 ## Đầu ra đã nối
 
 - Batch V5 độc lập tự xuất `reviewer-01.html`, `reviewer-02.html` và packet archive.
@@ -43,7 +53,7 @@ Thay `<PIN>` bằng manifest SHA của job đã qua preflight. Các lệnh sau k
 
 **K41:** active job là continuation v3, pin
 `504e32f9b5fda76b2429787b614a5c6f3b04720d08daeb6e6bfd9a94cf7877aa`.
-Kế thừa 5 kết quả máy và lịch sử 6 call của v2; chưa có human review/gold.
+Tại K41 kế thừa 5 kết quả máy và lịch sử 6 call của v2; số lượng hiện tại xem K44.
 Packet origin giữ pin v2 để giữ draft và submission cũ; CLI luôn dùng pin v3.
 Lệnh chạy/dừng tại [hướng dẫn checkpoint](labeling-provider-resilience.md).
 
