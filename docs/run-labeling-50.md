@@ -1,6 +1,10 @@
 # Chạy model và hai người kiểm duyệt — batch train 50 cặp
 
-**Đường chạy hiện tại:** dùng [pipeline tối ưu v2](optimized-pipeline-v2.md)
+> **Lịch sử — cập nhật K45, 01/11/2026:** launcher 50/100 và tiện ích status cũ
+> đã được gỡ. Các lệnh bên dưới chỉ ghi nhận thử nghiệm cũ. Dùng
+> [hướng dẫn 10k](labeling-provider-resilience.md) để vận hành hiện tại.
+
+**Đường chạy tại thời điểm ghi chép:** dùng [pipeline tối ưu v2](optimized-pipeline-v2.md)
 và `scripts/Run-Optimized40.ps1` cho bộ40 đã khóa. Các lệnh50 dưới đây chỉ là
 hướng dẫn lịch sử; không dùng lại launch cũ sau khi implementation đổi.
 

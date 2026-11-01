@@ -1,12 +1,24 @@
 # EntityMatchingLab
 
-**Workboard hiện tại (30/10/2026 K34):** [hoàn thiện hệ thống gán nhãn10k](nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
-Ưu tiên labeler-only, verification riêng, Agent có điều kiện, batch/resume/review/export;
-tách nghiệm thu hệ thống xử lý10k khỏi dataset10k gold. Các checkpoint theo ngày bên dưới giữ lịch sử.
+**Hiện trạng 01/11/2026:** đã xử lý frame 200 batch, có 9.991 kết quả máy hợp lệ
+và 9 lỗi kỹ thuật; chưa có human review được import hoặc gold. Lượt này dùng Sonnet
+labeler-only, Agent tắt; retrieval BM25 hai kênh/RRF, chưa có model reranker.
+Task hiện tại là catalog–catalog khác công ty, chưa phải hóa đơn→danh mục đích.
 
-Repo Python cho data processing, labeling có QA, học bán giám sát và inference cho Entity Matching. Khởi tạo local ngày **17/10/2026**. Trạng thái cập nhật **27/10/2026**; các mốc26/10 và baseline cũ là lịch sử, không thay kiểm nhận artifact trong checkout hiện tại.
+- [Chạy, status, stop và resume](docs/labeling-provider-resilience.md): chỉ dùng
+  `scripts/Run-Labeling10k.ps1` với launch `configs/annotation/labeling_job_active.v1.json`.
+- [Duyệt và import kết quả Sơn/Long](docs/review-v5-operator-guide.md).
+- [Checklist hệ thống và QA/gold](nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
 
-## Trạng thái hiện tại
+Launcher 40/50/100 và các index thử nghiệm đã hết hiệu lực được gỡ tại K45;
+các tài liệu kết quả cũ giữ làm lịch sử. Cấu hình/decoder cũ còn được CLI và
+checkpoint dùng vẫn giữ để đọc/reproduce có kiểm soát, không dùng để resume job 10k.
+
+Repo Python cho data processing và labeling có QA, hướng tới học bán giám sát và
+inference cho Entity Matching. Khởi tạo local ngày **17/10/2026**. Các mốc triển khai
+27/10 và baseline bên dưới giữ lịch sử; hiện trạng mới nhất ở đầu trang và checklist.
+
+## Các mốc triển khai đến 27/10/2026 (lịch sử)
 
 - Có src-layout Python package, strict Pydantic schemas, source/domain configs và CPU-only CLI.
 - Có D1 **preflight read-only**: đọc JSON arrays, kiểm tra header uniqueness, nối scope, kiểm tra record IDs và trả counts/hashes không chứa raw values.
@@ -26,7 +38,7 @@ Repo Python cho data processing, labeling có QA, học bán giám sát và infe
 Cần Python 3.11+ và uv. `uv.lock` khóa dependency resolution; không dùng Python environment của project khác.
 
 ```powershell
-Set-Location D:\Work\EntityMatchingLab
+Set-Location D:\clone\DO-AN\AutoLabeling
 uv sync --locked
 uv run --locked emlab --help
 uv run --locked emlab validate-config

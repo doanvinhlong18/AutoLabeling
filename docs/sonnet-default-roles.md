@@ -1,5 +1,9 @@
 # Mặc định Sonnet5.5 cho hai vai trò — 30/10/2026, K25
 
+> **Lịch sử — K45, 01/11/2026:** launcher 40 và index Sonnet–Sonnet local đã
+> được gỡ. Mặc định hai vai trò trong thí nghiệm này không có nghĩa Agent đã chạy
+> ở job 10k; job active là labeler-only. Xem [hướng dẫn](labeling-provider-resilience.md).
+
 Theo yêu cầu user, mặc định mới dùng `claude-sonnet-5-5` ở cả labeler và reviewer.
 Đây là **một model được gọi trong hai vai trò**, không phải hai model đã được
 huấn luyện khác nhau hoặc Agent có trí tuệ cao hơn vì tên gọi.

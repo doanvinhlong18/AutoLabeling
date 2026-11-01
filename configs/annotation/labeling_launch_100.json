@@ -1,5 +1,0 @@
-{
-  "schema_version": "candidate_labeling_launch.v1",
-  "setup_directory": "data/annotation/labeling-timing-100-v1",
-  "setup_manifest_sha256": "3c66808e1041b4176d870589c063f1ff54b6b44d8fbd0307a2e3ed52b29ba16c"
-}

@@ -1,5 +1,9 @@
 # Bỏ giải thích tự do khỏi LLM và Agent — 30/10/2026, K19
 
+> **Lịch sử — K45, 01/11/2026:** launcher 40 và index no-explanation local đã
+> được gỡ; các path/lệnh bên dưới không là cấu hình active. Dùng
+> [hướng dẫn 10k](labeling-provider-resilience.md) cho job hiện tại.
+
 **K24:** phần không giải thích được giữ trong [reviewer v4](minimal-review-v4.md),
 Agent chuyển từ replacement sang patch; runner mặc định trỏ index minimal mới.
 Các path/version bên dưới mô tả bản v3 tại K19, không phải launcher mới nhất.

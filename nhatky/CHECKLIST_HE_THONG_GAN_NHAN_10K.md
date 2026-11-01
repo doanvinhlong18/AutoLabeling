@@ -322,6 +322,16 @@ proposal resolved, chưa đạt quota 10k resolved được người duyệt.
 - [ ] Duyệt chung30–50cặp thuộc cả3nhãn trước khi huy động review toàn bộ;
   kiểm guideline/evidence sufficiency và nguyên nhânunknown; assisted không là blind.
 
+**K45 — 01/11/2026, dọn repo theo yêu cầu:** gỡ 3 launcher 40/50/100, tiện ích
+status batch50 và4launch/index trỏ các run cũ; không còn executable references tới
+8file đã gỡ. Bản gốc/hash lưu private artifacts và có lịch sử Git. README và6hướng
+dẫn cũ phân biệt đường chạy10k với lệnh thí nghiệm lịch sử; ignore temp/backup/log.
+Giữ các decoder/runtime/config còn được CLI/test/checkpoint tham chiếu. Kiểm độc
+lập implementation pin, manifest và machine results/calls không đổi; API0. Không
+đổi trạng thái9lỗi hoặc QA/gold khi dọn file. Kiểm K45: **1.188 PASS / 1 Windows
+symlink skip, 362,06 giây**; Ruff/format/preflight và71local links PASS. Commit/push
+và dọn cache local ghi ở nhật ký ngày, không đưa dữ liệu hoặc key vào Git.
+
 - [ ] Chạy phần còn lại theo coordinator đã nghiệm thu; giám sát stop rules và
   audit định kỳ. Không đồng thời rerun/reroll cùng cặp gây nhân tiền hoặc đếm trùng.
 - [ ] Đối soát10k unique inputs với outputs; không thiếu/trùng identities, pending/

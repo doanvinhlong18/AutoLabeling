@@ -1,5 +1,10 @@
 # Tài liệu EntityMatchingLab
 
+**Vận hành hiện tại (01/11/2026):** dùng [hướng dẫn checkpoint 10k](labeling-provider-resilience.md)
+và [duyệt V5](review-v5-operator-guide.md). Các launcher 40/50/100 cùng index cũ
+được gỡ ở K45. Tài liệu thử nghiệm vẫn giữ số liệu/lệnh tại thời điểm đo để truy
+nguồn, không dùng các lệnh lịch sử đó làm hướng dẫn chạy hiện tại.
+
 - [Checklist hệ thống gán nhãn10k hiện tại](../nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md):
   workboard duy nhất thay các checklist cũ; mục tiêu vận hành, benchmark và review/QA.
 - [Cơ sở nghiên cứu gán nhãn](research-annotation-policy.md): nguồn, giới hạn và đề xuất K33.

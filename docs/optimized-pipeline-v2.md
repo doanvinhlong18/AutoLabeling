@@ -1,6 +1,10 @@
 # Pipeline tối ưu v2 — offline trước API thật
 
-**K25:** [Sonnet–Sonnet hai vai trò](sonnet-default-roles.md) là default mới của
+> **Lịch sử — K45, 01/11/2026:** Run-Optimized40 và các index local v2/v3/v4
+> cũ đã được gỡ. Bản này giữ thiết kế/kết quả nghiên cứu, không là lệnh chạy hiện tại.
+> Job 10k dùng [launcher hiện hành](labeling-provider-resilience.md), Agent tắt.
+
+**Tại K25:** [Sonnet–Sonnet hai vai trò](sonnet-default-roles.md) là default mới của
 luồng v4. Runner mặc định chỉ preflight, chưa API hoặc mở thêm quyền/tools.
 
 **Đường chạy hiện tại K24:** [reviewer tối giản v4](minimal-review-v4.md), index

@@ -1,5 +1,9 @@
 # Pipeline reviewer tối giản v4 — triển khai offline 30/10/2026
 
+> **Lịch sử — K45, 01/11/2026:** launcher 40 và index minimal local đã được
+> gỡ; không dùng các lệnh này để resume 10k. Job hiện tại là labeler-only,
+> xem [hướng dẫn vận hành](labeling-provider-resilience.md).
+
 **Mặc định mới K25:** cả LLM và reviewer dùng Sonnet5.5, giữ đúng quyền v4. Xem
 [Sonnet hai vai trò](sonnet-default-roles.md); runner không truyền `-Pipeline`
 trỏ preset SonnetSonnet/index mới3 jobs. Các setup2pipeline bên dưới giữ lịch sử.
