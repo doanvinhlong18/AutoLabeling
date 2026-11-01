@@ -9,8 +9,6 @@ from dataclasses import dataclass
 from http.client import HTTPConnection, HTTPException, HTTPResponse, HTTPSConnection, parse_headers
 from typing import ClassVar
 
-from entity_matching.annotation.assisted_contracts import AssistedError
-
 
 @dataclass(frozen=True)
 class ModelReply:
@@ -46,7 +44,7 @@ PROVIDER_ERROR_KINDS = frozenset(
 )
 
 
-class ProviderError(AssistedError):
+class ProviderError(ValueError):
     def __init__(self, message, *, status_code=None, kind="unknown"):
         super().__init__(message)
         self.status_code = status_code
@@ -155,44 +153,6 @@ def _http_json(url, payload, timeout, *, key=None, extra_headers=None):
         raise ProviderError("Model connection failed", kind="connection_error") from None
     except (ValueError, TypeError):
         raise ProviderError("Model request failed", kind="unknown") from None
-
-
-class DeepSeekProvider:
-    name = "deepseek"
-
-    def complete(self, *, model, messages, max_tokens, timeout):
-        # Key is read only when explicitly running this provider, never logged or persisted.
-        key = os.environ.get("DEEPSEEK_API_KEY")
-        if not key:
-            raise ProviderError("Provider credential is unavailable")
-        if model not in {"deepseek-flash", "deepseek-v4-pro"}:
-            raise ProviderError("Provider model is not allowlisted")
-        try:
-            response = _http_json(
-                "https://api.deepseek.com/chat/completions",
-                {
-                    "model": model,
-                    "messages": messages,
-                    "max_tokens": max_tokens,
-                    "thinking": {"type": "disabled"},
-                    "temperature": 0,
-                    "stream": False,
-                    "response_format": {"type": "json_object"},
-                },
-                timeout,
-                key=key,
-            )
-            choice = response["choices"][0]
-            usage = response.get("usage") or {}
-            return ModelReply(
-                choice["message"]["content"],
-                response["model"],
-                usage.get("prompt_tokens"),
-                usage.get("completion_tokens"),
-                choice["finish_reason"],
-            )
-        except (ValueError, TypeError, KeyError, IndexError, AttributeError, OSError):
-            raise ProviderError("Model response could not be read") from None
 
 
 class HHTechProvider:
@@ -333,36 +293,6 @@ class HHTechProvider:
             raise ProviderError(
                 "Gateway response could not be read", kind="response_shape"
             ) from None
-
-
-class OllamaProvider:
-    name = "ollama"
-
-    def complete(self, *, model, messages, max_tokens, timeout):
-        if ":cloud" in model or model.endswith("-cloud"):
-            raise ProviderError("Local provider cannot use cloud models")
-        try:
-            response = _http_json(
-                "http://127.0.0.1:11434/api/chat",
-                {
-                    "model": model,
-                    "messages": messages,
-                    "format": "json",
-                    "stream": False,
-                    "think": False,
-                    "options": {"num_predict": max_tokens, "temperature": 0},
-                },
-                timeout,
-            )
-            return ModelReply(
-                response["message"]["content"],
-                response["model"],
-                response.get("prompt_eval_count"),
-                response.get("eval_count"),
-                response.get("done_reason", "unknown") if response.get("done") else "incomplete",
-            )
-        except (ValueError, TypeError, KeyError, IndexError, AttributeError, OSError):
-            raise ProviderError("Local model response could not be read") from None
 
 
 class ScriptedProvider:

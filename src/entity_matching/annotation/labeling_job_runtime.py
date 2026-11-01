@@ -41,6 +41,8 @@ def atomic_json(path, value):
 
 class JobReservationGuard:
     def __init__(self, root, config, *, deadline):
+        if not isinstance(config, ResilientJobConfig):
+            raise LabelingPipelineError("Current job config required")
         self.root, self.config, self.deadline = Path(root), config, deadline
         self.stop_reason = None
         self.provider_streak = self.other_streak = 0
@@ -48,8 +50,6 @@ class JobReservationGuard:
         self.cooldown_lock = threading.Lock()
 
     def before_dispatch(self, stop_event):
-        if not isinstance(self.config, ResilientJobConfig):
-            return
         started = time.monotonic()
         while True:
             if stop_event is not None and stop_event.is_set():
@@ -65,8 +65,6 @@ class JobReservationGuard:
             time.sleep(min(remaining, 0.1))
 
     def provider_error(self, db, status, kind):
-        if not isinstance(self.config, ResilientJobConfig):
-            return True
         fatal_kind = (
             "authentication"
             if status in {401, 403}
@@ -96,8 +94,6 @@ class JobReservationGuard:
         return False
 
     def pair_outcome(self, result):
-        if not isinstance(self.config, ResilientJobConfig):
-            return None
         if result.status == "review_ready":
             self.provider_streak = self.other_streak = 0
         elif result.reason == "provider_error":

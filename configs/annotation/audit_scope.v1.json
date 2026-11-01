@@ -1,0 +1,17 @@
+{
+  "schema_version": "audit_scope_policy.v1",
+  "scope_exact_services": [
+    "phí dịch vụ ngân hàng",
+    "phi dich vu ngan hang",
+    "cước vận chuyển",
+    "cuoc van chuyen",
+    "cước dịch vụ viễn thông",
+    "cuoc dich vu vien thong"
+  ],
+  "scope_review_patterns": [
+    "\\b(?:phí|phi|cước|cuoc|dịch vụ|thuê|phiếu|vé|voucher|combo)\\b"
+  ],
+  "goods_context_patterns": [
+    "\\b(?:máy|may|thiết bị|thiet bi|bút|but|ống|ong|tủ|tu|lốp|lop|thép|thep)\\b"
+  ]
+}

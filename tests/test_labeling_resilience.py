@@ -110,7 +110,7 @@ def test_total_provider_cap_and_retry_cap_are_enforced(tmp_path):
 
 
 def test_continuation_preserves_paid_outputs_usage_and_human_bindings(tmp_path, monkeypatch):
-    parent, pin, _ = prepare(tmp_path / "parent", job_config(workers=1))
+    parent, pin, _ = prepare(tmp_path / "parent", job_config(workers=1, max_provider_errors=1))
     first = DecisionFixture([VALID] * 5 + [ProviderError("PRIVATE")])
     run_labeling_job(parent, pin, provider=first)
     packet = next(

@@ -20,8 +20,8 @@ from entity_matching.catalog.source import digest_file
 from entity_matching.lexical.pipeline import write_json
 
 
-def capture_job_snapshot(parent, pin, output, *, compatibility_id="provider-isolation.v1"):
-    if compatibility_id not in {"provider-isolation.v1", "annotation-layout.v1"}:
+def capture_job_snapshot(parent, pin, output, *, compatibility_id="annotation-layout.v1"):
+    if compatibility_id not in {"annotation-layout.v1"}:
         raise LabelingPipelineError("Unsupported continuation compatibility")
     config, _, manifest = load_labeling_job(parent, pin)
     parent, output = Path(parent).resolve(), Path(output).resolve()
@@ -109,7 +109,7 @@ def prepare_job_continuation(
     record = json.loads((snapshot / "snapshot.json").read_bytes())
     if record["schema_version"] != "candidate_job_continuation_snapshot.v1" or record[
         "compatibility_id"
-    ] not in {"provider-isolation.v1", "annotation-layout.v1"}:
+    ] not in {"annotation-layout.v1"}:
         raise LabelingPipelineError("Unsupported continuation compatibility")
     if digest_file(snapshot / "ledger.sqlite3") != record["ledger_artifact"]:
         raise LabelingPipelineError("Continuation ledger snapshot drift")
@@ -141,43 +141,20 @@ def prepare_job_continuation(
             record["parent_manifest_sha256"],
             implementation_pin=record["parent_implementation_sha256"],
         )
-        layout_only = record["compatibility_id"] == "annotation-layout.v1"
-        expected_version = (
-            "candidate_labeling_job_config.v2"
-            if layout_only
-            else "candidate_labeling_job_config.v1"
-        )
         if (
-            old.schema_version != expected_version
+            old.schema_version != "candidate_labeling_job_config.v2"
             or contract_sha256(old) != record["parent_config_sha256"]
             or manifest["ordered_items_sha256"] != record["ordered_items_sha256"]
         ):
             raise LabelingPipelineError("Continuation policy/frame compatibility failed")
-        if layout_only:
-            overrides = {
-                "workers": workers,
-                "max_provider_errors": max_provider_errors,
-                "provider_cooldown_seconds": cooldown_seconds,
-            }
-            if any(v is not None and v != getattr(old, k) for k, v in overrides.items()):
-                raise LabelingPipelineError("Layout continuation cannot change configuration")
-            config = old
-        else:
-            config = ResilientJobConfig.model_validate_json(
-                json.dumps(
-                    old.model_dump(mode="json")
-                    | {
-                        "schema_version": "candidate_labeling_job_config.v2",
-                        "workers": 2 if workers is None else workers,
-                        "max_provider_errors": 100
-                        if max_provider_errors is None
-                        else max_provider_errors,
-                        "provider_cooldown_seconds": 2
-                        if cooldown_seconds is None
-                        else cooldown_seconds,
-                    }
-                )
-            )
+        overrides = {
+            "workers": workers,
+            "max_provider_errors": max_provider_errors,
+            "provider_cooldown_seconds": cooldown_seconds,
+        }
+        if any(v is not None and v != getattr(old, k) for k, v in overrides.items()):
+            raise LabelingPipelineError("Layout continuation cannot change configuration")
+        config = old
         review_origin = manifest.get("review_origin_sha256", record["parent_manifest_sha256"])
         with (
             closing(

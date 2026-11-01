@@ -4,7 +4,7 @@ Ngày thiết kế: **16/10/2026**. Trạng thái: **kiến trúc đề xuất, 
 
 Tài liệu chốt luồng xử lý, kiến trúc từng tầng, công nghệ và thứ tự triển khai. Sơ đồ block tổng thể đã xuất PNG/SVG, không cần Mermaid để xem; các sơ đồ chi tiết vẫn có Mermaid source. Đề cương học thuật và audit LEMONADE nằm ở `weakly-supervised-entity-matching-research-proposal.md`.
 
-**Bổ sung đã chốt 23/10/2026:** [candidate → gold cascade](candidate-to-gold-flow.md)
+**Bổ sung đã chốt 23/10/2026:** candidate → gold cascade (đã ngừng hỗ trợ; xem nhật ký/Git)
 chốt thứ tự labeling: compare tools → one-shot LLM → code routing → Agent chỉ
 cho ca khó → independent validator → human review/adjudication → QA/gold release
 → immutable versioned output. Đây là thiết kế; giữ schema candidate/bundle cũ,
@@ -180,7 +180,7 @@ trên candidate pairs thật**, tách khỏi LLM augmentation. Chọn MVP một 
 Python controller với tools allowlist chỉ đọc, typed contracts và deterministic
 validator; không multi-agent, không tự ghi nhãn/gold. Chi tiết prerequisite,
 contract dự kiến, budget/privacy và pilot A/B/C ở
-[plan Agent hỗ trợ gán nhãn](agent-assisted-labeling-plan.md). Đây chưa phải
+plan Agent hỗ trợ gán nhãn (đã ngừng hỗ trợ; xem nhật ký/Git). Đây chưa phải
 implementation hoặc kết quả cải thiện đã được chứng minh trên dữ liệu VTHH.
 
 ```mermaid
@@ -520,7 +520,7 @@ Domain policy/rules không hard-code trong training/API. Training và inference 
 
 ## 15. Lộ trình triển khai và đầu ra từng giai đoạn
 
-Kế hoạch triển khai chi tiết phần raw/preprocessing và candidate handoff (L0–L2): [Phase 01 — Data processing implementation plan](phase-01-data-processing-implementation-plan.md).
+Kế hoạch triển khai chi tiết phần raw/preprocessing và candidate handoff (L0–L2): Phase 01 — Data processing implementation plan (đã ngừng hỗ trợ; xem nhật ký/Git).
 
 | Giai đoạn | Công việc | Deliverable / điều kiện chuyển bước |
 |---|---|---|

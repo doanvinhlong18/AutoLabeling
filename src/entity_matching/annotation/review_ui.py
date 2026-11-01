@@ -3,8 +3,6 @@
 import html
 import json
 
-from entity_matching.annotation.assisted_contracts import checked
-from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.annotation.review_form import _integrity
 from entity_matching.annotation.review_session import SESSION_HTML, SESSION_SCRIPT
 
@@ -108,58 +106,13 @@ text('reviewer',data.reviewer_id);el('demo-notice').hidden=data.data_kind!=='fab
 """
 
 
-LEGACY_SCRIPT = SCRIPT
+BASE_SCRIPT = SCRIPT
 SCRIPT += SESSION_SCRIPT
 
 
-def render_assisted_form(packet, *, session=True):
-    packet = checked(packet)
-    tasks = []
-    for item, result in zip(packet.inputs, packet.results, strict=True):
-        names = {
-            p.reference.entity_id: p.value for p in item.evidence if p.reference.field == "raw.name"
-        }
-        tasks.append(
-            {
-                "task_id": item.task.task_id,
-                "result_sha256": contract_sha256(result),
-                "left_name": names[item.task.pair.left.entity_id],
-                "right_name": names[item.task.pair.right.entity_id],
-                "evidence": [p.model_dump(mode="json") for p in item.task.evidence],
-                "alias_evidence": {
-                    k: {
-                        "side": "A"
-                        if p.reference.entity_id == item.task.pair.left.entity_id
-                        else "B",
-                        "field": p.reference.field,
-                        "status": p.reference.status,
-                        "value": p.value,
-                    }
-                    for k, p in item.aliases().items()
-                },
-                "guideline": item.guideline,
-                "initial": result.initial.model_dump(mode="json"),
-                "agent": result.agent.model_dump(mode="json"),
-            }
-        )
-    payload = {
-        "packet_sha256": contract_sha256(packet),
-        "reviewer_id": packet.reviewer_id,
-        "review_mode": "assisted",
-        "created_at": packet.created_at.isoformat(),
-        "data_kind": "fabricated"
-        if all(item.data_kind == "fabricated" for item in packet.inputs)
-        else "business",
-        "tasks": tasks,
-    }
-    if not session:
-        payload.pop("review_mode")
-    return render_assisted_payload(payload, session=session)
-
-
-def render_assisted_payload(payload, *, session=True, script=None):
+def render_review_payload(payload, *, session=True, script=None):
     """Shared presentation only; each caller owns its versioned packet validation."""
-    script = script if script is not None else SCRIPT if session else LEGACY_SCRIPT
+    script = script if script is not None else SCRIPT if session else BASE_SCRIPT
     data = json.dumps(payload, ensure_ascii=False)
     for old, new in (
         ("&", "\\u0026"),
