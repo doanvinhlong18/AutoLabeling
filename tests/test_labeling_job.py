@@ -5,14 +5,14 @@ import sqlite3
 import time
 
 import pytest
+from labeling_fixtures import fabricated_labeling_batch
 from test_labeling_decision_runtime import DecisionFixture
 from typer.testing import CliRunner
 
 from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.annotation.labeling_contracts import SourceLabelingConfig
 from entity_matching.annotation.labeling_decision_policy import DECISION_POLICY_PIN
-from entity_matching.annotation.labeling_demo import fabricated_labeling_batch
-from entity_matching.annotation.labeling_job_contracts import LabelingJobConfig
+from entity_matching.annotation.labeling_job_contracts import ResilientJobConfig
 from entity_matching.annotation.labeling_job_runtime import JobReservationGuard, run_labeling_job
 from entity_matching.annotation.labeling_job_setup import load_labeling_job, write_labeling_job
 from entity_matching.annotation.labeling_pipeline import LabelingPipelineError
@@ -24,6 +24,7 @@ from entity_matching.cli import app
 def job_config(count=12, **changes):
     values = {
         "job_id": "fabricated-job",
+        "provider_cooldown_seconds": 0,
         "expected_pairs": count,
         "seed": 314,
         "batch_size": 3,
@@ -40,7 +41,7 @@ def job_config(count=12, **changes):
             max_total_tokens=300000,
         ),
     }
-    return LabelingJobConfig(**(values | changes))
+    return ResilientJobConfig(**(values | changes))
 
 
 def prepare(tmp_path, config=None):
@@ -96,7 +97,7 @@ def test_global_retry_cap_is_separate_from_pair_cap(tmp_path):
 
 
 def test_provider_failure_is_retained_not_replayed_on_resume(tmp_path):
-    root, pin, _ = prepare(tmp_path, job_config(workers=1))
+    root, pin, _ = prepare(tmp_path, job_config(workers=1, max_provider_errors=1))
     failure = run_labeling_job(root, pin, provider=DecisionFixture([ProviderError("PRIVATE BODY")]))
     assert failure["states"] == {"failed": 1, "pending": 11}
     assert failure["role_usage"]["annotator"]["reserved_uncertain_tokens"] > 0

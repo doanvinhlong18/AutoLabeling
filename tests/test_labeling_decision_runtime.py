@@ -5,23 +5,20 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from test_labeling_compact import fixture_batch
+from labeling_fixtures import fabricated_labeling_batch, fixture_batch
 from test_labeling_decision_contracts import decision
-from typer.testing import CliRunner
 
 from entity_matching.annotation.labeling_contracts import (
     SourceLabelingConfig,
     parse_labeling_config,
 )
 from entity_matching.annotation.labeling_decision_policy import DECISION_POLICY_PIN, decision_batch
-from entity_matching.annotation.labeling_demo import fabricated_labeling_batch
 from entity_matching.annotation.labeling_pipeline import (
     LabelingPipelineError,
     run_labeling_setup,
     write_labeling_setup,
 )
 from entity_matching.annotation.model_provider import HHTechProvider, ModelReply, ProviderError
-from entity_matching.cli import app
 
 
 class DecisionFixture:
@@ -146,19 +143,9 @@ def test_nonlive_preflight_never_reads_keys_and_marks_agent_off(tmp_path, monkey
     monkeypatch.setattr(
         HHTechProvider, "role_credential_available", lambda role: pytest.fail("Key read")
     )
-    launch = tmp_path / "launch.json"
-    launch.write_text(
-        json.dumps(
-            {
-                "schema_version": "candidate_labeling_launch.v1",
-                "setup_directory": str(root),
-                "setup_manifest_sha256": pin,
-            }
-        )
-    )
-    result = CliRunner().invoke(app, ["run-labeling", "--launch-config", str(launch)])
-    assert result.exit_code == 0
-    assert json.loads(result.stdout)["required_roles"] == ["annotator"]
+    from entity_matching.annotation.labeling_pipeline import load_labeling_setup
+
+    load_labeling_setup(root, expected_manifest_sha256=pin)
     with pytest.raises(LabelingPipelineError, match="explicit launch"):
         run_labeling_setup(root, expected_manifest_sha256=pin)
     assert not (root / "run").exists()

@@ -5,7 +5,6 @@ import os
 import re
 from pathlib import Path
 
-from entity_matching.annotation.assisted_form import SCRIPT, render_assisted_payload
 from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.annotation.evidence_contracts import text_sha256
 from entity_matching.annotation.labeling_decision_policy import validate_decision_checkpoint
@@ -14,6 +13,7 @@ from entity_matching.annotation.labeling_review import (
     parse_work_review_packet,
 )
 from entity_matching.annotation.review_session import ReviewTiming, validate_timing_binding
+from entity_matching.annotation.review_ui import SCRIPT, render_review_payload
 from entity_matching.catalog.source import digest_file
 from entity_matching.lexical.pipeline import write_json
 
@@ -168,7 +168,7 @@ def render_decision_review(packet, *, compatible_packet_sha256s=(), server_answe
         else "business",
         "tasks": tasks,
     }
-    rendered = render_assisted_payload(payload, script=decision_review_script())
+    rendered = render_review_payload(payload, script=decision_review_script())
     rendered = rendered.replace(
         "LLM đã gán nhãn, Agent đã review. Bạn kiểm tra và đồng ý hoặc sửa lại.",
         "LLM đã gán nhãn. Bạn kiểm tra bằng chứng, đồng ý hoặc sửa lại; đây chưa là gold.",

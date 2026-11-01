@@ -20,7 +20,9 @@ from entity_matching.catalog.source import digest_file
 from entity_matching.lexical.pipeline import write_json
 
 
-def capture_job_snapshot(parent, pin, output):
+def capture_job_snapshot(parent, pin, output, *, compatibility_id="annotation-layout.v1"):
+    if compatibility_id not in {"annotation-layout.v1"}:
+        raise LabelingPipelineError("Unsupported continuation compatibility")
     config, _, manifest = load_labeling_job(parent, pin)
     parent, output = Path(parent).resolve(), Path(output).resolve()
     if (
@@ -47,7 +49,7 @@ def capture_job_snapshot(parent, pin, output):
             shutil.copytree(parent / "run/review", output / "review")
         record = {
             "schema_version": "candidate_job_continuation_snapshot.v1",
-            "compatibility_id": "provider-isolation.v1",
+            "compatibility_id": compatibility_id,
             "parent_directory": str(parent),
             "parent_manifest_sha256": pin,
             "parent_implementation_sha256": manifest["implementation_sha256"],
@@ -98,17 +100,16 @@ def _equal_tables(left, right):
 
 
 def prepare_job_continuation(
-    snapshot, snapshot_pin, output, *, workers=2, max_provider_errors=100, cooldown_seconds=2
+    snapshot, snapshot_pin, output, *, workers=None, max_provider_errors=None, cooldown_seconds=None
 ):
     snapshot, output = Path(snapshot).resolve(), Path(output).resolve()
     partial = output.with_name(output.name + ".partial")
     if digest_file(snapshot / "snapshot.json")["sha256"] != snapshot_pin:
         raise LabelingPipelineError("Continuation snapshot pin mismatch")
     record = json.loads((snapshot / "snapshot.json").read_bytes())
-    if (
-        record["schema_version"] != "candidate_job_continuation_snapshot.v1"
-        or record["compatibility_id"] != "provider-isolation.v1"
-    ):
+    if record["schema_version"] != "candidate_job_continuation_snapshot.v1" or record[
+        "compatibility_id"
+    ] not in {"annotation-layout.v1"}:
         raise LabelingPipelineError("Unsupported continuation compatibility")
     if digest_file(snapshot / "ledger.sqlite3") != record["ledger_artifact"]:
         raise LabelingPipelineError("Continuation ledger snapshot drift")
@@ -141,22 +142,20 @@ def prepare_job_continuation(
             implementation_pin=record["parent_implementation_sha256"],
         )
         if (
-            old.schema_version != "candidate_labeling_job_config.v1"
+            old.schema_version != "candidate_labeling_job_config.v2"
             or contract_sha256(old) != record["parent_config_sha256"]
             or manifest["ordered_items_sha256"] != record["ordered_items_sha256"]
         ):
             raise LabelingPipelineError("Continuation policy/frame compatibility failed")
-        config = ResilientJobConfig.model_validate_json(
-            json.dumps(
-                old.model_dump(mode="json")
-                | {
-                    "schema_version": "candidate_labeling_job_config.v2",
-                    "workers": workers,
-                    "max_provider_errors": max_provider_errors,
-                    "provider_cooldown_seconds": cooldown_seconds,
-                }
-            )
-        )
+        overrides = {
+            "workers": workers,
+            "max_provider_errors": max_provider_errors,
+            "provider_cooldown_seconds": cooldown_seconds,
+        }
+        if any(v is not None and v != getattr(old, k) for k, v in overrides.items()):
+            raise LabelingPipelineError("Layout continuation cannot change configuration")
+        config = old
+        review_origin = manifest.get("review_origin_sha256", record["parent_manifest_sha256"])
         with (
             closing(
                 sqlite3.connect(
@@ -180,7 +179,7 @@ def prepare_job_continuation(
                 "config_sha256": contract_sha256(config),
                 "status": "CHECKPOINT_CONTINUATION_NOT_NEW_DATASET",
                 "api_calls": 0,
-                "review_origin_sha256": record["parent_manifest_sha256"],
+                "review_origin_sha256": review_origin,
                 "continuation": {
                     "compatibility_id": record["compatibility_id"],
                     "snapshot_sha256": snapshot_pin,
@@ -196,8 +195,24 @@ def prepare_job_continuation(
             with closing(sqlite3.connect(partial / "run/ledger.sqlite3")) as db, db:
                 archived.backup(db)
                 db.execute("UPDATE meta SET value=? WHERE key='job_manifest'", (pin,))
+                previous = db.execute(
+                    "SELECT value FROM meta WHERE key='parent_job_manifest'"
+                ).fetchone()
+                chain = db.execute(
+                    "SELECT value FROM meta WHERE key='ancestor_job_manifests'"
+                ).fetchone()
+                ancestors = json.loads(chain[0]) if chain else []
+                for ancestor in ([previous[0]] if previous else []) + [
+                    record["parent_manifest_sha256"]
+                ]:
+                    if ancestor not in ancestors:
+                        ancestors.append(ancestor)
                 db.execute(
-                    "INSERT INTO meta VALUES('parent_job_manifest',?)",
+                    "INSERT OR REPLACE INTO meta VALUES('ancestor_job_manifests',?)",
+                    (json.dumps(ancestors),),
+                )
+                db.execute(
+                    "INSERT OR REPLACE INTO meta VALUES('parent_job_manifest',?)",
                     (record["parent_manifest_sha256"],),
                 )
             if (snapshot / "review").exists():
@@ -213,7 +228,7 @@ def prepare_job_continuation(
             report = _export_job(
                 partial / "run", db, batches, config, ledger, pin, "prepared_continuation_not_run"
             )
-            write_job_review(partial / "run", db, batches, config, record["parent_manifest_sha256"])
+            write_job_review(partial / "run", db, batches, config, review_origin)
         os.rename(partial, output)
     return {
         "status": "CONTINUATION_READY_NOT_LIVE",

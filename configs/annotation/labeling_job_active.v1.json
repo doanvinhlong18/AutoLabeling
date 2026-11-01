@@ -1,5 +1,5 @@
 {
   "schema_version": "candidate_labeling_job_launch.v1",
-  "job_directory": "data/annotation/sonnet-labeler-job10k-v3",
-  "manifest_sha256": "504e32f9b5fda76b2429787b614a5c6f3b04720d08daeb6e6bfd9a94cf7877aa"
+  "job_directory": "data/annotation/sonnet-labeler-job10k-current",
+  "manifest_sha256": "8ba11be1462564f03cfeb65e2bc71cad1c8f75b4b9a3bf34763c2db4f840ac83"
 }

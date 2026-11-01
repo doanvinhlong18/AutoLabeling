@@ -1,107 +1,46 @@
-# Duyệt kết quả V5 và job10k — SYS-06
+# Sơn và Long duyệt kết quả V5
 
-Ngày **31/10/2026, Asia/Saigon — K39**. Đây là luồng **assisted review**:
-nhãn LLM được hiển thị trước, người phải Agree hoặc Edit/Save. Không phải reference
-gán mù; không phê duyệt gold khi hai model/hai người cùng nhãn.
+Có9.991cặp hợp lệ trong200batch; còn8source_invalid và1usage invalid xử lý riêng.
+Nhãn máy:551match/3.471non_match/5.969unknown. Human đã import0, gold0. Đây là
+assisted review: thấy nhãn máy trước, không phải initial blind reference.
 
-**Cập nhật 01/11/2026 — K44:** đã xử lý frame 200 batches, có **9.991 cặp hợp lệ**,
-còn **9 failed** (8 source_invalid, 1 usage_unavailable_or_invalid), không pending.
-Hai gói riêng ở `artifacts/review-handoff-2026-11-01-k44/`: `son-reviewer-01.zip`
-và `long-reviewer-02.zip`. Giải nén rồi mở index; backup checkpoint/submission/timing
-cuối buổi. Hash/packet/isolation đã kiểm offline, không API mới. Phân bố nhãn máy:
-551 match / 3.471 non_match / 5.969 unknown; chưa có human review hoặc gold.
-Đây là catalog–catalog, chưa phải hóa đơn–danh mục đích của Long. Nên cùng xem
-30–50 cặp trước khi duyệt toàn bộ để thống nhất phạm vi; không gọi mẫu assisted
-là initial blind reference. Chín cặp lỗi và quota resolved còn cần xử lý riêng.
+## Mở và lưu
 
-## Đầu ra đã nối
+Hai gói đã bàn giao tại `artifacts/review-handoff-2026-11-01-k44/`:
+`son-reviewer-01.zip` và `long-reviewer-02.zip`. Giải nén gói riêng, mở index.html,
+dùng đúng reviewer; không mở HTML trực tiếp trong ZIP. Không cần key hoặc venv.
 
-- Batch V5 độc lập tự xuất `reviewer-01.html`, `reviewer-02.html` và packet archive.
-- Job10k tự xuất `run/review/index.html` sau mỗi lần run/pause hoàn tất; có thể
-  export riêng trước khi gọi model. Job chưa chạy chỉ hiện pending, không giả nhãn.
-- Index có số cặp đã có nhãn/pending/lỗi và tiến độ **đã import** của từng người;
-  lọc theo batch, label, cause, flags, challenge, pending/errors.25 batch/trang.
-- Mỗi form chỉ chứa phần có kết quả hợp lệ trong một batch≤100, hiện50 cặp.
-  Không nhét tên/unit của toàn10k vào trang index hoặc render10k thẻ một lúc.
-- Cờ unverified/contradiction, unit status và cause model tự khai tách với label;
-  không tự đổi nhãn vì verifier/profile chưa hỗ trợ. Không yêu cầu model sinh prose.
-- Agent nullable thật: reviewer off hiện **“Agent: chưa chạy”**, không copy label
-  LLM thành Agent giả. Chưa mở advisory runtime SYS-03 trong luồng này.
+Các gói này vẫn giữ nguyên sau dọn code. Tiếp tục dùng thư mục/browser origin cũ
+để giữ local draft. Nếu đổi máy/origin, tải và restore checkpoint.
 
-## Lưu quyết định và chuyển máy
+1. Đọc tên/unit-status, guideline và nhãn máy. Chỉ Đồng ý hoặc Sửa→Lưu mới tính
+   đã duyệt; mở trang không tăng progress. Unknown cần lý do; Hủy không ghi đè.
+2. Cuối mỗi buổi tải checkpoint, phần đã duyệt và timing. Draft/browser progress
+   là local, không thay các file backup hoặc quyết định đã import trên server.
+3. Mỗi người giữ file riêng. Hai bạn cùng xem30–50cặp thuộc cả3nhãn để chốt phạm
+   vi/guideline, rồi phân công theo protocol. Bộ này là catalog–catalog khác công
+   ty, chưa phải hóa đơn→danh mục của Long. Không ép unknown thành resolved.
 
-Mở đúng trang reviewer của mình. Chỉ Agree hoặc Edit/Save mới tăng tiến độ;
-unknown cần reason hợp lệ, Hủy giữ nhãn đã lưu. Browser tự lưu nháp/timing5 giây.
-Nháp đang làm và quyết định đã lưu khác nhau; chỉ quyết định đã lưu đi vào submission.
+## Import và đóng gói
 
-**Tải checkpoint** để backup nháp/timing, **Tải phần đã duyệt** để lấy submission,
-**Xuất timing** để lưu số đo. Chọn file backup định kỳ là tùy chọn browser; nếu
-không hỗ trợ thì vẫn tải checkpoint thủ công. Giữ origin localhost/port ổn định
-để browser tìm lại localStorage; khi chuyển máy dùng checkpoint/restore.
-
-Namespace bản lưu gắn origin manifest + full batch hash + execution + reviewer.
-Resume bổ sung cặp giữ task IDs và các result hashes cũ. Packet mới vẫn archive
-packet cũ; chỉ cho restore/import phiên bản tương thích, đúng reviewer và binding.
-Thứ tự task trong checkpoint phải đúng subset của batch, không tráo vị trí.
-Hai reviewer không dùng chung draft. Người mở browser mới có thể thấy lại quyết
-định của **chính reviewer đó đã import**; bản nháp browser đang làm không bị ghi đè.
-Đây là phân vai/draft, không phải hệ thống xác thực danh tính reviewer.
-
-## Export và import cho job
-
-Thay `<PIN>` bằng manifest SHA của job đã qua preflight. Các lệnh sau không gọi API:
-
-**K41:** active job là continuation v3, pin
-`504e32f9b5fda76b2429787b614a5c6f3b04720d08daeb6e6bfd9a94cf7877aa`.
-Tại K41 kế thừa 5 kết quả máy và lịch sử 6 call của v2; số lượng hiện tại xem K44.
-Packet origin giữ pin v2 để giữ draft và submission cũ; CLI luôn dùng pin v3.
-Lệnh chạy/dừng tại [hướng dẫn checkpoint](labeling-provider-resilience.md).
+Tại root repo, đọc active launch; các lệnh dưới không gọi model:
 
 ```powershell
-uv run --locked emlab export-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v3 --manifest-pin <PIN>
-uv run --locked emlab import-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v3 --manifest-pin <PIN> --submission PATH_TO_REVIEW.json --timing PATH_TO_TIMING.json
-uv run --locked emlab pack-labeling-job-review --job data/annotation/sonnet-labeler-job10k-v3 --manifest-pin <PIN> --reviewer reviewer-02 --output artifacts/long-review.zip
+$reviewJob = Get-Content -Raw configs/annotation/labeling_job_active.v1.json | ConvertFrom-Json
+uv run --locked emlab import-labeling-job-review --job $reviewJob.job_directory --manifest-pin $reviewJob.manifest_sha256 --submission PATH_TO_REVIEW.json --timing PATH_TO_TIMING.json
+uv run --locked emlab export-labeling-job-review --job $reviewJob.job_directory --manifest-pin $reviewJob.manifest_sha256
+uv run --locked emlab pack-labeling-job-review --job $reviewJob.job_directory --manifest-pin $reviewJob.manifest_sha256 --reviewer reviewer-02 --output artifacts/long-review-new.zip
 ```
 
-`--timing` tùy chọn. Import kiểm source/current result/policy/origin, người duyệt,
-packet và timestamp; lỗi một phần thì không nhập nhãn một phần. Import trùng là
-idempotent; bản cũ hơn không thay mới, timestamp bằng nhau mà nội dung khác bị chặn.
-Không sửa nhãn máy hoặc gọi model khi import/re-export.
+Timing tùy chọn. Import kiểm source/current-result/policy/packet/reviewer/time;
+replay không đếm trùng, stale/conflicting revisions bị chặn. Kết quả máy không
+bị sửa khi người chỉnh nhãn; history/latest/timing của người tách riêng. Không
+nhập một phần nếu file chứa bản ghi lỗi. Index toàn job chỉ phản ánh phần đã import.
 
-ZIP chỉ chứa trang/packet của reviewer đã chọn cùng index và bundle manifest.
-Không gồm key, .env, SQLite hay source catalog ngoài evidence cần duyệt. Đây là
-gói local để người dùng tự chuyển cho Long, chưa có hành động gửi file đi đâu.
-Giải nén rồi mở index; browser-local progress có thể phụ thuộc vị trí/origin.
-Localhost chỉ truy cập trên máy đang phục vụ, không tự là link cho Long ở máy khác.
+Đổi root/code đã dùng continuation giữ packet origin, result hash và namespace.
+Các submission V5 từ gói đã bàn giao vẫn import được vào active job. Không còn
+bộ đọc/chạy review V1–V4. Reference mù/human schemas là luồng QA riêng vẫn được giữ.
 
-Batch độc lập dùng `import-labeling-review --launch-config ... --submission ...`
-và tùy chọn `--timing ...`; không dùng submission của job với launch batch khác.
-
-## Phân biệt các trạng thái và tệp
-
-| Phần | Nơi lưu | Ý nghĩa |
-|---|---|---|
-| Nhãn máy | `run/results/…`, ledger | Proposal/chosen label/verification và execution; không đổi khi người sửa |
-| Packet | `run/review/batch-…/review-packets/HASH.json` | Evidence/result exposure đúng phiên bản, giữ cả archive cũ |
-| Nháp browser | Namespace riêng của origin/batch/reviewer | Chưa là quyết định import; backup bằng checkpoint |
-| Nhãn người | `run/review/human-revisions.json`, `human-latest.json`, SQLite | Giữ history, packet/result hashes và timestamp; không tự thành gold |
-| Timing | JSON người tải, bảng `human_review_timings` | Sidecar được kiểm binding; observations, không chứng minh đã đọc hay nhãn đúng |
-| Manifest người | `human-manifest.json` | Origin/policy/hash, adjudication `NOT_PERFORMED`, release `not_released` |
-
-Adjudication/QA/release thuộc SYS-09; hiện không tạo file nhãn adjudicated giả.
-Form assisted không có công tắc đổi thành blind sau khi đã thấy proposal.
-Các form blind reference hiện có vẫn tách payload máy đúng dữ liệu; reference
-mới và nhãn người thực tế thuộc SYS-04, chưa được tạo bằng việc chạy UI test.
-
-## Kiểm nghiệm
-
-Fake HTTP/fixture và Node harness kiểm Agree/Edit/Save, unknown reason, cancel,
-backup/timing/restore, incremental packets, reviewer isolation và import replay/tamper.
-Load test render đủ10k synthetic results thành200 batches/400 forms, import/replay
-50 quyết định scripted mà không model-call mới. Đây là **SOFTWARE_FIXTURE_ONLY**.
-Native browser kiểm demo riêng; screenshot và số đo test lưu trong artifacts/nhật ký.
-Không dùng những thao tác này làm human reference hoặc báo cáo accuracy.
-
-Code đổi làm setup implementation pins cũ hết hiệu lực. Tạo root/manifest mới;
-không re-pin K37/K38 runs để vượt validation. Job chuẩn bị mới vẫn API0/pending,
-chỉ có nhãn máy sau lần Live được chọn scope/budget phù hợp trong SYS-07.
+ZIP chỉ có evidence cần duyệt và tài sản reviewer tương ứng; không key/.env/SQLite.
+Người dùng tự chuyển file cho Long; localhost chỉ truy cập được trên máy phục vụ.
+Adjudication/QA/release vẫn riêng; chưa đủ10k resolved được duyệt thì chưa đạt gold.

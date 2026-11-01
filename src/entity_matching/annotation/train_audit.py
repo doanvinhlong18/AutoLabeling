@@ -10,14 +10,14 @@ from typing import Literal
 
 from pydantic import Field
 
+from entity_matching.annotation.audit_profiles import PROFILE_PIN, load_profiles, pair_profile
+from entity_matching.annotation.audit_scope import (
+    AUDIT_SCOPE_PIN,
+    assess_scope,
+    load_audit_scope_policy,
+)
 from entity_matching.annotation.contracts import AnnotationContract, contract_sha256
 from entity_matching.annotation.labeling_contracts import LabelingBatch
-from entity_matching.annotation.labeling_minimal_policy import (
-    MINIMAL_POLICY_PIN,
-    assess_scope,
-    load_minimal_policy,
-)
-from entity_matching.annotation.labeling_profiles import PROFILE_PIN, load_profiles, pair_profile
 from entity_matching.annotation.reserved_sampling import ReservedPlan
 from entity_matching.annotation.sampling import SamplingError, _quotas
 from entity_matching.annotation.workset import PreparedWorkItem
@@ -66,9 +66,8 @@ def _implementation():
         "sampling.py",
         "contracts.py",
         "workset.py",
-        "labeling_profiles.py",
-        "labeling_minimal_policy.py",
-        "labeling_minimal_contracts.py",
+        "audit_profiles.py",
+        "audit_scope.py",
         "evidence_contracts.py",
     )
     # Code checkout line endings may differ; source data/config pins stay byte-exact.
@@ -157,7 +156,7 @@ def _inputs(workset, manifest_pin, config_path, registry_path):
 
 def _plan(inputs):
     items, assignments, groups, excluded, config, sources = inputs
-    policy, profiles = load_minimal_policy(), load_profiles(PROFILE_PIN)
+    policy, profiles = load_audit_scope_policy(), load_profiles(PROFILE_PIN)
     strata, scope_counts, profile_counts, record_statuses = (
         defaultdict(list),
         Counter(),
@@ -167,7 +166,7 @@ def _plan(inputs):
     record_units, excluded_pairs, exposure_pairs = {}, 0, 0
     fresh_scope_counts = Counter()
     for item in sorted(items, key=lambda x: x.pair.pair_id):
-        scope = assess_scope(item, policy, MINIMAL_POLICY_PIN).eligibility
+        scope = assess_scope(item, policy, AUDIT_SCOPE_PIN).eligibility
         status, profile, _, _ = pair_profile(item, profiles)
         profile_key = profile if status == "identified" else status
         scope_counts[scope] += 1
@@ -273,7 +272,7 @@ def _plan(inputs):
         "source_digests": sources,
         "implementation": _implementation(),
         "implementation_hash_format": "utf8_source_with_lf_line_endings.v1",
-        "scope_policy_sha256": MINIMAL_POLICY_PIN,
+        "scope_policy_sha256": AUDIT_SCOPE_PIN,
         "profile_sha256": PROFILE_PIN,
         "selection": sorted(selected, key=lambda row: row["item_sha256"]),
     }

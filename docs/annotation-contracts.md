@@ -1,8 +1,8 @@
 # Annotation contracts v1 — nền tảng human-only
 
-**Làm rõ workflow 27/10:** [LLM annotator → Agent reviewer/hỗ trợ ca khó → Sơn và Long duyệt cuối](llm-agent-human-review-workflow.md) cần initial proposal, Agent review và assisted human lineage riêng. Contracts v1 bên dưới vẫn blind-reference, không đổi semantics và chưa nhận output máy/exposure.
+**Làm rõ workflow 27/10:** LLM annotator → Agent reviewer/hỗ trợ ca khó → Sơn và Long duyệt cuối (đã ngừng hỗ trợ; xem nhật ký/Git) cần initial proposal, Agent review và assisted human lineage riêng. Contracts v1 bên dưới vẫn blind-reference, không đổi semantics và chưa nhận output máy/exposure.
 
-**Đã triển khai riêng:** `assisted_contracts.py` định nghĩa inputs/proposals/actions/results/assisted packets/submissions với exposure binding; xem [nghiệm thu assisted](llm-agent-acceptance.md). Không thay các schemas blind v1 hoặc coi comparator mới là append-only assisted importer/gold runtime.
+**Đã triển khai riêng:** `assisted_contracts.py` định nghĩa inputs/proposals/actions/results/assisted packets/submissions với exposure binding; xem nghiệm thu assisted (đã ngừng hỗ trợ; xem nhật ký/Git). Không thay các schemas blind v1 hoặc coi comparator mới là append-only assisted importer/gold runtime.
 
 **Cập nhật triển khai:** contracts giữ nguyên. [Sampling planner](annotation-sampling.md), [review store/calibration](annotation-review-store.md) và [packet/evidence/form calibration](calibration-operator-guide.md) được thêm ở các bước riêng. Mô tả runtime chưa có của mốc A04 bên dưới là lịch sử; adjudication và gold publisher/loader vẫn chưa có. Scope/task hiện đã chọn theo ủy quyền, guideline chỉ mới approved cho calibration development.
 
@@ -75,4 +75,4 @@ except AnnotationContractError:
 - Full suite sau thêm contracts: 491 passed, 1 Windows symlink skip; exact symlink test đã PASS riêng trên Linux với cùng module/test hashes, không thay skip guard.
 - Tests structural không chứng minh semantic correctness, independent human review hoặc real-data gold quality. Không raw/business artifacts/model calls ở bước này.
 
-Liên quan: [guideline nháp](material-goods-annotation-guideline.md), [experiment contract nháp](gold-v1-experiment-contract.md), [candidate→gold](candidate-to-gold-flow.md), [lexical v2](lexical-v2-implementation-plan.md).
+Liên quan: guideline nháp (đã ngừng hỗ trợ; xem nhật ký/Git), experiment contract nháp (đã ngừng hỗ trợ; xem nhật ký/Git), candidate→gold (đã ngừng hỗ trợ; xem nhật ký/Git), [lexical v2](lexical-v2-implementation-plan.md).

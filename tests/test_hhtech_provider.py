@@ -1,13 +1,8 @@
 import json
 
 import pytest
-from assisted_fixtures import decision, fake_config, fake_input, final, tool
 from typer.testing import CliRunner
 
-from entity_matching.annotation.assisted_contracts import AssistedError, ExecutionPermit
-from entity_matching.annotation.assisted_io import AssistedBatch, load_assisted_run
-from entity_matching.annotation.assisted_runtime import run_assisted_pair, validate_execution
-from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.annotation.model_provider import HHTechProvider, ModelReply, ProviderError
 from entity_matching.cli import app
 
@@ -152,110 +147,6 @@ def test_smoke_failure_does_not_echo_response_or_retry(monkeypatch):
     assert "fabricated-secret-and-raw-response" not in result.output
 
 
-def gateway_config(**changes):
-    return fake_config(
-        provider="hhtech",
-        annotator_model="claude-sonnet-5-5",
-        agent_model="claude-opus-5-5",
-        **changes,
-    )
-
-
-def permit(item, config):
-    return ExecutionPermit(
-        provider="hhtech",
-        config_sha256=contract_sha256(config),
-        context_sha256=contract_sha256(item.context),
-        input_sha256=contract_sha256(item),
-        allowed_fields=("raw.name", "trusted_unit_name"),
-        approved_by="fabricated-coordinator",
-        approval_reference="fabricated-test-only",
-    )
-
-
-def test_sonnet_annotates_opus_reviews_with_controller_tool(monkeypatch):
-    monkeypatch.setenv("API_KEY_LLM", "fabricated-credential")
-    monkeypatch.setenv("API_KEY_AGENT", "fabricated-opus-credential")
-    responses = iter([decision("match"), tool(), final("non_match")])
-    models = []
-    credentials = []
-
-    def transport(url, payload, timeout, **kwargs):
-        models.append(payload["model"])
-        credentials.append(kwargs["extra_headers"]["x-api-key"])
-        return envelope(json.dumps(next(responses)), model=payload["model"])
-
-    monkeypatch.setattr("entity_matching.annotation.model_provider._http_json", transport)
-    item, config = fake_input(), gateway_config()
-    result = run_assisted_pair(item, config, HHTechProvider(), permit=permit(item, config))
-    assert result.status == "review_ready"
-    assert result.initial.label == "match" and result.agent.label == "non_match"
-    assert len(result.tools) == 1
-    assert models == ["claude-sonnet-5-5", "claude-opus-5-5", "claude-opus-5-5"]
-    assert credentials == [
-        "fabricated-credential",
-        "fabricated-opus-credential",
-        "fabricated-opus-credential",
-    ]
-    assert "fabricated-credential" not in result.model_dump_json()
-    assert "fabricated-opus-credential" not in result.model_dump_json()
-
-
-@pytest.mark.parametrize(
-    "changes",
-    [{"pricing_reference": "UNVERIFIED gateway"}, {"input_usd_per_million": "0"}],
-)
-def test_unverified_gateway_rates_block_batch(changes):
-    item, config = fake_input(), gateway_config(**changes)
-    with pytest.raises(AssistedError):
-        validate_execution(item, config, HHTechProvider(), permit=permit(item, config))
-
-
-def test_run_cli_publishes_and_reloads_gateway_lineage(monkeypatch, tmp_path):
-    monkeypatch.setenv("API_KEY_LLM", "fabricated-credential")
-    monkeypatch.setenv("API_KEY_AGENT", "fabricated-opus-credential")
-    responses = iter([decision(), final()])
-
-    def transport(url, payload, timeout, **kwargs):
-        return envelope(json.dumps(next(responses)), model=payload["model"])
-
-    monkeypatch.setattr("entity_matching.annotation.model_provider._http_json", transport)
-    item, config = fake_input(), gateway_config()
-    files = {
-        "inputs.json": AssistedBatch(inputs=(item,)).model_dump_json(),
-        "config.json": config.model_dump_json(),
-        "permits.json": json.dumps([permit(item, config).model_dump(mode="json")]),
-    }
-    for name, value in files.items():
-        (tmp_path / name).write_text(value, encoding="utf-8")
-    output = tmp_path / "new-run"
-    result = CliRunner().invoke(
-        app,
-        [
-            "run-assisted",
-            "--inputs",
-            str(tmp_path / "inputs.json"),
-            "--config",
-            str(tmp_path / "config.json"),
-            "--permits",
-            str(tmp_path / "permits.json"),
-            "--output",
-            str(output),
-        ],
-    )
-    assert result.exit_code == 0, result.output
-    report = json.loads(result.stdout)
-    batch, loaded_config, results, _, _ = load_assisted_run(
-        output, expected_manifest_sha256=report["manifest_sha256"]
-    )
-    assert batch.inputs == (item,) and loaded_config.provider == "hhtech"
-    assert [c.requested_model for c in results[0].calls] == ["claude-sonnet-5-5", "claude-opus-5-5"]
-    assert results[0].status == "review_ready"
-    for path in output.rglob("*"):
-        if path.is_file():
-            assert b"fabricated-credential" not in path.read_bytes()
-
-
 def test_unlisted_model_is_rejected_before_network(monkeypatch):
     monkeypatch.setenv("API_KEY_LLM", "fabricated-credential")
     monkeypatch.setenv("API_KEY_AGENT", "fabricated-opus-credential")
@@ -275,52 +166,3 @@ def test_smoke_only_exposes_numeric_http_status(monkeypatch):
     result = CliRunner().invoke(app, ["smoke-hhtech", "--live"])
     assert result.exit_code == 1 and "HTTP status: 401" in result.output
     assert "fabricated-private-response" not in result.output
-
-
-@pytest.mark.parametrize("missing", ["API_KEY_LLM", "API_KEY_AGENT"])
-def test_missing_role_key_blocks_entire_pair_without_fallback(monkeypatch, missing):
-    monkeypatch.setenv("API_KEY_LLM", "fabricated-sonnet")
-    monkeypatch.setenv("API_KEY_AGENT", "fabricated-opus")
-    monkeypatch.setenv("HHTECH_API_KEY", "fabricated-shared-must-not-be-used")
-    monkeypatch.delenv(missing, raising=False)
-    monkeypatch.setattr(
-        "entity_matching.annotation.model_provider._http_json",
-        lambda *a, **kw: pytest.fail("Missing key must block before first paid call"),
-    )
-    item, config = fake_input(), gateway_config()
-    with pytest.raises(AssistedError):
-        run_assisted_pair(item, config, HHTechProvider(), permit=permit(item, config))
-
-
-def test_external_meter_pilot_preserves_tokens_without_claiming_zero_cost(monkeypatch):
-    from entity_matching.annotation.assisted_evaluation import evaluate_assisted
-
-    monkeypatch.setenv("API_KEY_LLM", "fabricated-sonnet")
-    monkeypatch.setenv("API_KEY_AGENT", "fabricated-opus")
-    responses = iter([decision(), final()])
-    monkeypatch.setattr(
-        "entity_matching.annotation.model_provider._http_json",
-        lambda url, payload, timeout, **kw: envelope(
-            json.dumps(next(responses)), model=payload["model"]
-        ),
-    )
-    item = fake_input()
-    config = gateway_config(
-        input_usd_per_million="0",
-        output_usd_per_million="0",
-        pricing_reference="EXTERNAL_METER_REQUEST_LIMITED:fabricated-operator",
-        max_agent_steps=1,
-        max_tool_calls=0,
-        max_retries=0,
-    )
-    result = run_assisted_pair(item, config, HHTechProvider(), permit=permit(item, config))
-    assert result.status == "review_ready" and len(result.calls) == 2
-    assert all(c.input_tokens == 20 and c.cost_usd is None for c in result.calls)
-    report = evaluate_assisted((item,), (result,))
-    assert report["known_input_tokens"] == 40
-    assert report["estimated_cost_usd_at_configured_rates"] is None
-    assert report["accounted_cost_usd_including_reservations"] is None
-    for changes in ({"max_agent_steps": 2}, {"max_retries": 1}, {"max_tool_calls": 1}):
-        bad = config.model_copy(update=changes)
-        with pytest.raises(AssistedError):
-            validate_execution(item, bad, HHTechProvider(), permit=permit(item, bad))

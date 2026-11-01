@@ -1,5 +1,3 @@
-"""Fabricated offline acceptance data; never evaluate matching accuracy from this demo."""
-
 import json
 
 from entity_matching.annotation.attribute_tools import (
@@ -9,38 +7,9 @@ from entity_matching.annotation.attribute_tools import (
 )
 from entity_matching.annotation.contracts import PairReference, VersionedReference, contract_sha256
 from entity_matching.annotation.evidence_contracts import EvidenceText, text_sha256
-from entity_matching.annotation.labeling_contracts import LabelingBatch, LabelingConfig
-from entity_matching.annotation.labeling_pipeline import run_labeling_setup, write_labeling_setup
-from entity_matching.annotation.model_provider import ModelReply
+from entity_matching.annotation.labeling_contracts import LabelingBatch
 from entity_matching.annotation.workset import PreparedWorkItem
 from entity_matching.lexical.contracts import ScopedRecordReference
-
-
-class FixtureLabeler:
-    name = "fixture"
-
-    def __init__(self):
-        self.requests = []
-
-    def complete(self, *, model, messages, max_tokens, timeout):
-        self.requests.append(
-            {"model": model, "messages": messages, "max_tokens": max_tokens, "timeout": timeout}
-        )
-        proposal = {
-            "left": [],
-            "right": [],
-            "comparisons": [],
-            "decision": {
-                "label": "unknown",
-                "reason_codes": ["insufficient_evidence"],
-                "evidence_ids": ["left:raw.name", "right:raw.name"],
-                "explanation": "Fabricated fixture: identity is intentionally unresolved.",
-            },
-        }
-        value = (
-            proposal if model == "claude-sonnet-5-5" else {"action": "final", "proposal": proposal}
-        )
-        return ModelReply(json.dumps(value), model, 100, 100)
 
 
 def fabricated_labeling_batch(count=5):
@@ -106,11 +75,25 @@ def fabricated_labeling_batch(count=5):
     )
 
 
-def labeling_demo(output):
-    batch = fabricated_labeling_batch()
-    config = LabelingConfig(provider="fixture")
-    setup = write_labeling_setup(output, batch, config)
-    report = run_labeling_setup(
-        output, expected_manifest_sha256=setup["manifest_sha256"], provider=FixtureLabeler()
+def fixture_batch(left=None, right=None, unit=None):
+    batch = fabricated_labeling_batch(1)
+    item = batch.items[0]
+    evidence = []
+    for e in item.evidence:
+        side = "left" if e.record == item.pair.left else "right"
+        text = (left if side == "left" else right) if e.field == "raw.name" else unit
+        if text is not None:
+            e = EvidenceText.model_validate_json(
+                json.dumps(
+                    {
+                        **e.model_dump(mode="json"),
+                        "text": text,
+                        "text_sha256": text_sha256(text),
+                        "status": "observed",
+                    }
+                )
+            )
+        evidence.append(e)
+    return batch.model_copy(
+        update={"items": (item.model_copy(update={"evidence": tuple(evidence)}),)}
     )
-    return {"validation_scope": "SOFTWARE_FIXTURE_ONLY", "setup": setup, "run": report}

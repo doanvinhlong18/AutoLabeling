@@ -9,8 +9,8 @@ from entity_matching.annotation.contracts import AnnotationContract
 from entity_matching.annotation.labeling_contracts import SourceLabelingConfig
 
 
-class LabelingJobConfig(AnnotationContract):
-    schema_version: Literal["candidate_labeling_job_config.v1"] = "candidate_labeling_job_config.v1"
+class ResilientJobConfig(AnnotationContract):
+    schema_version: Literal["candidate_labeling_job_config.v2"] = "candidate_labeling_job_config.v2"
     job_id: str = Field(min_length=3, max_length=40, pattern=r"^[a-z0-9][a-z0-9_-]+$")
     expected_pairs: int = Field(ge=1, le=30000)
     seed: int = Field(ge=0, le=2147483647)
@@ -21,6 +21,10 @@ class LabelingJobConfig(AnnotationContract):
     max_retry_calls: int = Field(ge=0, le=30000)
     max_processing_seconds: int = Field(ge=1, le=604800)
     labeler: SourceLabelingConfig
+    provider_error_mode: Literal["isolate_and_circuit_break"] = "isolate_and_circuit_break"
+    max_consecutive_provider_errors: int = Field(default=5, ge=2, le=20)
+    max_provider_errors: int = Field(default=100, ge=1, le=1000)
+    provider_cooldown_seconds: int = Field(default=2, ge=0, le=30)
 
     @model_validator(mode="after")
     def limits(self):
@@ -29,18 +33,7 @@ class LabelingJobConfig(AnnotationContract):
         return self
 
 
-class ResilientJobConfig(LabelingJobConfig):
-    schema_version: Literal["candidate_labeling_job_config.v2"] = "candidate_labeling_job_config.v2"
-    provider_error_mode: Literal["isolate_and_circuit_break"] = "isolate_and_circuit_break"
-    max_consecutive_provider_errors: int = Field(default=5, ge=2, le=20)
-    max_provider_errors: int = Field(default=100, ge=1, le=1000)
-    provider_cooldown_seconds: int = Field(default=2, ge=0, le=30)
-
-
 def parse_labeling_job_config(value):
-    version = json.loads(value).get("schema_version")
-    if version == "candidate_labeling_job_config.v1":
-        return LabelingJobConfig.model_validate_json(value)
-    if version == "candidate_labeling_job_config.v2":
-        return ResilientJobConfig.model_validate_json(value)
-    raise ValueError("Unsupported job config version")
+    if json.loads(value).get("schema_version") != "candidate_labeling_job_config.v2":
+        raise ValueError("Only current job config v2 is supported")
+    return ResilientJobConfig.model_validate_json(value)

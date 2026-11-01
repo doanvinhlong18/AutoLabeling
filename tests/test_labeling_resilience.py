@@ -110,7 +110,7 @@ def test_total_provider_cap_and_retry_cap_are_enforced(tmp_path):
 
 
 def test_continuation_preserves_paid_outputs_usage_and_human_bindings(tmp_path, monkeypatch):
-    parent, pin, _ = prepare(tmp_path / "parent", job_config(workers=1))
+    parent, pin, _ = prepare(tmp_path / "parent", job_config(workers=1, max_provider_errors=1))
     first = DecisionFixture([VALID] * 5 + [ProviderError("PRIVATE")])
     run_labeling_job(parent, pin, provider=first)
     packet = next(
@@ -176,6 +176,57 @@ def test_snapshot_or_parent_drift_rejected(tmp_path):
     with pytest.raises(ValueError, match="Parent changed"):
         prepare_job_continuation(snapshot, snapshot_pin, tmp_path / "child")
     assert not (tmp_path / "child").exists()
+
+
+def test_layout_continuation_preserves_config_review_origin_and_prior_submission(
+    tmp_path, monkeypatch
+):
+    parent, pin, _ = prepare(tmp_path / "parent", job_config(workers=1))
+    run_labeling_job(parent, pin, provider=DecisionFixture(), max_new_pairs=3)
+    packet = next(
+        parse_work_review_packet(p.read_bytes())
+        for p in (parent / "run/review/batch-00000/review-packets").glob("*.json")
+        if parse_work_review_packet(p.read_bytes()).reviewer_id == "reviewer-01"
+    )
+    human = tmp_path / "human.json"
+    human.write_text(json.dumps(submission(packet)), encoding="utf-8")
+    import_job_review(parent, pin, human)
+    first_snapshot = tmp_path / "snapshot1"
+    snapshot_pin = capture_job_snapshot(parent, pin, first_snapshot)
+    first = tmp_path / "first"
+    prepared = prepare_job_continuation(
+        first_snapshot, snapshot_pin, first, workers=1, cooldown_seconds=0
+    )
+    first_pin = prepared["manifest_sha256"]
+    config_before, _, _ = load_labeling_job(first, first_pin)
+    snapshot = tmp_path / "snapshot2"
+    snapshot_pin = capture_job_snapshot(
+        first, first_pin, snapshot, compatibility_id="annotation-layout.v1"
+    )
+    monkeypatch.setattr(
+        "entity_matching.annotation.labeling_job_setup.implementation_sha256", lambda: "f" * 64
+    )
+    monkeypatch.setattr(
+        "entity_matching.annotation.labeling_job_recovery.implementation_sha256", lambda: "f" * 64
+    )
+    with pytest.raises(ValueError, match="cannot change configuration"):
+        prepare_job_continuation(snapshot, snapshot_pin, tmp_path / "invalid", workers=2)
+    child = tmp_path / "second"
+    result = prepare_job_continuation(snapshot, snapshot_pin, child)
+    config_after, _, manifest = load_labeling_job(child, result["manifest_sha256"])
+    assert config_after == config_before and manifest["review_origin_sha256"] == pin
+    assert result["inherited_calls"] == 3 and result["api_calls"] == 0
+    assert (
+        import_job_review(child, result["manifest_sha256"], human)["reviewed_by_at_least_one"] == 3
+    )
+    with sqlite3.connect(child / "run/ledger.sqlite3") as db:
+        ancestors = json.loads(
+            db.execute("SELECT value FROM meta WHERE key='ancestor_job_manifests'").fetchone()[0]
+        )
+        assert ancestors == [pin, first_pin]
+        assert db.execute("SELECT COUNT(*) FROM calls").fetchone()[0] == 3
+    with pytest.raises(ValueError):
+        load_labeling_job(first, first_pin)
 
 
 @pytest.mark.parametrize(

@@ -1,6 +1,6 @@
 # Lexical v2: triển khai theo từng chặng review
 
-**Cập nhật 26/10/2026:** runtime lexical v2 đã có trong repo và được kiểm bằng fabricated tests. Sơn giao bắt đầu hoàn thành checklist, chọn catalog↔catalog và xác nhận Long chưa có published output; technical pilot 100 queries đã complete/verify PASS, 4.801 pairs chưa nhãn, quality NOT_RUN theo [checkpoint](gold-v1-implementation-checkpoint.md). Người dùng cũng đã yêu cầu commit sau mỗi task lớn hoàn tất. Các điểm dừng/quyền cũ bên dưới mô tả kế hoạch ngày 23/10; không thay authorization mới, không tự cấp policy approval, nhãn thật hoặc provider access. Full annotation pool vẫn cần B1 protocol.
+**Cập nhật 26/10/2026:** runtime lexical v2 đã có trong repo và được kiểm bằng fabricated tests. Sơn giao bắt đầu hoàn thành checklist, chọn catalog↔catalog và xác nhận Long chưa có published output; technical pilot 100 queries đã complete/verify PASS, 4.801 pairs chưa nhãn, quality NOT_RUN theo checkpoint (đã ngừng hỗ trợ; xem nhật ký/Git). Người dùng cũng đã yêu cầu commit sau mỗi task lớn hoàn tất. Các điểm dừng/quyền cũ bên dưới mô tả kế hoạch ngày 23/10; không thay authorization mới, không tự cấp policy approval, nhãn thật hoặc provider access. Full annotation pool vẫn cần B1 protocol.
 
 Ngày chốt kế hoạch: **23/10/2026, UTC+7**. Chỉ nâng candidate retrieval, chưa
 quyết định match. Baseline v0 là đối chứng bất biến. Checkpoint thực thi và các
@@ -18,7 +18,7 @@ kết quả quan sát nằm ở [CHECKPOINTS.md](../CHECKPOINTS.md).
   handoff/downstream**. Các schema mới của LEX00 là config, lock và đầu vào đánh
   giá nội bộ, không phải schema dữ liệu train thay thế.
 
-Luồng sau retrieval đã chốt tại [candidate → gold](candidate-to-gold-flow.md):
+Luồng sau retrieval đã chốt tại candidate → gold (đã ngừng hỗ trợ; xem nhật ký/Git):
 tools so sánh → one-shot LLM → routing, chỉ ca khó dùng bounded Agent → validator
 → human review/QA → output versioned. Đây là phase labeling riêng, không bổ sung
 runtime hoặc model calls vào LEX00–LEX05.

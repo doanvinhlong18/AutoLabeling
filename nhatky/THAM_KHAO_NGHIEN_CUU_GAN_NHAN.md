@@ -7,7 +7,7 @@ vì sao phù hợp và áp dụng vào đâu**; không phải checklist thứ ha
 
 Liên quan: [checklist hệ thống10k](CHECKLIST_HE_THONG_GAN_NHAN_10K.md),
 [phân tích nghiên cứu K33](../docs/research-annotation-policy.md),
-[số đo pipeline hiện tại](../docs/accelerated-sonnet40-results.md).
+số đo pipeline hiện tại (đã ngừng hỗ trợ; xem nhật ký/Git).
 
 ## Cách đọc và sử dụng để viết đồ án
 

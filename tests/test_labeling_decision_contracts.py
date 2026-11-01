@@ -3,8 +3,8 @@
 import json
 
 import pytest
+from labeling_fixtures import fixture_batch
 from pydantic import ValidationError
-from test_labeling_compact import fixture_batch
 
 from entity_matching.annotation.contracts import contract_sha256
 from entity_matching.annotation.evidence_contracts import EvidenceValidationError
