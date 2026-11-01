@@ -11,9 +11,9 @@ Design constraints (from the implementation plan):
 - No record identifiers, scope IDs or raw names appear in the report output.
 - The v0 baseline is read from candidate_pairs.jsonl in the snapshot directory;
   its pairs are matched to pilot queries by their directed retrieval references.
-- Missing v0 baseline → per-query comparison omitted; operational counts still
-  emitted.
-- Output schema: lexical_pilot_report.v1 (internal artifact only; not a
+- Omitted v0 baseline → operational counts only. Supplied invalid baselines
+  fail closed; snapshot and candidate/config digests must match the locked source.
+- Output schema: lexical_pilot_report.v2 (internal artifact only; not a
   training-handoff schema; not written to the run directory by this module).
 """
 
@@ -23,6 +23,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from entity_matching.catalog.contracts import CandidatePair
 from entity_matching.catalog.source import digest_file
 from entity_matching.lexical.contracts import LexicalContract
 from entity_matching.lexical.evaluation import (
@@ -35,12 +36,14 @@ from entity_matching.lexical.pipeline import (
     LexicalRunError,
     evaluate_run,
     read_gold_bytes,
+    read_manifest,
+    read_snapshot,
     verify_run,
 )
 from entity_matching.lexical.retrieval import QueryRetrieval
 
 REPORT_KS = (10, 20, 50)
-REPORT_SCHEMA = "lexical_pilot_report.v1"
+REPORT_SCHEMA = "lexical_pilot_report.v2"
 
 
 # ---------------------------------------------------------------------------
@@ -52,6 +55,8 @@ class PrefixComparison(LexicalContract):
     """Candidate-set comparison at a single K prefix."""
 
     k: int
+    v0_k_available: int | None = None
+    comparison_basis: Literal["v2_only", "same_k", "v2_prefix_vs_shallower_v0"]
     v2_queries_with_candidates: int = Field(ge=0)
     v2_no_hit_queries: int = Field(ge=0)
     v2_total_candidates: int = Field(ge=0)
@@ -85,7 +90,7 @@ class ChannelCoverage(LexicalContract):
 class PilotReport(LexicalContract):
     """Top-level LEX05 pilot report (internal artifact, not a training output)."""
 
-    schema_version: Literal["lexical_pilot_report.v1"] = REPORT_SCHEMA
+    schema_version: Literal["lexical_pilot_report.v2"] = REPORT_SCHEMA
     run_id: str
     retrieval_version: str
     retrieval_method: str
@@ -100,15 +105,18 @@ class PilotReport(LexicalContract):
     strata: list[StratumSummary]
     channel_coverage: list[ChannelCoverage]
     evaluation: EvaluationReport | None = None
-    scope_statement: Literal[
+    scope_statement: Literal["operational_counts_only_not_matching_quality"] = (
         "operational_counts_only_not_matching_quality"
-    ] = "operational_counts_only_not_matching_quality"
+    )
 
     @model_validator(mode="after")
     def check_evaluation_alignment(self) -> "PilotReport":
-        if self.evaluation is not None and self.evaluation.status == "COMPLETED":
-            if self.evaluation.method is None:
-                raise ValueError("Completed evaluation must have a method")
+        if (
+            self.evaluation is not None
+            and self.evaluation.status == "COMPLETED"
+            and self.evaluation.method is None
+        ):
+            raise ValueError("Completed evaluation must have a method")
         return self
 
 
@@ -135,39 +143,61 @@ def _load_pilot_selection(run_dir: Path) -> list[dict]:
         raise LexicalRunError("Pilot selection cannot be read") from error
 
 
-def _load_v0_candidate_sets(
-    snapshot_dir: Path,
-    pilot_query_ids: set[str],
-) -> dict[str, set[str]] | None:
-    """
-    Load v0 candidate sets for pilot queries from candidate_pairs.jsonl.
-
-    Returns a mapping {query_entity_id: set of target_entity_ids} restricted to
-    the pilot queries, or None if the baseline file cannot be read.
-
-    The v0 baseline is matched by the directed retrieval references inside each
-    candidate pair; no joins by name are performed.  Missing v0 file → None.
-    """
-    pairs_path = snapshot_dir / "candidate_pairs.jsonl"
-    if not pairs_path.is_file():
-        return None
-    sets: dict[str, set[str]] = {q: set() for q in pilot_query_ids}
+def _load_v0_candidate_sets(snapshot_dir, pilot_query_ids, lock):
+    """Verify the locked baseline and retain directed ranks, never join by names."""
     try:
-        for line in pairs_path.read_bytes().splitlines():
-            row = json.loads(line)
-            for item in row.get("retrieval", []):
-                query_id = item.get("query_entity_id", "")
-                target_id = item.get("target_entity_id", "")
-                if query_id in sets:
-                    sets[query_id].add(target_id)
-    except (OSError, ValueError):
-        return None
-    return sets
+        if read_snapshot(snapshot_dir) != lock.source_snapshot:
+            raise ValueError("Baseline snapshot differs from the run source")
+        manifest = read_manifest(snapshot_dir / "manifest.json")
+        for name in ("candidate_pairs.jsonl", "baseline_config.json"):
+            if digest_file(snapshot_dir / name) != manifest["artifacts"][name]:
+                raise ValueError("Baseline artifact changed")
+        config = json.loads((snapshot_dir / "baseline_config.json").read_bytes())
+        depth = config["top_k"]
+        if type(depth) is not int or not 1 <= depth <= 10:
+            raise ValueError("Invalid baseline depth")
+        sets = {q: {} for q in pilot_query_ids}
+        ranks = {q: set() for q in pilot_query_ids}
+        pairs = set()
+        with (snapshot_dir / "candidate_pairs.jsonl").open("rb") as stream:
+            for line in stream:
+                pair = CandidatePair.model_validate_json(line)
+                key = (pair.left_entity_id, pair.right_entity_id)
+                if key in pairs or pair.snapshot_id != lock.source_snapshot.snapshot_id:
+                    raise ValueError("Invalid baseline pair identity")
+                pairs.add(key)
+                if pair.policy_version != lock.policy_version or not pair.retrieval:
+                    raise ValueError("Invalid baseline pair policy")
+                for item in pair.retrieval:
+                    query, target, rank = (
+                        item["query_entity_id"],
+                        item["target_entity_id"],
+                        item["rank"],
+                    )
+                    if (
+                        {query, target} != set(key)
+                        or type(rank) is not int
+                        or not 1 <= rank <= depth
+                        or item["k"] != depth
+                    ):
+                        raise ValueError("Invalid directed retrieval")
+                    if query in sets:
+                        if rank in ranks[query] or target in sets[query]:
+                            raise ValueError("Duplicate directed retrieval")
+                        sets[query][target] = rank
+                        ranks[query].add(rank)
+        for query_ranks in ranks.values():
+            if query_ranks != set(range(1, len(query_ranks) + 1)):
+                raise ValueError("Non-contiguous baseline ranks")
+        return sets, depth
+    except (LexicalRunError, OSError, ValueError, KeyError, TypeError, AttributeError):
+        raise LexicalRunError("Baseline comparison verification failed") from None
 
 
 def _prefix_comparisons(
     retrievals: list[QueryRetrieval],
-    v0_sets: dict[str, set[str]] | None,
+    v0_sets: dict[str, dict[str, int]] | None,
+    v0_depth: int | None = None,
 ) -> list[PrefixComparison]:
     """Build PrefixComparison for each K in REPORT_KS."""
     comparisons = []
@@ -191,12 +221,11 @@ def _prefix_comparisons(
                 v2_no_hit += 1
 
             if v0_sets is not None:
-                v0_top = v0_sets.get(retrieval.query_entity_id, set())
-                # v0 baseline candidate_pairs.jsonl records all hits (no K filter);
-                # we use the same K cut-off by rank not available for v0, so we
-                # compare the full v0 candidate set for this query against v2 top-k.
-                # This is labelled clearly in the schema as a set comparison, not
-                # a rank-matched comparison.
+                v0_top = {
+                    target
+                    for target, rank in v0_sets.get(retrieval.query_entity_id, {}).items()
+                    if rank <= k
+                }
                 v0_candidates = len(v0_top)
                 v0_total += v0_candidates  # type: ignore[operator]
                 if v0_top:
@@ -216,6 +245,14 @@ def _prefix_comparisons(
         comparisons.append(
             PrefixComparison(
                 k=k,
+                v0_k_available=min(k, v0_depth) if v0_depth is not None else None,
+                comparison_basis=(
+                    "v2_only"
+                    if v0_depth is None
+                    else "same_k"
+                    if k <= v0_depth
+                    else "v2_prefix_vs_shallower_v0"
+                ),
                 v2_queries_with_candidates=v2_with,
                 v2_no_hit_queries=v2_no_hit,
                 v2_total_candidates=v2_total,
@@ -304,8 +341,8 @@ def build_pilot_report(
         Path to the complete (not .partial) lexical run directory.
     snapshot_dir:
         Path to the v0 published snapshot, used only to load the v0
-        candidate_pairs.jsonl for comparison.  Optional; if absent or if the
-        file cannot be read, comparisons against v0 are omitted.
+        candidate_pairs.jsonl for comparison. Optional; omit this argument for
+        v2-only reporting. A supplied mismatched or unreadable baseline is rejected.
     gold_path:
         Optional development gold JSON file.  If valid and matching the run
         lock, quality metrics are appended; otherwise evaluation.status is
@@ -332,12 +369,13 @@ def build_pilot_report(
     pilot_query_ids = {item["entity_id"] for item in selection}
 
     # Optional v0 baseline comparison
-    v0_sets: dict[str, set[str]] | None = None
+    v0_sets = None
+    v0_depth = None
     if snapshot_dir is not None:
         snapshot_dir = Path(snapshot_dir).resolve()
-        v0_sets = _load_v0_candidate_sets(snapshot_dir, pilot_query_ids)
+        v0_sets, v0_depth = _load_v0_candidate_sets(snapshot_dir, pilot_query_ids, lock)
 
-    prefix_comparisons = _prefix_comparisons(retrievals, v0_sets)
+    prefix_comparisons = _prefix_comparisons(retrievals, v0_sets, v0_depth)
     strata = _stratum_summaries(retrievals, selection)
     channel_coverage = _channel_coverage(retrievals)
 

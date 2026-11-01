@@ -1,0 +1,20 @@
+{
+  "schema_version": "assisted_config.v1",
+  "version": "hhtech-sonnet-opus-assisted-development.draft.v1",
+  "provider": "hhtech",
+  "annotator_model": "claude-sonnet-5-5",
+  "agent_model": "claude-opus-5-5",
+  "max_agent_steps": 4,
+  "max_tool_calls": 2,
+  "max_retries": 0,
+  "max_output_tokens": 512,
+  "max_request_bytes": 32000,
+  "max_total_tokens": 50000,
+  "call_timeout_seconds": 60,
+  "pair_timeout_seconds": 240,
+  "max_cost_usd": "0.25",
+  "max_run_cost_usd": "1.00",
+  "input_usd_per_million": "0",
+  "output_usd_per_million": "0",
+  "pricing_reference": "UNVERIFIED: set gateway USD-equivalent input/output ceilings covering BOTH models and replace this reference before any batch; official Anthropic prices are not gateway prices"
+}

@@ -18,6 +18,9 @@ data/
 artifacts/
 models/
 logs/
+nhatky/*
+!nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md
+!nhatky/THAM_KHAO_NGHIEN_CUU_GAN_NHAN.md
 mlruns/
 mlartifacts/
 *.sqlite

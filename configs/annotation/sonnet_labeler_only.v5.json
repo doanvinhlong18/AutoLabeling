@@ -1,0 +1,22 @@
+{
+  "schema_version": "candidate_labeling_config.v5",
+  "provider": "hhtech",
+  "protocol": "source_decision.v2",
+  "annotator_model": "claude-sonnet-5-5",
+  "agent_model": "claude-sonnet-5-5",
+  "reviewer_mode": "off",
+  "policy_group": null,
+  "decision_policy_sha256": "315560f01659f6f3f6cc4479f771fb166c2c4fb9e3d08a36ffc4182315c28548",
+  "execution_id": "sonnet-labeler-only-v5",
+  "max_pairs": 50,
+  "max_calls": 100,
+  "max_total_tokens": 600000,
+  "max_output_tokens": 512,
+  "max_request_bytes": 12000,
+  "max_pair_calls": 2,
+  "max_agent_steps": 1,
+  "max_tool_calls": 0,
+  "max_technical_retries": 1,
+  "call_timeout_seconds": 60,
+  "pair_timeout_seconds": 120
+}

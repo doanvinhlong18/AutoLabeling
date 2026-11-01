@@ -44,9 +44,7 @@ def make_workspace(tmp_path, config, rows):
         )
         connection.commit()
     workspace = tmp_path / "experiments" / "catalog_lexical_v2" / "run-one.partial"
-    build_lexical_index(
-        catalog, workspace, config, expected_catalog_sha256=file_sha256(catalog)
-    )
+    build_lexical_index(catalog, workspace, config, expected_catalog_sha256=file_sha256(catalog))
     return workspace
 
 
@@ -116,9 +114,7 @@ def test_retrieval_excludes_same_company_records_before_ranking(tmp_path, config
     assert result.k == 50
 
 
-def test_accent_folded_channel_recovers_candidates_the_preserving_channel_misses(
-    tmp_path, config
-):
+def test_accent_folded_channel_recovers_candidates_the_preserving_channel_misses(tmp_path, config):
     rows = [
         ("query", QUERY_SCOPE, "ống nhựa"),
         ("a-folded-only", OTHER_SCOPE, "ong nhua"),
@@ -197,9 +193,11 @@ def test_query_without_tokens_returns_no_candidates(tmp_path, config):
 def test_unknown_query_is_refused_without_echoing_the_identifier(tmp_path, config):
     workspace = make_workspace(tmp_path, config, [("query", QUERY_SCOPE, "ong nhua")])
 
-    with LexicalRetriever(workspace, config) as retriever:
-        with pytest.raises(LexicalRetrievalError) as caught:
-            retriever.retrieve("secret-query-identifier")
+    with (
+        LexicalRetriever(workspace, config) as retriever,
+        pytest.raises(LexicalRetrievalError) as caught,
+    ):
+        retriever.retrieve("secret-query-identifier")
 
     assert "secret-query-identifier" not in str(caught.value)
 
@@ -277,9 +275,7 @@ def test_query_retrieval_rejects_more_candidates_than_k():
 
 def test_candidate_requires_channel_provenance_and_rejects_extra_fields():
     with pytest.raises(ValidationError):
-        RetrievedCandidate(
-            entity_id="a", scope_id=OTHER_SCOPE, rank=1, score=-0.5, channels={}
-        )
+        RetrievedCandidate(entity_id="a", scope_id=OTHER_SCOPE, rank=1, score=-0.5, channels={})
     with pytest.raises(ValidationError):
         RetrievedCandidate(
             entity_id="a",

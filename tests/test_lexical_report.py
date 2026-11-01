@@ -34,7 +34,6 @@ from entity_matching.lexical.report import (
 )
 from entity_matching.schemas import DomainPolicy
 
-
 # ---------------------------------------------------------------------------
 # Shared fabricated fixtures
 # ---------------------------------------------------------------------------
@@ -157,7 +156,7 @@ def test_report_has_correct_schema_version_and_method(snapshot, root, config):
 
     report = build_pilot_report(run_dir)
 
-    assert report.schema_version == "lexical_pilot_report.v1"
+    assert report.schema_version == "lexical_pilot_report.v2"
     assert report.retrieval_method == "bm25_dual_channel_rrf"
     assert report.retrieval_version == "catalog_lexical_v2"
     assert report.scope_statement == "operational_counts_only_not_matching_quality"
@@ -192,7 +191,7 @@ def test_report_is_a_valid_pydantic_model(snapshot, root, config):
     # Round-trip through JSON preserves schema version
     dumped = report.model_dump_json()
     parsed = json.loads(dumped)
-    assert parsed["schema_version"] == "lexical_pilot_report.v1"
+    assert parsed["schema_version"] == "lexical_pilot_report.v2"
 
 
 # ---------------------------------------------------------------------------
@@ -268,9 +267,13 @@ def test_shared_plus_exclusive_equals_union(snapshot, root, config):
 
     for comp in report.prefix_comparisons:
         if comp.shared_candidates is not None:
-            union = comp.v2_total_candidates + (comp.v0_total_candidates or 0) - comp.shared_candidates
+            union = (
+                comp.v2_total_candidates + (comp.v0_total_candidates or 0) - comp.shared_candidates
+            )
             assert comp.v2_only_candidates == comp.v2_total_candidates - comp.shared_candidates
-            assert comp.v0_only_candidates == (comp.v0_total_candidates or 0) - comp.shared_candidates
+            assert (
+                comp.v0_only_candidates == (comp.v0_total_candidates or 0) - comp.shared_candidates
+            )
             assert union >= 0
 
 
@@ -428,9 +431,7 @@ def test_report_json_contains_no_entity_ids(snapshot, root, config, tmp_path):
     report_json = report.model_dump_json()
 
     with closing(sqlite3.connect(snapshot / "catalog.sqlite3")) as catalog:
-        entity_ids = [
-            row[0] for row in catalog.execute("SELECT entity_id FROM records LIMIT 20")
-        ]
+        entity_ids = [row[0] for row in catalog.execute("SELECT entity_id FROM records LIMIT 20")]
 
     for eid in entity_ids:
         assert eid not in report_json, f"Entity ID {eid!r} found in report JSON"
@@ -468,9 +469,7 @@ def test_report_with_gold_contains_no_entity_ids(snapshot, root, config, tmp_pat
     report_json = report.model_dump_json()
 
     with closing(sqlite3.connect(snapshot / "catalog.sqlite3")) as catalog:
-        entity_ids = [
-            row[0] for row in catalog.execute("SELECT entity_id FROM records LIMIT 20")
-        ]
+        entity_ids = [row[0] for row in catalog.execute("SELECT entity_id FROM records LIMIT 20")]
 
     for eid in entity_ids:
         assert eid not in report_json
@@ -481,24 +480,91 @@ def test_report_with_gold_contains_no_entity_ids(snapshot, root, config, tmp_pat
 # ---------------------------------------------------------------------------
 
 
-def test_missing_v0_baseline_file_gives_no_comparison(snapshot, root, config, tmp_path):
+def test_supplied_missing_v0_baseline_is_rejected(snapshot, root, config, tmp_path):
     run_dir = _complete_run(snapshot, root, config)
     empty_dir = tmp_path / "empty-snapshot"
     empty_dir.mkdir()
 
-    report = build_pilot_report(run_dir, snapshot_dir=empty_dir)
-
-    assert not report.v0_baseline_compared
-    for comp in report.prefix_comparisons:
-        assert comp.shared_candidates is None
+    with pytest.raises(LexicalRunError, match="verification failed"):
+        build_pilot_report(run_dir, snapshot_dir=empty_dir)
 
 
-def test_corrupt_v0_baseline_file_gives_no_comparison(snapshot, root, config, tmp_path):
+def test_supplied_corrupt_v0_baseline_is_rejected(snapshot, root, config, tmp_path):
     run_dir = _complete_run(snapshot, root, config)
     fake_snapshot = tmp_path / "fake-snapshot"
     fake_snapshot.mkdir()
     (fake_snapshot / "candidate_pairs.jsonl").write_bytes(b"not json\n")
 
-    report = build_pilot_report(run_dir, snapshot_dir=fake_snapshot)
+    with pytest.raises(LexicalRunError, match="verification failed"):
+        build_pilot_report(run_dir, snapshot_dir=fake_snapshot)
 
-    assert not report.v0_baseline_compared
+
+def test_baseline_hash_and_snapshot_binding_are_enforced(snapshot, root, config):
+    run_dir = _complete_run(snapshot, root, config)
+    path = snapshot / "candidate_pairs.jsonl"
+    path.write_bytes(path.read_bytes() + b" ")
+    with pytest.raises(LexicalRunError, match="verification failed"):
+        build_pilot_report(run_dir, snapshot_dir=snapshot)
+    manifest = snapshot / "manifest.json"
+    data = json.loads(manifest.read_bytes())
+    data["snapshot_id"] = "fabricated-other-snapshot"
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(LexicalRunError, match="verification failed"):
+        build_pilot_report(run_dir, snapshot_dir=snapshot)
+
+
+def test_prefix_uses_directed_rank_and_declares_insufficient_baseline_depth():
+    from entity_matching.lexical.report import _prefix_comparisons
+    from entity_matching.lexical.retrieval import QueryRetrieval
+
+    query = QueryRetrieval.model_validate_json(
+        json.dumps(
+            {
+                "query_entity_id": "fabricated-query",
+                "query_scope_id": "fabricated-scope-a",
+                "method": "fabricated",
+                "k": 50,
+                "channel_hit_counts": {"fabricated": 1},
+                "candidates": [
+                    {
+                        "entity_id": "fabricated-target",
+                        "scope_id": "fabricated-scope-b",
+                        "rank": 1,
+                        "score": -0.1,
+                        "channels": {"fabricated": {"rank": 1, "score": -0.1}},
+                    }
+                ],
+            }
+        )
+    )
+    baseline = {"fabricated-query": {"fabricated-target": 15}}
+    compared = _prefix_comparisons([query], baseline, 50)
+    assert compared[0].shared_candidates == 0
+    assert compared[1].shared_candidates == 1
+    assert compared[1].comparison_basis == "same_k"
+    shallow = _prefix_comparisons([query], {}, 10)
+    assert [c.v0_k_available for c in shallow] == [10, 10, 10]
+    assert shallow[0].comparison_basis == "same_k"
+    assert shallow[1].comparison_basis == "v2_prefix_vs_shallower_v0"
+
+
+def test_report_cli_and_monitor_failure_precedence(snapshot, root, config, tmp_path):
+    from typer.testing import CliRunner
+
+    from entity_matching.cli import app
+
+    run_dir = _complete_run(snapshot, root, config)
+    result = CliRunner().invoke(app, ["report-lexical-run", "--run-dir", str(run_dir)])
+    assert result.exit_code == 2  # Report exists, matching quality remains NOT_RUN.
+    assert json.loads(result.stdout)["schema_version"] == "lexical_pilot_report.v2"
+    partial = tmp_path / "fabricated.partial"
+    partial.mkdir()
+    (partial / "progress.json").write_text(
+        json.dumps({"completed_queries": 1, "total_queries": 100, "session_seconds": 1})
+    )
+    (partial / "failure.json").write_text('{"error":"FABRICATED-PRIVATE-ERROR"}')
+    for once in ([], ["--once"]):
+        result = CliRunner().invoke(app, ["watch-baseline", "--output", str(partial), *once])
+        assert result.exit_code == 2 and "failed" in result.stdout
+        assert "Retrieval [" not in result.stdout
+        assert "FABRICATED-PRIVATE-ERROR" not in result.stdout

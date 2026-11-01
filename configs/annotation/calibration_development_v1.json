@@ -1,0 +1,30 @@
+{
+  "schema_version": "development_calibration_protocol.v1",
+  "protocol_version": "material_goods.development_calibration.v1",
+  "approval_scope": "guideline_and_development_calibration_only",
+  "approval_reference": "conversation:01a175e0-92bd-7c01-897c-4964671c99e8/reply:call_e32998726edb40af8196a5f1cf152a97/guideline-development-calibration",
+  "approved_by": "Sơn",
+  "recorded_at": "2026-10-26T16:04:58.659187+07:00",
+  "purpose": "development",
+  "sample_pairs": 50,
+  "seed": 42,
+  "selection": "balanced_rank_unit_strata_hash.v1",
+  "reviewer_ids": [
+    "reviewer-01",
+    "reviewer-02"
+  ],
+  "baseline_manifest_sha256": "64c389a5ea9cad4aed675bc4ca78e8aafae484dba67dd2a51c66053ba16cff86",
+  "retrieval_manifest_sha256": "c7be09cc681b34a030cb3a341c0df6dea3a67286c853ff3d40fecb88b57e46be",
+  "guideline_sha256": "bdae5b5773d806c14dbcb530c1eb72287f4b04507f057b37e64894c910fb6185",
+  "policy": {
+    "policy_version": "material_goods.calibration.v1",
+    "policy_sha256": "bdae5b5773d806c14dbcb530c1eb72287f4b04507f057b37e64894c910fb6185",
+    "domain": "material_goods",
+    "task_type": "identity_matching",
+    "identity_level": "sellable_sku",
+    "provisional": false,
+    "approved_by": "Sơn",
+    "approval_reference": "conversation:01a175e0-92bd-7c01-897c-4964671c99e8/reply:call_e32998726edb40af8196a5f1cf152a97/guideline-development-calibration"
+  },
+  "policy_compatibility_reference": "conversation:01a175e0-92bd-7c01-897c-4964671c99e8/reply:call_e32998726edb40af8196a5f1cf152a97/guideline-development-calibration/unlabeled-pilot-retrieval-only"
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": "assisted_config.v1",
+  "version": "deepseek-assisted-development.draft.v1",
+  "provider": "deepseek",
+  "annotator_model": "deepseek-flash",
+  "agent_model": "deepseek-flash",
+  "max_agent_steps": 4,
+  "max_tool_calls": 2,
+  "max_retries": 0,
+  "max_output_tokens": 512,
+  "max_request_bytes": 32000,
+  "max_total_tokens": 50000,
+  "call_timeout_seconds": 30,
+  "pair_timeout_seconds": 180,
+  "max_cost_usd": "0.02",
+  "max_run_cost_usd": "1.00",
+  "input_usd_per_million": "0.30",
+  "output_usd_per_million": "1.20",
+  "pricing_reference": "https://api-docs.deepseek.com/quick_start/pricing/ observed 2026-10-27; peak cache-miss ceiling; reverify before live run"
+}

@@ -1,0 +1,63 @@
+{
+  "schema_version": "gold_10k_protocol.draft.v1",
+  "status": "DRAFT_NOT_PRODUCTION_APPROVED",
+  "task_type": "identity_matching",
+  "matching_scope": "cross_company",
+  "identity_level": "sellable_sku",
+  "pair_direction": "unordered",
+  "target_resolved_pairs": 10000,
+  "optional_target_pairs": 30000,
+  "min_match_pairs": null,
+  "min_non_match_pairs": null,
+  "min_hard_pairs": null,
+  "partition_allocations": null,
+  "decision_state": "NOT_SET",
+  "review_protocol": {
+    "calibration_reference": "two_initial_blind_judgments_then_adjudication",
+    "held_out": "two_initial_blind_judgments_then_adjudication",
+    "train": "one_full_review_plus_second_risk_and_random_audit",
+    "planned_reviewers": ["Sơn", "Long"],
+    "primary_assignments": null,
+    "adjudicator": null,
+    "qa_owner": null,
+    "release_approver": null
+  },
+  "audit": {
+    "risk_review_rate": "1",
+    "random_audit_rate": null,
+    "confidence_level": null,
+    "error_tolerances": null,
+    "escalation_schedule": null,
+    "max_rounds": null,
+    "inconclusive_action": "HOLD_then_preplanned_expansion",
+    "excess_error_action": "HOLD_then_affected_block_review_or_new_version",
+    "integrity_error_action": "HOLD_immediately"
+  },
+  "guideline_changes": {
+    "editorial": "retain_old_judgments_require_documented_compatibility_review",
+    "semantic": "new_version_flag_affected_pairs_require_rereview",
+    "unknown_impact_scope": "entire_affected_partition",
+    "held_out_used_for_tuning": "invalidate_independent_claim_and_new_evaluation_protocol"
+  },
+  "retry": {
+    "max_technical_retries": 1,
+    "semantic_unknown_retry": false,
+    "source_scope_hash_retry": false,
+    "diagnostics": "sanitized_error_codes_only",
+    "all_attempts_within_caps": true
+  },
+  "model_execution": {
+    "provider": "hhtech",
+    "annotator_model": "claude-sonnet-5-5",
+    "agent_model": "claude-opus-5-5",
+    "annotator_key_env": "API_KEY_LLM",
+    "agent_key_env": "API_KEY_AGENT",
+    "api_calls_enabled": false,
+    "batch_calls_cap": null,
+    "batch_token_cap": null,
+    "batch_cost_cap": null,
+    "stop_rules": null
+  },
+  "allowed_fields": ["raw.name", "trusted_unit_name"],
+  "production_gate": "HOLD_until_decisions_roles_quality_and_budget_are_locked"
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": "attribute_rules.v1",
+  "version": "material_goods.deterministic_rules.v1",
+  "unit_factors": {
+    "mg": ["mass", "0.001", "g"], "g": ["mass", "1", "g"], "kg": ["mass", "1000", "g"],
+    "mm": ["length", "1", "mm"], "cm": ["length", "10", "mm"], "m": ["length", "1000", "mm"],
+    "ml": ["volume", "1", "ml"], "l": ["volume", "1000", "ml"]
+  },
+  "unit_aliases": {
+    "cái": "piece", "cai": "piece", "chiếc": "piece", "chiec": "piece",
+    "cây": "piece", "cay": "piece", "hộp": "box", "hop": "box",
+    "túi": "bag", "tui": "bag", "gói": "packet", "goi": "packet",
+    "bộ": "set", "bo": "set", "chai": "bottle"
+  },
+  "notes": "Unit vocabulary aliases only. No global box-to-piece or mass-to-volume conversion. Model extraction requires explicit model context."
+}

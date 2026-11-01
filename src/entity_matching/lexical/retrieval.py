@@ -3,7 +3,7 @@ import sqlite3
 from bisect import insort
 from fractions import Fraction
 from pathlib import Path
-from typing import Literal, NamedTuple
+from typing import Literal, NamedTuple, Self
 
 from pydantic import Field, model_validator
 
@@ -123,7 +123,7 @@ class LexicalRetriever:
         verify_lexical_index(directory, config)
         self.connection = read_only(directory / INDEX_NAME)
 
-    def __enter__(self) -> "LexicalRetriever":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *exception_details) -> None:

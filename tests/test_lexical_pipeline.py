@@ -127,9 +127,7 @@ def make_gold(run_dir, snapshot, destination, label="match"):
     return destination
 
 
-def test_complete_run_publishes_isolated_output_and_leaves_source_untouched(
-    snapshot, root, config
-):
+def test_complete_run_publishes_isolated_output_and_leaves_source_untouched(snapshot, root, config):
     before = {path.name: digest_file(path) for path in snapshot.iterdir() if path.is_file()}
 
     result = run(snapshot, root, config)
@@ -521,8 +519,14 @@ def test_run_lock_binds_source_config_policy_and_code(snapshot, root, config):
     manifest = json.loads((snapshot / "manifest.json").read_bytes())
 
     assert lock["source_snapshot"]["snapshot_id"] == manifest["snapshot_id"]
-    assert lock["source_snapshot"]["manifest_sha256"] == digest_file(snapshot / "manifest.json")["sha256"]
-    assert lock["source_snapshot"]["catalog_sha256"] == manifest["artifacts"]["catalog.sqlite3"]["sha256"]
+    assert (
+        lock["source_snapshot"]["manifest_sha256"]
+        == digest_file(snapshot / "manifest.json")["sha256"]
+    )
+    assert (
+        lock["source_snapshot"]["catalog_sha256"]
+        == manifest["artifacts"]["catalog.sqlite3"]["sha256"]
+    )
     assert lock["config_sha256"] == sha256_of(config.model_dump(mode="json"))
     assert lock["policy_sha256"] == sha256_of(policy().model_dump())
     assert lock["policy_version"] == "fabricated.provisional.v1"
