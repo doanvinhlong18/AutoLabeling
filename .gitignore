@@ -23,3 +23,4 @@ mlartifacts/
 *.sqlite
 *.sqlite3
 
+/data
