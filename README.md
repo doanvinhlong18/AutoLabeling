@@ -1,52 +1,36 @@
-# EntityMatchingLab
+# Đối sánh hàng hóa — Entity Matching
 
-Hệ thống hiện tại chỉ giữ **V5 labeler-only và coordinator 10k**. Sonnet gán nhãn;
-Agent tắt. Retrieval dùng BM25 hai kênh/RRF, chưa có reranker.
+Đồ án nghiên cứu cách xác định hai bản ghi có mô tả **cùng một sản phẩm và quy
+cách bán** hay không, kể cả khi tên gọi khác nhau. Hướng ứng dụng là tìm sản phẩm
+trong danh mục doanh nghiệp tương ứng với từng dòng hàng trên hóa đơn.
 
-Bộ đang duyệt: **9.991 kết quả hợp lệ, 9 lỗi kỹ thuật**, trong frame10.000cặp.
-551 match / 3.471 non_match / 5.969 unknown. Chưa có human review được import/gold.
-Đây là catalog–catalog khác công ty, chưa phải hóa đơn→danh mục đích của Long.
+## Phạm vi hiện tại
 
-## Bắt đầu
+Pipeline đang xây bộ dữ liệu từ **các cặp hàng hóa trong danh mục của nhiều doanh
+nghiệp**. Đây chưa phải bộ dữ liệu hóa đơn → danh mục đích.
 
-Chạy tại root repository, cần Python3.11+ và uv. Không cần activate venv.
+Mỗi cặp nhận một trong ba nhãn:
+
+- `match`: cùng sản phẩm và quy cách bán.
+- `non_match`: có khác biệt xác định hai mặt hàng khác nhau.
+- `unknown`: thiếu hoặc mâu thuẫn bằng chứng, chưa thể kết luận.
+
+Quy trình: **truy hồi cặp ứng viên → LLM gán nhãn → người kiểm duyệt → QA**.
+Mục tiêu là tối thiểu **10.000 cặp match/non_match được người duyệt và đạt QA**; nhãn máy
+chưa duyệt và các cặp unknown được báo cáo riêng.
+
+## Sử dụng
+
+Cần Python3.11+ và uv. Chạy tại root repository:
 
 ```powershell
 uv sync --locked
-uv run --locked emlab --help
 .\scripts\Run-Labeling10k.ps1
 ```
 
-Script không có `-Live` chỉ kiểm offline. Root và pin lấy từ
-`configs/annotation/labeling_job_active.v1.json`, không dùng path/run lịch sử.
+Lệnh trên kiểm offline, không gọi API.
+Xem [vận hành](docs/labeling-job-coordinator.md),
+[duyệt kết quả](docs/review-v5-operator-guide.md) và
+[checklist](nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
 
-- [Chạy, status, dừng và resume](docs/labeling-job-coordinator.md).
-- [Sơn và Long duyệt/import](docs/review-v5-operator-guide.md).
-- [Bản đồ source và cấu hình](docs/repository-layout.md).
-- [Checklist và mục tiêu gold](nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
-- [Nghiên cứu và nguồn áp dụng](nhatky/THAM_KHAO_NGHIEN_CUU_GAN_NHAN.md).
-
-## Những phần được giữ
-
-`catalog/`, `lexical/`, `ingestion/` chuẩn bị và kiểm nguồn. `annotation/` thực thi
-V5, quản lý ledger/source integrity, review và lập mẫu reference/audit. `ui/` là
-browser đọc dữ liệu/pairs và minh họa flow. Các fixtures chỉ kiểm phần mềm.
-
-Không còn runtime/config/CLI để chạy labeler V1–V4, assisted prototype,
-optimized40, DeepSeek hoặc Ollama. Quá trình và số đo cũ nằm trong nhật ký/Git.
-Version của candidate/batch/human schemas độc lập với version labeler; không đổi
-identity hoặc artifact hash chỉ để đổi tên version.
-
-## Kiểm tra
-
-```powershell
-uv run --locked pytest
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-```
-
-## Dữ liệu local
-
-Raw, snapshots, ledger, model outputs, review ZIP, `.env` và nhật ký ngày không vào
-Git. Không sửa raw hoặc suy identity từ tên trùng/BM25. Nhãn máy, human review và
-gold là các trạng thái riêng. Đã chạy xong batch không tự trở thành10k gold.
+Raw data, API key và kết quả private không đưa vào Git.
