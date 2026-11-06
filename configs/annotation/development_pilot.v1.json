@@ -1,0 +1,14 @@
+{
+  "schema_version": "development_pilot_launch.v1",
+  "workset": "data/annotation/workset-train10k-2026-10-30",
+  "workset_pin": "8d5b0a2cf8c85543dbc8ad9b21c5ae97c898ee97855331a9a9c1b80a7f22f7f1",
+  "expansion": "data/experiments/catalog_expansion_v1/pool-30k-2026-10-29",
+  "output": "artifacts/development-pilot-360-v2",
+  "seed": 4054,
+  "quotas": {
+    "random": 150,
+    "tool": 60,
+    "hard_negative": 75,
+    "hard_positive": 75
+  }
+}

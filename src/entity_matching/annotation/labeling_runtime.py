@@ -36,10 +36,24 @@ class StopLabeling(Exception):
 class CallLedger:
     """Commit intent BEFORE network dispatch. Uncertain calls retain full reservation."""
 
-    def __init__(self, connection, config, *, stop_event=None, reservation_guard=None):
+    def __init__(
+        self,
+        connection,
+        config,
+        *,
+        stop_event=None,
+        reservation_guard=None,
+        extra_input_reserve_tokens=0,
+    ):
+        if (
+            type(extra_input_reserve_tokens) is not int
+            or not 0 <= extra_input_reserve_tokens <= 32768
+        ):
+            raise ValueError("Invalid extra input token reservation")
         self.db, self.config = connection, config
         self.stop_event = stop_event
         self.reservation_guard = reservation_guard
+        self.extra_input_reserve_tokens = extra_input_reserve_tokens
         self.last_seq = None
         self.db.execute("""CREATE TABLE IF NOT EXISTS calls(
             seq INTEGER PRIMARY KEY,item_sha256 TEXT,role TEXT,request_sha256 TEXT,
@@ -91,7 +105,8 @@ class CallLedger:
         output_limit = output_token_limit(config, role)
         request = encoded(messages)
         size = len(request.encode("utf-8"))
-        input_reservation = size + 512 + 4096  # Gateway may add a measured system/cache prefix.
+        # Gateway may add a system/cache prefix. Allow an explicit, budgeted margin.
+        input_reservation = size + 512 + 4096 + self.extra_input_reserve_tokens
         reserved = input_reservation + output_limit
         if size > config.max_request_bytes:
             raise StopLabeling("request_too_large")
