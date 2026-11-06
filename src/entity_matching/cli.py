@@ -218,7 +218,9 @@ def watch_baseline_command(
         hours, minutes = divmod(minutes, 60)
         return f"{hours}:{minutes:02}:{remainder:02}" if hours else f"{minutes:02}:{remainder:02}"
 
-    def render_progress() -> tuple[str, bool]:
+    def render_progress() -> tuple[str, int | None]:
+        if (partial / "failure.json").is_file():
+            return "Baseline status: failed; no complete snapshot was published", 2
         progress_path = partial / "progress.json"
         if progress_path.is_file():
             try:
@@ -236,7 +238,7 @@ def watch_baseline_command(
                 ):
                     raise ValueError("Invalid aggregate progress")
             except (OSError, ValueError, KeyError, TypeError):
-                return "Waiting for a readable aggregate progress checkpoint", False
+                return "Waiting for a readable aggregate progress checkpoint", None
             percent = (completed / total) * 100
             filled = round((completed / total) * 30)
             bar = "#" * filled + "-" * (30 - filled)
@@ -245,28 +247,21 @@ def watch_baseline_command(
                     f"Retrieval [{bar}] {completed:,}/{total:,} ({percent:5.1f}%) | "
                     f"session {duration(seconds)}"
                 ),
-                False,
+                None,
             )
-        if (partial / "failure.json").is_file():
-            return "Baseline status: failed; no complete snapshot was published", True
         if (complete / "run_summary.json").is_file():
-            return "Baseline status: complete; published snapshot is available", True
+            return "Baseline status: complete; published snapshot is available", 0
         if partial.is_dir():
             return (
                 "Preparing baseline artifacts; retrieval progress starts after the first checkpoint",
-                False,
+                None,
             )
-        return "Error: no baseline partial run or published snapshot found", True
+        return "Error: no baseline partial run or published snapshot found", 1
 
     rendered_inline = False
     while True:
-        message, finished = render_progress()
-        if once:
-            typer.echo(message)
-            if message.startswith("Error:"):
-                raise typer.Exit(code=1)
-            return
-        if sys.stdout.isatty() and not finished:
+        message, exit_code = render_progress()
+        if not once and exit_code is None and sys.stdout.isatty():
             sys.stdout.write("\r" + message.ljust(110))
             sys.stdout.flush()
             rendered_inline = True
@@ -275,9 +270,9 @@ def watch_baseline_command(
                 sys.stdout.write("\n")
                 rendered_inline = False
             typer.echo(message)
-        if finished:
-            if message.startswith("Error:"):
-                raise typer.Exit(code=1)
+        if exit_code:
+            raise typer.Exit(code=exit_code)
+        if once or exit_code == 0:
             return
         time.sleep(interval_seconds)
 
