@@ -1,0 +1,15 @@
+{
+  "schema_version": "deepseek_silver_wave_launch.v1",
+  "source": "artifacts/deepseek-silver-10k-source-2026-11-05",
+  "output": "artifacts/deepseek-silver-10k-2026-11-05",
+  "workset": "data/annotation/workset-train10k-2026-10-30",
+  "workset_sha256": "8d5b0a2cf8c85543dbc8ad9b21c5ae97c898ee97855331a9a9c1b80a7f22f7f1",
+  "expansion": "data/experiments/catalog_expansion_v1/pool-30k-2026-10-29",
+  "prior_wave_source": "artifacts/wave-1000-draft-2026-11-05-k65-v2",
+  "prior_wave_sha256": "61704d83c00ac80df9fc5c0232e7a18cff1a43422e44d0294ca772c50f5117e5",
+  "seed": 40577,
+  "quotas": {"strong_match": 3500, "hard_positive": 2500, "hard_negative": 3000, "random": 1000},
+  "checkpoint_at": 500,
+  "workers": 3,
+  "max_total_tokens": 35000000
+}

@@ -49,6 +49,18 @@ ngày/Git; checklist chỉ giữ trạng thái và việc còn phải làm của
 
 ## Review, reference và QA còn lại
 
+- [x] Chuẩn bị pilot development 360 cặp, gói mù riêng cho hai reviewer,
+  checkpoint hai baseline/rule/Agent và báo cáo theo tầng.
+  Xem [lệnh chạy pilot](../docs/development-pilot.md).
+- [x] Pilot có lệnh xem checkpoint, tự tiếp tục sau lỗi mạng tạm thời và
+  dự phòng token đầu vào cho tiền tố gateway. Pilot v2 kế thừa checkpoint v1.
+- [ ] Chạy pilot với API thật. Lệnh tự xuất match/non_match theo quyết định của
+  nhóm. Nếu cần đo sai số và giá trị Agent theo người, dùng luồng duyệt mù riêng.
+- [x] Chuẩn bị đợt silver 1.000 ứng viên theo quyết định thông qua audit ở cấp
+  đợt chạy. Preflight dùng `Run-SilverWave1000.ps1`; thêm `-Live` để chạy tới
+  mốc 500, rồi `-Live -Continue` để chạy nửa sau. Agent tắt và file nhị phân
+  tách khỏi unknown/lỗi.
+
 - [ ] Sơn/Long review thực và import submission/timing riêng; backup cuối buổi.
 - [ ] Train theo protocol một người duyệt toàn bộ, người thứ hai duyệt ca rủi ro
   và mẫu ngẫu nhiên; reference/test hai người initial mù và adjudication.
@@ -80,7 +92,8 @@ ngày/Git; checklist chỉ giữ trạng thái và việc còn phải làm của
   README/operator guides chỉ dẫn một luồng vận hành.
 - [x] Full955PASS/1Windows symlink skip259,82s; Ruff/format PASS. Actual preflight,
   config bytes, non-meta tables,9.991kết quả/10.265calls/446packet/2ZIP đối soát
-  nguyên vẹn. Active launch trỏ `sonnet-labeler-job10k-current`; không labeling API.
+  nguyên vẹn. Launch ở K48 trỏ `sonnet-labeler-job10k-current`; K60 đã chuyển
+  tiếp checkpoint theo snapshot, không labeling API.
 - [ ] Cache bytecode local của code đã retire chưa xóa được vì automatic policy
   chặn LiteralPath cleanup; không Git tracked và không có source/CLI cũ để dispatch.
 

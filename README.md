@@ -33,4 +33,25 @@ Xem [vận hành](docs/labeling-job-coordinator.md),
 [duyệt kết quả](docs/review-v5-operator-guide.md) và
 [checklist](nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
 
+### Đợt DeepSeek 10.000 ứng viên
+
+`Run-DeepSeek10k.ps1 -Prepare` khóa danh sách cặp train và khởi tạo checkpoint
+offline. `-Live` dùng `API_KEY_LLM` và dừng ở 500 ứng viên đầu để kiểm tỷ lệ
+`unknown`, lỗi và chi phí. Sau mốc 500, chạy
+`Run-DeepSeek10k.ps1 -Live -Continue` để xử lý các cặp còn lại với 12 worker.
+SQLite lưu từng lượt trước khi gọi API và khi ghi kết quả. Khi chạy tiếp,
+job lấy các cặp còn ở trạng thái `pending`.
+
+Giai đoạn hai dừng khi có 20 lỗi kỹ thuật trong tối đa 50 phản hồi gần nhất,
+5 lỗi kết nối hoặc gateway liên tiếp, hoặc chạm ngưỡng an toàn của API.
+Chạy script không tham số để xem tiến độ. Dùng `-Stop` để dừng nhận cặp mới,
+rồi `-Live -Continue -ClearStop` để bỏ cờ dừng và chạy tiếp giai đoạn hai.
+File `resolved-machine.json` chỉ chứa nhãn máy `match` và `non_match`.
+
+Đợt mở rộng dùng `Run-DeepSeek20k.ps1` và checkpoint riêng. Chạy
+`Run-DeepSeek20k.ps1 -Live` để xử lý các cặp còn chờ với 8 worker.
+Khi cần chạy tiếp sau gián đoạn, dùng lại lệnh trên. Sau khi dùng `-Stop`,
+thêm `-ClearStop` khi chạy lại. Chạy script không tham số để xem tiến độ,
+hoặc dùng `-Export` để lấy kết quả đã lưu.
+
 Raw data, API key và kết quả private không đưa vào Git.
