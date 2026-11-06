@@ -509,7 +509,7 @@ python/
     domains/
     experiments/
     serving/
-  tests/
+  .local-tests/
     unit/
     integration/
     contracts/

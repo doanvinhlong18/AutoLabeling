@@ -6,8 +6,9 @@
 | `src/entity_matching/catalog/` | Catalog snapshot và source preflight |
 | `src/entity_matching/lexical/` | BM25/RRF, expansion, report |
 | `src/entity_matching/ingestion/` | Source contract, identity/scope |
-| `configs/annotation/` | Active launch, templates/policies/planning hiện hành |
-| `tests/` | Fabricated fixtures và regression của chức năng còn hỗ trợ |
+| configs/annotation/ | Cấu hình, mẫu và policy hiện hành |
+| scripts/ | Lệnh vận hành các đợt gán nhãn, gồm DeepSeek 10k và 20k |
+| `.local-tests/` | Bộ kiểm thử và fixture giả lưu local, bỏ qua trong Git |
 | `ui/` | Browser dữ liệu/pairs và flow tĩnh |
 | `docs/`, `nhatky/` | Hướng dẫn hiện hành, nguồn nghiên cứu, checklist và nhật ký |
 | `data/`, `artifacts/`, `models/`, `.env` | Dữ liệu private, không vào Git |

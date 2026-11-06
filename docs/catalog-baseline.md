@@ -11,7 +11,7 @@ immutable. Cross-company comparison is an explicit local research task; it does
 not authorize trusting a unit/category reference owned by another company.
 
 This document supersedes earlier within-company/pilot-corpus assumptions.
-The operational audit is `../CHECKPOINTS.md`; source business artifacts stay out of Git.
+The operational audit is [CHECKPOINTS.md](https://github.com/doanvinhlong18/AutoLabeling/blob/6dc08413ecd78888ea37a0332e04ff57f1d8ec97/CHECKPOINTS.md); source business artifacts stay out of Git.
 
 ## Commands
 

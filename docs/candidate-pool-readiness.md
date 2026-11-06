@@ -45,7 +45,7 @@ out-of-pair query, sanitized errors và không echo arbitrary retrieval strings.
 input giữ nguyên bytes. Report chỉ counts/hashes, không record IDs/scope values.
 
 ```powershell
-uv run --locked pytest -q tests/test_pool_profile.py
+uv run --locked pytest -q .local-tests/test_pool_profile.py
 ```
 
 G02a là một logical step riêng đã kiểm; chưa đóng DoD G02 trong checklist. Các lựa chọn

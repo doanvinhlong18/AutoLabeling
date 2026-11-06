@@ -56,7 +56,7 @@ G08 phải verify quyền/provenance thật; rule chưa có approval chỉ warni
 ## Kiểm thử và sử dụng offline
 
 ```powershell
-uv run --locked pytest -q tests/test_attribute_tools.py tests/test_evidence_contracts.py
+uv run --locked pytest -q .local-tests/test_attribute_tools.py .local-tests/test_evidence_contracts.py
 uv run --locked pytest -q
 uv run --locked ruff check .
 uv run --locked ruff format --check .

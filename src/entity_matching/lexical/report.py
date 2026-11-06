@@ -32,9 +32,7 @@ from entity_matching.lexical.evaluation import (
 )
 from entity_matching.lexical.pairs import to_ranking_set
 from entity_matching.lexical.pipeline import (
-    EVALUATION_ARTIFACTS,
     LexicalRunError,
-    evaluate_run,
     read_gold_bytes,
     read_manifest,
     read_snapshot,
@@ -273,8 +271,6 @@ def _stratum_summaries(
     selection: list[dict],
 ) -> list[StratumSummary]:
     """Per-stratum operational counts."""
-    stratum_map: dict[int, str] = {item["position"]: item.get("stratum", 0) for item in selection}
-    # Build position → entity_id from selection
     entity_to_stratum: dict[str, int] = {}
     for item in selection:
         entity_to_stratum[item["entity_id"]] = item.get("stratum", 0)

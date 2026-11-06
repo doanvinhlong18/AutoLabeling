@@ -68,7 +68,7 @@ nội dung toàn vẹn. UI không phải preflight authoritative thay thế CLI/
 Runtime không cần Node. Nếu có Node 20+, chạy tests dùng fabricated fixtures:
 
 ```powershell
-node --test tests/ui.test.cjs
+node --test .local-tests/ui.test.cjs
 node --check ui/core.js
 node --check ui/demo.js
 node --check ui/app.js

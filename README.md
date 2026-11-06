@@ -54,4 +54,7 @@ Khi cần chạy tiếp sau gián đoạn, dùng lại lệnh trên. Sau khi dù
 thêm `-ClearStop` khi chạy lại. Chạy script không tham số để xem tiến độ,
 hoặc dùng `-Export` để lấy kết quả đã lưu.
 
+Bộ kiểm thử dùng dữ liệu giả được lưu trong thư mục local `.local-tests/`.
+Khi đã có thư mục này, chạy `uv run --locked pytest` tại root.
+
 Raw data, API key và kết quả private không đưa vào Git.

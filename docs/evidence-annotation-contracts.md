@@ -65,7 +65,7 @@ QA/release approver chưa xác nhận. Không tự gán các vai trò đó cho n
 
 ## Fixtures và cách nghiệm thu
 
-12 cases trong `tests/fixtures/evidence_annotation_cases.v1.json` đều fabricated.
+12 cases trong `.local-tests/fixtures/evidence_annotation_cases.v1.json` đều fabricated.
 Case expectations minh họa guideline v0, không phải nhãn business và không chứng minh
 extractor đã chạy. G03 phải implement rồi chạy các expectations riêng theo loại check:
 
@@ -77,7 +77,7 @@ extractor đã chạy. G03 phải implement rồi chạy các expectations riên
 
 ```powershell
 uv sync --locked
-uv run --locked pytest -q tests/test_evidence_contracts.py
+uv run --locked pytest -q .local-tests/test_evidence_contracts.py
 uv run --locked pytest -q
 uv run --locked ruff check .
 uv run --locked ruff format --check .

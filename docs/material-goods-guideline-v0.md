@@ -83,5 +83,5 @@ xem để sửa policy, cần đánh dấu evaluation bị ảnh hưởng và pr
 - API keys đang khóa theo yêu cầu người dùng: mọi G01 tests offline; live G05 NOT_RUN.
 
 Nguồn kỹ thuật: `annotation/evidence_contracts.py`; fixtures
-`tests/fixtures/evidence_annotation_cases.v1.json`; protocol nháp
+`.local-tests/fixtures/evidence_annotation_cases.v1.json`; protocol nháp
 `configs/annotation/gold_10k_protocol.draft.json`. Không dùng fixtures làm gold thật.

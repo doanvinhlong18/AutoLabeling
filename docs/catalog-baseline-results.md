@@ -2,7 +2,7 @@
 
 Updated: **2026-10-20**, UTC+7. Source run: `20261019T111505Z_df67065c`.
 This report records operational evidence, not matching quality or ground truth.
-The append-only execution audit is [CHECKPOINTS.md](../CHECKPOINTS.md).
+The append-only execution audit is [CHECKPOINTS.md](https://github.com/doanvinhlong18/AutoLabeling/blob/6dc08413ecd78888ea37a0332e04ff57f1d8ec97/CHECKPOINTS.md).
 
 ## Publication status
 

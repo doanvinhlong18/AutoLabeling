@@ -4,7 +4,7 @@
 
 Ngày chốt kế hoạch: **23/10/2026, UTC+7**. Chỉ nâng candidate retrieval, chưa
 quyết định match. Baseline v0 là đối chứng bất biến. Checkpoint thực thi và các
-kết quả quan sát nằm ở [CHECKPOINTS.md](../CHECKPOINTS.md).
+kết quả quan sát nằm ở [CHECKPOINTS.md](https://github.com/doanvinhlong18/AutoLabeling/blob/6dc08413ecd78888ea37a0332e04ff57f1d8ec97/CHECKPOINTS.md).
 
 ## Phạm vi và điểm dừng
 

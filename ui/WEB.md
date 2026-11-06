@@ -309,7 +309,7 @@ node --check ui/pair-view.js
 node --check ui/data-guide.js
 node --check ui/flow.js
 node --check ui/flow-app.js
-node --test tests/ui.test.cjs
+node --test .local-tests/ui.test.cjs
 ```
 
 Reader/API tests dùng SQLite/JSON/JSONL/text fixtures hoàn toàn giả trong pytest

@@ -204,7 +204,7 @@ query_selection.jsonl.entity_id
    sau được append. Vì vậy file lịch sử này không còn strict một object/dòng; cần
    đọc như chuỗi JSON objects bằng parser phù hợp, không mặc định `json.loads(line)`.
    Không chỉnh lại snapshot chỉ để format benchmark. Counts chi tiết đã có trong
-   [báo cáo kết quả](catalog-baseline-results.md) và [audit](../CHECKPOINTS.md).
+   [báo cáo kết quả](catalog-baseline-results.md) và [audit](https://github.com/doanvinhlong18/AutoLabeling/blob/6dc08413ecd78888ea37a0332e04ff57f1d8ec97/CHECKPOINTS.md).
 
 ## 8. File audit nằm ngoài data
 
