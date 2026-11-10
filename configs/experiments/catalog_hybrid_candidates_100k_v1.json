@@ -1,0 +1,14 @@
+{
+  "schema_version": "catalog_hybrid_candidates.v1",
+  "method": "bm25_dual_channel_semantic_rrf",
+  "query_selection": "published_position_order.v1",
+  "minimum_unique_pairs": 100000,
+  "max_queries": 3000,
+  "query_batch_size": 100,
+  "per_channel_k": 50,
+  "semantic_initial_hits": 200,
+  "semantic_max_hits": 3200,
+  "output_k": 50,
+  "rrf_constant": 60,
+  "search_threads": 6
+}

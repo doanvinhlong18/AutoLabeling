@@ -21,12 +21,17 @@ dev = [
     "pytest>=8,<10",
     "ruff>=0.9,<1",
 ]
+semantic = [
+    "numpy>=1.26,<3",
+    "sentence-transformers[onnx]>=5,<6",
+    "usearch>=2.16,<3",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/entity_matching"]
 
 [tool.pytest.ini_options]
-testpaths = [".local-tests"]
+testpaths = [".local-tests", "tests"]
 addopts = "-ra"
 
 [tool.ruff]

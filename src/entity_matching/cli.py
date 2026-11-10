@@ -18,6 +18,7 @@ from entity_matching.config import (
 )
 from entity_matching.ingestion.inspection import InspectionError, inspect_source
 from entity_matching.lexical.report_commands import register_reporting_commands
+from entity_matching.semantic.commands import register_semantic_commands
 
 app = typer.Typer(
     no_args_is_help=True,
@@ -27,6 +28,7 @@ register_reporting_commands(app)
 register_reference_commands(app)
 register_expansion_commands(app)
 register_job_commands(app)
+register_semantic_commands(app)
 
 
 @app.command("smoke-hhtech")
@@ -282,7 +284,7 @@ def inspect_handoff_command(
     snapshot_dir: Annotated[Path, typer.Option()],
     run_dir: Annotated[Path, typer.Option()],
 ) -> None:
-    """Check lexical pairs/bundles/hits against a locked snapshot, without raw output."""
+    """Check candidate pairs, bundles and hits against a locked snapshot; counts only."""
     import json
 
     from entity_matching.annotation.handoff import HandoffError, inspect_handoff

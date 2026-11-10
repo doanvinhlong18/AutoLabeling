@@ -1,4 +1,4 @@
-"""Read-only reconciliation of a lexical candidate run with its source snapshot."""
+"""Read-only reconciliation of a candidate run with its source snapshot."""
 
 import hashlib
 import json
@@ -111,7 +111,7 @@ def _record_lookup(catalog):
     return lookup
 
 
-def _pairs(run, catalog, seen, selected, snapshot_id, policy_version):
+def _pairs(run, catalog, seen, selected, snapshot_id, policy_version, method, output_k):
     lookup = _record_lookup(catalog)
     pair_count = 0
     for pair_row, bundle_row in zip_longest(
@@ -162,11 +162,11 @@ def _pairs(run, catalog, seen, selected, snapshot_id, policy_version):
                 set(hit) != RETRIEVAL_KEYS
                 or (hit["query_entity_id"], hit["target_entity_id"]) not in directions
                 or hit["query_entity_id"] not in selected
-                or hit["method"] != "bm25_dual_channel_rrf"
+                or hit["method"] != method
                 or type(hit["k"]) is not int
-                or hit["k"] != 50
+                or hit["k"] != output_k
                 or type(hit["rank"]) is not int
-                or not 1 <= hit["rank"] <= 50
+                or not 1 <= hit["rank"] <= output_k
                 or type(hit["score"]) is not float
                 or not math.isfinite(hit["score"])
                 or hit["score"] >= 0
@@ -216,8 +216,20 @@ def _hits(run, seen, selected):
     return count
 
 
+def _verify_candidate_run(run: Path):
+    manifest = json.loads(_file(run, "manifest.json").read_bytes())
+    version = manifest.get("retrieval_version")
+    if version == RETRIEVAL_VERSION:
+        return verify_run(run)
+    if version == "catalog_hybrid_semantic_v1":
+        from entity_matching.semantic.pipeline import verify_candidate_run
+
+        return verify_candidate_run(run)
+    raise HandoffError("Unsupported retrieval version")
+
+
 def inspect_handoff(snapshot_dir: Path, run_dir: Path) -> dict:
-    """Verify published lexical v2 handoff; return only aggregate counts/hashes."""
+    """Verify a published candidate handoff; return only aggregate counts/hashes."""
     started = time.monotonic()
     try:
         snapshot, run = Path(snapshot_dir).resolve(strict=True), Path(run_dir).resolve(strict=True)
@@ -236,9 +248,16 @@ def inspect_handoff(snapshot_dir: Path, run_dir: Path) -> dict:
         _file(snapshot, "query_selection.jsonl")
         _file(run, "manifest.json")
         source = read_snapshot(snapshot)
-        manifest, lock = verify_run(run)
-        if manifest.get("retrieval_version") != RETRIEVAL_VERSION:
-            raise HandoffError("Unsupported retrieval version")
+        manifest, lock = _verify_candidate_run(run)
+        if manifest["retrieval_version"] == RETRIEVAL_VERSION:
+            method, output_k = "bm25_dual_channel_rrf", 50
+        else:
+            contract = manifest.get("retrieval_contract")
+            if not isinstance(contract, dict):
+                raise HandoffError("Hybrid retrieval contract is missing")
+            method, output_k = contract.get("method"), contract.get("k")
+            if not isinstance(method, str) or type(output_k) is not int or output_k < 1:
+                raise HandoffError("Hybrid retrieval contract is invalid")
         if not {
             "candidate_pairs.jsonl",
             "pair_bundles.jsonl",
@@ -260,7 +279,14 @@ def inspect_handoff(snapshot_dir: Path, run_dir: Path) -> dict:
                     "CREATE TABLE directions(query_id TEXT,target_id TEXT,rank INTEGER,fingerprint TEXT,seen INTEGER,PRIMARY KEY(query_id,target_id),UNIQUE(query_id,rank));"
                 )
                 pairs = _pairs(
-                    run, catalog, seen, selected, manifest["snapshot_id"], lock.policy_version
+                    run,
+                    catalog,
+                    seen,
+                    selected,
+                    manifest["snapshot_id"],
+                    lock.policy_version,
+                    method,
+                    output_k,
                 )
                 hits = _hits(run, seen, selected)
                 records = seen.execute("SELECT COUNT(*) FROM records").fetchone()[0]
@@ -290,7 +316,7 @@ def inspect_handoff(snapshot_dir: Path, run_dir: Path) -> dict:
             raise HandoffError("Manifest summary does not reconcile with handoff artifacts")
         if (
             read_snapshot(snapshot) != source
-            or verify_run(run)[0] != manifest
+            or _verify_candidate_run(run)[0] != manifest
             or digest_file(run / "manifest.json") != run_digest
         ):
             raise HandoffError("Source or run changed during handoff inspection")
