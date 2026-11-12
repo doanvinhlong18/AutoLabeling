@@ -1,6 +1,8 @@
 import hashlib
 import os
 import sqlite3
+import time
+from collections.abc import Callable
 from pathlib import Path
 
 from entity_matching.catalog.source import read_only
@@ -67,7 +69,13 @@ def create_schema(index: sqlite3.Connection, tokenizer: str) -> None:
     """)
 
 
-def write_index(source: Path, temporary: Path, config: LexicalExperimentConfig, source_sha256):
+def write_index(
+    source: Path,
+    temporary: Path,
+    config: LexicalExperimentConfig,
+    source_sha256,
+    progress_callback: Callable[[int, int, float], None] | None = None,
+):
     catalog = read_only(source)
     index = sqlite3.connect(temporary)
     try:
@@ -77,6 +85,10 @@ def write_index(source: Path, temporary: Path, config: LexicalExperimentConfig, 
         create_schema(index, config.tokenizer)
         digest = hashlib.sha256()
         count = 0
+        total = catalog.execute("SELECT COUNT(*) FROM records").fetchone()[0]
+        started = time.monotonic()
+        if progress_callback is not None:
+            progress_callback(0, total, 0.0)
         batch = []
         cursor = catalog.execute(
             "SELECT entity_id,scope_id,record_sha256,lexical FROM records ORDER BY entity_id"
@@ -89,8 +101,12 @@ def write_index(source: Path, temporary: Path, config: LexicalExperimentConfig, 
             if len(batch) == BATCH_SIZE:
                 index.executemany("INSERT INTO records VALUES (?,?,?,?,?)", batch)
                 batch.clear()
+                if progress_callback is not None:
+                    progress_callback(count, total, time.monotonic() - started)
         if batch:
             index.executemany("INSERT INTO records VALUES (?,?,?,?,?)", batch)
+            if progress_callback is not None:
+                progress_callback(count, total, time.monotonic() - started)
         if count == 0:
             raise LexicalIndexError("Source catalog has no records")
         for table in CHANNEL_TABLES.values():
@@ -120,6 +136,7 @@ def build_lexical_index(
     config: LexicalExperimentConfig,
     *,
     expected_catalog_sha256: str,
+    progress_callback: Callable[[int, int, float], None] | None = None,
 ) -> LexicalIndexSummary:
     source = Path(source_catalog).resolve()
     target_directory = Path(workspace).resolve()
@@ -133,7 +150,13 @@ def build_lexical_index(
         raise LexicalIndexError("Source catalog does not match the locked digest")
     target_directory.mkdir(parents=True, exist_ok=True)
     try:
-        count, views_sha256 = write_index(source, temporary, config, before)
+        count, views_sha256 = write_index(
+            source,
+            temporary,
+            config,
+            before,
+            progress_callback,
+        )
         if file_sha256(source) != before:
             raise LexicalIndexError("Source catalog changed during index build")
         index_sha256 = file_sha256(temporary)

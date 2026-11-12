@@ -17,6 +17,7 @@ from entity_matching.catalog.contracts import (
     PairBundle,
     SourceEvidence,
 )
+from entity_matching.catalog.query_selection import verify_run_queries
 from entity_matching.catalog.source import digest_file, encoded, read_only
 from entity_matching.lexical.pipeline import (
     HIT_KEYS,
@@ -58,7 +59,7 @@ def _fingerprint(value) -> str:
     return hashlib.sha256(encoded(value)).hexdigest()
 
 
-def _selection(run, catalog):
+def _selection(run, catalog, external_queries=None):
     selected = {}
     positions = set()
     for row in _rows(_file(run, "pilot_selection.jsonl")):
@@ -72,9 +73,22 @@ def _selection(run, catalog):
         ):
             raise HandoffError("Pilot selection does not satisfy its contract")
         entity_id = row["entity_id"]
-        source = catalog.execute(
-            "SELECT position,stratum FROM queries WHERE entity_id=?", (entity_id,)
-        ).fetchone()
+        if external_queries is None:
+            source = catalog.execute(
+                "SELECT position,stratum FROM queries WHERE entity_id=?", (entity_id,)
+            ).fetchone()
+        else:
+            origin = external_queries.get(entity_id)
+            if origin is None:
+                raise HandoffError("Pilot selection is outside the pinned query set")
+            record = catalog.execute(
+                "SELECT r.source_position,r.record_sha256,s.stratum FROM records r "
+                "JOIN scopes s ON s.scope_id=r.scope_id WHERE r.entity_id=?",
+                (entity_id,),
+            ).fetchone()
+            if record != (origin["source_position"], origin["record_sha256"], origin["stratum"]):
+                raise HandoffError("Query set lineage differs from the catalog")
+            source = (origin["position"], origin["stratum"])
         if (
             source != (row["position"], row["stratum"])
             or entity_id in selected
@@ -225,6 +239,10 @@ def _verify_candidate_run(run: Path):
         from entity_matching.semantic.pipeline import verify_candidate_run
 
         return verify_candidate_run(run)
+    if version == "catalog_hybrid_bucketed_v2":
+        from entity_matching.semantic.bucketed import verify_bucketed_run
+
+        return verify_bucketed_run(run)
     raise HandoffError("Unsupported retrieval version")
 
 
@@ -267,8 +285,12 @@ def inspect_handoff(snapshot_dir: Path, run_dir: Path) -> dict:
         run_digest = digest_file(run / "manifest.json")
         if lock.source_snapshot != source:
             raise HandoffError("Lexical run was built from a different source snapshot")
+        external_queries = None
+        if hasattr(lock, "query_set_manifest_sha256"):
+            _query_manifest, query_rows = verify_run_queries(run, lock)
+            external_queries = {item["entity_id"]: item for item in query_rows}
         with closing(read_only(snapshot / "catalog.sqlite3")) as catalog:
-            selected = _selection(run, catalog)
+            selected = _selection(run, catalog, external_queries)
             with (
                 tempfile.TemporaryDirectory(prefix="emlab-handoff-") as temporary,
                 closing(sqlite3.connect(str(Path(temporary) / "seen.sqlite3"))) as seen,

@@ -1,0 +1,33 @@
+{
+  "schema_version": "catalog_hybrid_bucketed_candidates.v2",
+  "method": "bm25_dual_channel_semantic_rrf",
+  "minimum_raw_unique_pairs": 400000,
+  "selected_pair_target": 100000,
+  "max_queries": 50000,
+  "minimum_processed_queries": 15000,
+  "queries_per_company": 20,
+  "query_batch_size": 100,
+  "per_channel_k": 150,
+  "raw_output_k": 250,
+  "semantic_initial_hits": 400,
+  "semantic_max_hits": 3200,
+  "rrf_constant": 60,
+  "search_threads": 6,
+  "selection_seed": 20261111,
+  "allow_bucket_backfill": false,
+  "bucket_targets": {
+    "exact_signature_control": 5000,
+    "hybrid_consensus_nonexact": 15000,
+    "semantic_bridge": 25000,
+    "lexical_collision": 25000,
+    "channel_disagreement": 15000,
+    "mid_rank_boundary": 10000,
+    "coverage_control": 5000
+  },
+  "caps": {
+    "max_selected_pairs_per_query": 10,
+    "max_selected_pairs_per_record": 10,
+    "max_pairs_per_exact_cluster": 50,
+    "max_pairs_per_company_pair": 200
+  }
+}

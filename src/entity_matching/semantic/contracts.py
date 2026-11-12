@@ -64,6 +64,76 @@ class HybridCandidateConfig(LexicalContract):
         return self
 
 
+BUCKET_NAMES = (
+    "exact_signature_control",
+    "lexical_collision",
+    "semantic_bridge",
+    "channel_disagreement",
+    "hybrid_consensus_nonexact",
+    "mid_rank_boundary",
+    "coverage_control",
+)
+
+
+class BucketCaps(LexicalContract):
+    max_selected_pairs_per_query: int = Field(default=30, ge=1)
+    max_selected_pairs_per_record: int = Field(default=20, ge=1)
+    max_pairs_per_exact_cluster: int = Field(default=50, ge=1)
+    max_pairs_per_company_pair: int = Field(default=200, ge=1)
+
+
+class HybridBucketedCandidateConfig(LexicalContract):
+    schema_version: Literal["catalog_hybrid_bucketed_candidates.v2"] = (
+        "catalog_hybrid_bucketed_candidates.v2"
+    )
+    method: Literal["bm25_dual_channel_semantic_rrf"] = "bm25_dual_channel_semantic_rrf"
+    minimum_raw_unique_pairs: int = Field(default=400_000, ge=1)
+    selected_pair_target: int = Field(default=100_000, ge=1)
+    max_queries: int = Field(default=8_217, ge=1)
+    minimum_processed_queries: int = Field(default=0, ge=0)
+    queries_per_company: int = Field(default=20, ge=1)
+    query_batch_size: int = Field(default=100, ge=1)
+    per_channel_k: int = Field(default=150, ge=1)
+    raw_output_k: int = Field(default=250, ge=1)
+    semantic_initial_hits: int = Field(default=400, ge=1)
+    semantic_max_hits: int = Field(default=3_200, ge=1)
+    rrf_constant: int = Field(default=60, ge=1)
+    search_threads: int = Field(default=6, ge=1, le=64)
+    selection_seed: int = 20261111
+    allow_bucket_backfill: Literal[False] = False
+    bucket_targets: dict[str, int] = Field(
+        default_factory=lambda: {
+            "exact_signature_control": 5_000,
+            "hybrid_consensus_nonexact": 15_000,
+            "semantic_bridge": 25_000,
+            "lexical_collision": 25_000,
+            "channel_disagreement": 15_000,
+            "mid_rank_boundary": 10_000,
+            "coverage_control": 5_000,
+        }
+    )
+    caps: BucketCaps = Field(default_factory=BucketCaps)
+
+    @model_validator(mode="after")
+    def check_budget(self) -> "HybridBucketedCandidateConfig":
+        if (
+            set(self.bucket_targets) != set(BUCKET_NAMES)
+            or any(type(value) is not int or value < 0 for value in self.bucket_targets.values())
+            or sum(self.bucket_targets.values()) != self.selected_pair_target
+        ):
+            raise ValueError("Bucket quotas must be nonnegative and sum to the selected target")
+        if (
+            self.minimum_raw_unique_pairs < self.selected_pair_target
+            or self.minimum_processed_queries > self.max_queries
+            or self.max_queries * self.raw_output_k < self.minimum_raw_unique_pairs
+            or self.raw_output_k > self.per_channel_k * 3
+            or self.semantic_initial_hits < self.per_channel_k
+            or self.semantic_max_hits < self.semantic_initial_hits
+        ):
+            raise ValueError("Invalid raw retrieval or semantic hit budget")
+        return self
+
+
 class SemanticModelManifest(LexicalContract):
     schema_version: Literal["semantic_model_artifact.v1"] = "semantic_model_artifact.v1"
     status: Literal["complete"] = "complete"
@@ -93,3 +163,16 @@ class HybridCandidateLock(LexicalContract):
     code_sha256: Sha256
     policy_version: Nonblank
     policy_sha256: Sha256
+
+
+class HybridBucketedCandidateLock(HybridCandidateLock):
+    schema_version: Literal["catalog_hybrid_candidate_lock.v2"] = "catalog_hybrid_candidate_lock.v2"
+    attribute_rules_version: Nonblank
+    attribute_rules_sha256: Sha256
+
+
+class HybridBucketedQuerySetLock(HybridBucketedCandidateLock):
+    schema_version: Literal["catalog_hybrid_candidate_query_set_lock.v1"] = (
+        "catalog_hybrid_candidate_query_set_lock.v1"
+    )
+    query_set_manifest_sha256: Sha256

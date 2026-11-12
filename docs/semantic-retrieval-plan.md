@@ -132,6 +132,13 @@ uv run --locked --group semantic emlab build-hybrid-index `
 Đây là bước CPU-heavy và đọc toàn bộ catalog. Không chạy thêm một builder trên cùng
 output path.
 
+Khi chạy trong terminal tương tác, lệnh hiển thị hai thanh tiến trình nối tiếp:
+`Lexical [###...] completed/total records (%) | session MM:SS`, sau đó
+`Semantic [###...] completed/total records (%) | session MM:SS`. Các thanh chỉ hiển thị
+số đếm, không in dữ liệu record.
+Nếu output bị redirect (không phải TTY), thanh tiến trình tự tắt; khi đó theo dõi
+`progress.json` trong thư mục `.partial` (cập nhật theo checkpoint).
+
 Artifact chính:
 
 ```text
@@ -220,6 +227,11 @@ semantic hits        = 200 -> 400 -> 800 -> 1600 -> 3200
 
 Pipeline đọc query theo thứ tự đã khóa trong `query_selection.jsonl`. Sau mỗi batch 100
 query, pipeline dedupe A→B/B→A và dừng ở batch đầu tiên đạt ít nhất 100k unique pairs.
+
+Khi chạy trong terminal tương tác, lệnh hiển thị thanh tiến trình
+`Retrieval [###...] completed/max_queries (%) | session MM:SS`. Số `unique_pairs`
+chi tiết hơn nằm trong `progress.json` của thư mục `.partial`, cập nhật theo
+từng query batch.
 
 ```powershell
 uv run --locked --group semantic emlab build-hybrid-candidates `
@@ -448,3 +460,60 @@ uv run --locked ruff format --check .
 ```
 
 Không dùng held-out gold để chọn model, rule, threshold, query budget hoặc checkpoint.
+
+## Hybrid Bucketed v2 (mặc định cho run mới)
+
+Muốn chọn lại nhiều query từ toàn catalog, xem [runbook mở rộng query](expanded-query-runbook.md).
+Bộ query ngoài snapshot có manifest riêng và dùng qua `--query-set-dir`; config mới
+có `minimum_processed_queries` để không dừng sớm chỉ vì đã đủ số pair.
+
+Các lệnh v1 ở trên vẫn dùng được khi truyền rõ `--config` v1. V2 là mặc định của
+`build-hybrid-candidates`; tái sử dụng nguyên index đã publish, **không build lại index**.
+Dùng đúng snapshot đã pin trong index. Không chạy production job trong lúc sửa code.
+
+```powershell
+uv run --locked --group semantic emlab build-hybrid-candidates `
+  --snapshot-dir data/baseline/real_catalog_v0_published `
+  --index-dir data/indexes/catalog_hybrid_v1 `
+  --experiments-root data/experiments `
+  --run-id hybrid-bucketed-100k-v2 `
+  --config configs/experiments/catalog_hybrid_bucketed_candidates_100k_v2.json `
+  --attribute-rules configs/annotation/attribute_rules.v1.json `
+  --domain-config configs/domains/material_goods.json
+```
+
+Có thể dùng `--stop-after-queries 100` để dừng có checkpoint (`exit 2`), rồi chạy lại
+nguyên lệnh với `--resume` (bỏ `--stop-after-queries`). Không đổi snapshot, index,
+code, config, policy hoặc attribute rules trước khi resume. `progress.json` chứa số
+query/pair aggregate; CLI hiển thị `Retrieval` và `Selection` (bucket còn thiếu).
+
+Run chỉ publish nếu raw pool đạt tối thiểu 400.000 unique pairs và mọi bucket đủ quota,
+đúng 100.000 pair; tổng raw đủ nhưng thiếu bucket vẫn **fail**, không tự backfill.
+Nếu fail, kiểm tra aggregate tại
+`data/experiments/catalog_hybrid_bucketed_v2/hybrid-bucketed-100k-v2.partial/bucket_summary.json`;
+không chỉnh artifact trong `.partial`. Muốn đổi quota/target/query budget, tạo config
+version và run ID mới; không cần rebuild index.
+
+Output tại `data/experiments/catalog_hybrid_bucketed_v2/hybrid-bucketed-100k-v2/`
+gồm `candidate_pool.sqlite3` (IDs, evidence/feature/checkpoint),
+`pair_selection.jsonl` (bucket/feature bands/raw rank/priority), `bucket_summary.json`,
+`progress.json`, `hybrid_retrievals.jsonl` và handoff v1 chuẩn: `candidate_pairs.jsonl`,
+`pair_bundles.jsonl`, `retrieval_hits.jsonl`. Không đưa bucket vào schema gán nhãn;
+`label=null`, `label_status="unlabeled"`.
+
+```powershell
+uv run --locked emlab inspect-handoff `
+  --snapshot-dir data/baseline/real_catalog_v0_published `
+  --run-dir data/experiments/catalog_hybrid_bucketed_v2/hybrid-bucketed-100k-v2
+```
+
+Chỉ dùng run hoàn chỉnh sau khi preflight báo `PASS`. Bucket là sampling metadata,
+không phải nhãn match/non-match. Không dùng held-out gold để chọn bucket/threshold.
+
+**Lưu ý quota/cap đã hiệu chỉnh:** Snapshot hiện có 8.217 query, sau giới hạn 20
+query/company còn 6.597 query. Cap 10 pair/record chỉ cho tối đa 65.970 pair vì
+mỗi selected pair chứa ít nhất một query record: không thể đạt 100k. Vì vậy
+config chạy được đặt `max_selected_pairs_per_record=20` (giữ cap query=30,
+exact cluster=50, company pair=200). Luồng preflight chặn config không khả thi
+trước khi retrieval; cap 20 vẫn chưa đảm bảo quota từng bucket sẽ đủ. Đây là
+thay đổi có chủ đích so với bản plan cap 10, không nới cap âm thầm lúc chạy.

@@ -3,6 +3,8 @@ import json
 import os
 import re
 import sqlite3
+import time
+from collections.abc import Callable
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
@@ -98,6 +100,7 @@ def _run_retrieval(
     selection: list[dict],
     stop_after_queries: int | None,
     retriever_factory,
+    progress_callback: Callable[[int, int, float], None] | None = None,
 ) -> tuple[bool, int, int]:
     with closing(_open_results(partial / "results.sqlite3")) as results:
         stored = list(
@@ -114,6 +117,9 @@ def _run_retrieval(
         if unique >= config.minimum_unique_pairs:
             return False, len(retrievals), unique
         session = 0
+        started = time.monotonic()
+        if progress_callback is not None:
+            progress_callback(len(retrievals), len(selection), 0.0)
         with retriever_factory(index_dir, catalog_path, index_config, config) as retriever:
             for ordinal, item in enumerate(selection[len(stored) :], start=len(stored)):
                 if stop_after_queries is not None and session >= stop_after_queries:
@@ -127,6 +133,8 @@ def _run_retrieval(
                 retrievals.append(retrieval)
                 session += 1
                 completed = ordinal + 1
+                if progress_callback is not None:
+                    progress_callback(completed, len(selection), time.monotonic() - started)
                 if completed % config.query_batch_size == 0 or completed == len(selection):
                     unique = _unique_pairs(retrievals)
                     write_json(
@@ -194,6 +202,7 @@ def build_hybrid_candidates(
     resume: bool = False,
     stop_after_queries: int | None = None,
     retriever_factory=HybridRetriever,
+    progress_callback: Callable[[int, int, float], None] | None = None,
 ) -> dict:
     snapshot = Path(snapshot_dir).resolve()
     index_root = Path(index_dir).resolve()
@@ -225,6 +234,7 @@ def build_hybrid_candidates(
             selection,
             stop_after_queries,
             retriever_factory,
+            progress_callback,
         )
         if paused:
             return {

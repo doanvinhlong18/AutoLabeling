@@ -10,6 +10,8 @@
 - [Pool mở rộng30k](expanded-pool-30k.md).
 - [Full pipeline raw → candidate pairs](raw-to-candidate-pairs-runbook.md).
 - [Chạy ghép cặp Hybrid Semantic](semantic-retrieval-plan.md).
+- [Tạo lại bộ query lớn hơn cho Hybrid Bucketed v2](expanded-query-runbook.md).
+- [Chia bucket để tạo candidate pairs đủ khó](hard-candidate-bucketing-strategy.md).
 - [Workset/split](workset-10k.md).
 - [Reference mù](blind-reference-planning.md).
 - [Review store](annotation-review-store.md).

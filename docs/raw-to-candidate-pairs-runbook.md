@@ -47,7 +47,7 @@ $Baseline = Join-Path $RunRoot 'baseline-v1'
 $Model = Join-Path $RunRoot 'multilingual-e5-small-avx2'
 $Index = Join-Path $RunRoot 'hybrid-index-v1'
 $Experiments = Join-Path $RunRoot 'experiments'
-$RunId = 'hybrid-100k-v1'
+$RunId = 'hybrid-100k-v1' # Legacy v1 example below; v2 uses a separate run ID.
 $CandidateRun = Join-Path $Experiments "catalog_hybrid_semantic_v1\$RunId"
 ```
 
@@ -283,6 +283,13 @@ Artifact chính:
 └── manifest.json
 ```
 
+Khi chạy trong terminal tương tác, lệnh hiển thị hai thanh tiến trình nối tiếp:
+`Lexical [###...] completed/total records (%) | session MM:SS`, sau đó
+`Semantic [###...] completed/total records (%) | session MM:SS`. Các thanh chỉ hiển thị
+số đếm, không in dữ liệu record.
+Nếu output bị redirect (không phải TTY), thanh tiến trình tự tắt; khi đó theo dõi
+`progress.json` trong thư mục `.partial` (cập nhật theo checkpoint).
+
 ### 7.1 Pause/resume hybrid index
 
 `--stop-after-records` là số record xử lý trong invocation hiện tại.
@@ -362,6 +369,11 @@ uv run --locked --group semantic emlab build-hybrid-candidates `
 
 Pipeline đọc prefix của `query_selection.jsonl`, xử lý theo batch 100 query và dừng ở
 batch đầu tiên đạt ít nhất 100k unique pairs.
+
+Khi chạy trong terminal tương tác, lệnh hiển thị thanh tiến trình
+`Retrieval [###...] completed/max_queries (%) | session MM:SS`. Số `unique_pairs`
+chi tiết hơn nằm trong `progress.json` của thư mục `.partial`, cập nhật theo
+từng query batch.
 
 Nếu chạy hết `max_queries` mà chưa đạt target, run fail và không publish output hoàn
 chỉnh. Không coi similarity hoặc repeated names là nhãn match.
@@ -552,3 +564,33 @@ uv run --locked ruff format --check .
 
 Tài liệu chi tiết riêng cho semantic/index/candidate operation nằm tại
 [`semantic-retrieval-plan.md`](semantic-retrieval-plan.md).
+
+## Lộ trình v2 sau khi có baseline và hybrid index
+
+Để thay bộ query baseline bằng bộ 50k query mới, tiếp tục với
+[runbook mở rộng query](expanded-query-runbook.md). Bước này đọc lại catalog đã publish,
+giữ nguyên raw data/snapshot/index và tạo query set riêng.
+
+Các mục cũ phía trên minh họa v1 và vẫn chạy khi truyền config v1 tường minh. Với
+run bucketed mới, giữ nguyên `$Baseline`, `$Index`, `$Experiments` đã chuẩn bị ở
+các bước trên; **bỏ qua bước build index** nếu index đã publish/inspect thành công.
+
+```powershell
+$RunId = 'hybrid-bucketed-100k-v2'
+$CandidateRun = Join-Path $Experiments "catalog_hybrid_bucketed_v2\$RunId"
+uv run --locked --group semantic emlab build-hybrid-candidates `
+  --snapshot-dir $Baseline `
+  --index-dir $Index `
+  --experiments-root $Experiments `
+  --run-id $RunId `
+  --config configs/experiments/catalog_hybrid_bucketed_candidates_100k_v2.json `
+  --attribute-rules configs/annotation/attribute_rules.v1.json `
+  --domain-config configs/domains/material_goods.json
+uv run --locked emlab inspect-handoff --snapshot-dir $Baseline --run-dir $CandidateRun
+```
+
+Pause: thêm `--stop-after-queries 100`; resume: giữ nguyên mọi path/config và thêm
+`--resume` (bỏ `--stop-after-queries`). Theo dõi aggregate trong `.partial/progress.json`
+và `.partial/bucket_summary.json`. Nếu thiếu bucket dù raw pool đủ thì không publish;
+tăng query budget hoặc thay quota bằng config/run ID mới, không ép resume với config mới.
+Run v2 giữ pool SQLite và sidecar chọn pair, xuất đúng 100k pair chưa gán nhãn theo quota.

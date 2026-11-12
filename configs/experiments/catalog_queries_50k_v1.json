@@ -1,0 +1,6 @@
+{
+  "schema_version": "catalog_query_selection.v1",
+  "query_target": 50000,
+  "queries_per_company": 20,
+  "selection_seed": 20261111
+}

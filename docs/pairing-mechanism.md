@@ -68,3 +68,20 @@ semantic index.
 - `label = null`, `label_status = unlabeled`
 - self-pair và same-company pair bị cấm ở retrieval, dedupe và validator
 - CLI/error chỉ xuất aggregate, không in raw rows, tên hàng hay company ID
+
+## Hybrid Bucketed v2
+
+Query có thể lấy từ baseline hoặc query set versioned bên ngoài qua `--query-set-dir`.
+`build-catalog-queries` chọn lại từ toàn catalog, cân bằng company trong từng stratum,
+luân phiên 5 strata và lưu source lineage. Candidate config hỗ trợ
+`minimum_processed_queries` để bảo đảm xử lý nhiều query trước khi hoàn tất selection.
+Xem [hướng dẫn mở rộng query](expanded-query-runbook.md).
+
+Mặc định CLI mới dùng `catalog_hybrid_bucketed_candidates.v2` với index v1 đang có:
+không rebuild lexical/semantic index. V2 truy xuất top-250/query, gom raw pool ít nhất
+400k unordered pairs, gán feature quan sát được và chọn đúng 100k pair bằng quota/cap.
+Query luân phiên theo 5 stratum, tối đa 20 query/company. SQLite checkpoint và
+`pair_selection.jsonl` lưu rank/evidence, bucket, hash; không lưu raw names trong pool.
+`exact_signature_control` không phải nhãn MATCH. Mọi bucket vẫn là pair unlabeled.
+Nếu thiếu bucket, run fail dù tổng pair đủ; v1 top-RRF chỉ còn dùng bằng config v1 rõ ràng.
+Lệnh và resume/inspect: `docs/semantic-retrieval-plan.md`.

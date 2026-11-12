@@ -148,7 +148,7 @@ class HybridRetriever:
             fused = fuse_channels(
                 channels,
                 self.run_config.rrf_constant,
-                self.run_config.output_k,
+                getattr(self.run_config, "output_k", None) or self.run_config.raw_output_k,
             )
             scopes = self._target_scopes([item.entity_id for item in fused])
             candidates = [
@@ -165,7 +165,7 @@ class HybridRetriever:
                 query_entity_id=query_entity_id,
                 query_scope_id=scope_id,
                 method=self.run_config.method,
-                k=self.run_config.output_k,
+                k=getattr(self.run_config, "output_k", None) or self.run_config.raw_output_k,
                 channel_hit_counts={name: len(hits) for name, hits in channels.items()},
                 candidates=candidates,
             )

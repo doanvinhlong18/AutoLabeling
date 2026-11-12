@@ -3,15 +3,25 @@ import json
 import os
 import shutil
 import sqlite3
+import time
+from collections.abc import Callable
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
 from entity_matching.catalog.source import digest_file, encoded, read_only
-from entity_matching.lexical.index import build_lexical_index, verify_lexical_index
+from entity_matching.lexical.index import (
+    LexicalIndexError,
+    build_lexical_index,
+    verify_lexical_index,
+)
 from entity_matching.lexical.pipeline import read_snapshot
 from entity_matching.semantic.contracts import HybridIndexConfig, HybridIndexLock
-from entity_matching.semantic.model import SentenceEncoder, verify_semantic_model
+from entity_matching.semantic.model import (
+    SemanticModelError,
+    SentenceEncoder,
+    verify_semantic_model,
+)
 
 INDEX_SCHEMA = "catalog_hybrid_index_artifact.v1"
 SEMANTIC_INDEX_NAME = "semantic.usearch"
@@ -123,17 +133,21 @@ def _build_semantic(
     config: HybridIndexConfig,
     stop_after_records: int | None,
     encoder_factory,
+    progress_callback: Callable[[int, int, float], None] | None = None,
 ) -> tuple[bool, int, int]:
     index_path = partial / SEMANTIC_INDEX_NAME
     index = _load_or_create_index(index_path, config)
     completed = len(index)
     encoder = encoder_factory(partial / MODEL_DIRECTORY, config.model)
     session = 0
+    started = time.monotonic()
     checkpoint_at = completed + config.checkpoint_records
     with closing(read_only(catalog_path)) as catalog:
         total = _catalog_shape(catalog)
         if completed > total:
             raise HybridIndexError("Semantic index contains more keys than the catalog")
+        if progress_callback is not None:
+            progress_callback(completed, total, 0.0)
         cursor = catalog.execute(
             "SELECT rowid,semantic_text FROM records WHERE rowid>? ORDER BY rowid",
             (completed,),
@@ -169,6 +183,8 @@ def _build_semantic(
                 raise HybridIndexError("Semantic index insertion failed") from None
             completed += len(rows)
             session += len(rows)
+            if progress_callback is not None:
+                progress_callback(completed, total, time.monotonic() - started)
             if completed >= checkpoint_at:
                 _save_index(index, index_path)
                 _write_json(
@@ -193,6 +209,8 @@ def build_hybrid_index(
     resume: bool = False,
     stop_after_records: int | None = None,
     encoder_factory=SentenceEncoder,
+    lexical_progress_callback: Callable[[int, int, float], None] | None = None,
+    progress_callback: Callable[[int, int, float], None] | None = None,
 ) -> dict:
     snapshot = Path(snapshot_dir).resolve()
     final = Path(output).resolve()
@@ -218,6 +236,7 @@ def build_hybrid_index(
                 partial,
                 config.lexical,
                 expected_catalog_sha256=source_lock.catalog_sha256,
+                progress_callback=lexical_progress_callback,
             )
         paused, indexed, total = _build_semantic(
             catalog_path,
@@ -225,6 +244,7 @@ def build_hybrid_index(
             config,
             stop_after_records,
             encoder_factory,
+            progress_callback,
         )
         if paused:
             return {"status": "paused", "indexed_records": indexed, "total_records": total}
@@ -257,9 +277,25 @@ def build_hybrid_index(
         )
         os.rename(partial, final)
         return {"status": "complete", "records": total, "dimension": config.model.dimension}
-    except Exception as error:
-        if isinstance(error, HybridIndexError):
-            raise
+    except HybridIndexError:
+        raise
+    except LexicalIndexError as error:
+        raise HybridIndexError(f"Lexical index failed: {error}") from None
+    except SemanticModelError as error:
+        raise HybridIndexError(f"Semantic model failed: {error}") from None
+    except OSError:
+        raise HybridIndexError(
+            "Hybrid index filesystem operation failed; check free space and output permissions"
+        ) from None
+    except (
+        ImportError,
+        KeyError,
+        RuntimeError,
+        TypeError,
+        ValueError,
+        sqlite3.Error,
+        shutil.Error,
+    ):
         raise HybridIndexError("Hybrid index build failed; no complete index published") from None
 
 

@@ -531,3 +531,78 @@ def test_candidate_run_does_not_publish_below_target(fabricated, tmp_path):
     namespace = experiments / "catalog_hybrid_semantic_v1"
     assert not (namespace / "below-target").exists()
     assert (namespace / "below-target.partial" / "failure.json").is_file()
+
+
+def test_progress_callbacks_report_counts_only(fabricated, tmp_path):
+    snapshot, model = fabricated
+    index = tmp_path / "hybrid-index"
+    events: list[tuple[int, int]] = []
+    lexical_events: list[tuple[int, int]] = []
+
+    def record(completed, total, session_seconds):
+        assert session_seconds >= 0.0
+        events.append((completed, total))
+
+    paused = build_hybrid_index(
+        snapshot,
+        model,
+        index,
+        index_config(),
+        stop_after_records=2,
+        encoder_factory=FakeEncoder,
+        lexical_progress_callback=lambda completed, total, _seconds: lexical_events.append(
+            (completed, total)
+        ),
+        progress_callback=record,
+    )
+    assert paused["status"] == "paused"
+    assert lexical_events == [(0, 6), (6, 6)]
+    assert events == [(0, 6), (2, 6)]
+    events.clear()
+    completed = build_hybrid_index(
+        snapshot,
+        model,
+        index,
+        index_config(),
+        resume=True,
+        encoder_factory=FakeEncoder,
+        progress_callback=record,
+    )
+    assert completed["status"] == "complete"
+    assert events[0] == (2, 6)
+    assert events[-1] == (6, 6)
+    assert [item[0] for item in events] == sorted({item[0] for item in events})
+
+    def retriever_factory(index_dir, catalog_path, index_settings, run_settings):
+        return HybridRetriever(
+            index_dir,
+            catalog_path,
+            index_settings,
+            run_settings,
+            encoder_factory=FakeEncoder,
+        )
+
+    policy = DomainPolicy(
+        policy_version="fabricated.v1",
+        domain="material_goods",
+        task_type="identity_matching",
+        identity_level="sellable_sku",
+        provisional=False,
+    )
+    events.clear()
+    report = build_hybrid_candidates(
+        snapshot,
+        index,
+        tmp_path / "experiments",
+        "fabricated-progress",
+        run_config(),
+        policy,
+        retriever_factory=retriever_factory,
+        progress_callback=record,
+    )
+    assert report["status"] == "complete"
+    assert events[0] == (0, 4)
+    assert all(total == 4 for _completed, total in events)
+    counts = [item[0] for item in events]
+    assert counts == sorted(counts)
+    assert counts[-1] >= 1
