@@ -14,12 +14,10 @@ nội dung của các thư mục này. `<run-id>` là tên riêng của mỗi l�
 | `data/experiments/catalog_hybrid_bucketed_v2/<run-id>/` | Output mặc định của `build-hybrid-candidates` với config bucketed v2 trên `longdv`; chứa candidate pairs và pair bundles. | `longdv` |
 | `data/experiments/catalog_hybrid_semantic_v1/<run-id>/` | Output của `build-hybrid-candidates` với config hybrid v1 (không bucketed). | `longdv` |
 | `data/experiments/cluster_feasibility_v1/<run-id>/` | Báo cáo/nghiên cứu khả thi cluster, không phải bộ cặp đã ghép. Hiện có các run `sample-20261112-a` và `sample-20261112-probes8`. | `experiment/cluster-aware-pair-generation` |
-| `data/experiments/cluster_candidates_v1/<run-id>/` | Output **mặc định** của `build-cluster-candidates`: `candidate_pairs.jsonl` (cặp gọn, chưa gán nhãn), `pair_bundles.jsonl` (cặp kèm evidence), retrieval và metrics. Chưa có run trong thư mục này lúc lập tài liệu. | `experiment/cluster-aware-pair-generation` |
+| `data/experiments/cluster_candidates_v1/<run-id>/` | Output **mặc định** của `build-cluster-candidates`: `clusters/<cluster-id>.usearch` là index riêng từng cluster; cùng run có `candidate_pairs.jsonl`, `pair_bundles.jsonl`, retrieval và metrics. Index được tạo trong `<run-id>.partial/` rồi publish cùng run, không nằm trong `data/indexes/`. Chưa có run trong thư mục này lúc lập tài liệu. | `experiment/cluster-aware-pair-generation` |
 | `artifacts/` | Các run, log, báo cáo thử nghiệm và output tùy chọn; không mặc định là output của mọi pipeline. Runbook raw-to-pairs hướng dẫn đặt root mới ở đây vì `build-baseline` từ chối output trong `data/`. | Có thể dùng trên cả hai nhánh; phải đặt tên root riêng |
-| `artifacts/codex-cluster-aware-20261113/` | Thư mục riêng đã tạo để tránh ghi đè output longdv; hiện rỗng. **Lệnh cluster không tự động ghi vào đây.** | Dự kiến cho `experiment/cluster-aware-pair-generation` |
+| `artifacts/codex-cluster-aware-20261113/` | Thư mục rỗng dành riêng cho audit/log nếu cần; **không phải nơi lưu index hay candidate pairs của pipeline cluster**. Lệnh cluster không tự động ghi vào đây. | Dự kiến cho `experiment/cluster-aware-pair-generation` |
 
 Với output ghép cặp, thư mục `<run-id>.partial/` là run chưa hoàn tất;
 `<run-id>/` là run đã publish. Không dùng lại run ID hoặc ghi đè run có sẵn.
-Nếu muốn tách output cluster khỏi toàn bộ `data/experiments/`, truyền
-`--experiments-root artifacts/codex-cluster-aware-20261113/experiments`;
-lệnh sẽ tạo thêm `cluster_candidates_v1/<run-id>/` bên dưới root đó.
+Index cluster và candidate pairs nằm cùng một run trong `data/experiments/cluster_candidates_v1/` theo mặc định. Chỉ đổi vị trí bằng `--experiments-root` khi chủ động chọn root output khác.
