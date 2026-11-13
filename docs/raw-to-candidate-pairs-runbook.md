@@ -24,7 +24,7 @@ evaluation bằng gold hoặc serving**.
 Raw input hiện tại:
 
 ```text
-D:\My Space\Work\crawl-data\data\20261019T111505Z_df67065c
+raw_data/20261019T111505Z_df67065c
 ```
 
 Raw folder phải giữ bất biến và gồm các source artifact như `manifest.json`,
@@ -41,7 +41,7 @@ Mở PowerShell tại repository root:
 ```powershell
 Set-Location D:\Work\EntityMatchingLab
 
-$Raw = 'D:\My Space\Work\crawl-data\data\20261019T111505Z_df67065c'
+$Raw = 'raw_data/20261019T111505Z_df67065c'
 $RunRoot = 'artifacts\raw-to-pairs-20261110'
 $Baseline = Join-Path $RunRoot 'baseline-v1'
 $Model = Join-Path $RunRoot 'multilingual-e5-small-avx2'
