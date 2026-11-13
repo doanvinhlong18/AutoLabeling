@@ -11,5 +11,5 @@
   "queries_per_company": 200,
   "checkpoint_queries": 100,
   "batch_size": 2000,
-  "dataset_dir": "data/20261019T111505Z_df67065c"
+  "dataset_dir": "raw_data/20261019T111505Z_df67065c"
 }

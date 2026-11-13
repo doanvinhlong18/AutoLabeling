@@ -18,22 +18,22 @@ The operational audit is [CHECKPOINTS.md](https://github.com/doanvinhlong18/Auto
 Run from the EntityMatchingLab root after `uv sync --locked`:
 
 ```powershell
-uv run --locked emlab inspect-catalog --dataset-dir "D:\My Space\Work\crawl-data\data\20261019T111505Z_df67065c"
+uv run --locked emlab inspect-catalog --dataset-dir "raw_data/20261019T111505Z_df67065c"
 
 uv run --locked emlab build-baseline `
-  --dataset-dir "D:\My Space\Work\crawl-data\data\20261019T111505Z_df67065c" `
-  --output data/baseline/real_catalog_v0 `
+  --dataset-dir "raw_data/20261019T111505Z_df67065c" `
+  --output artifacts/baseline/real_catalog_v0 `
   --config configs/baselines/catalog_v0.json `
   --domain-config configs/domains/material_goods.json `
   --stop-after-queries 100
 
 uv run --locked emlab build-baseline `
-  --dataset-dir "D:\My Space\Work\crawl-data\data\20261019T111505Z_df67065c" `
-  --output data/baseline/real_catalog_v0 --resume --stop-after-queries 1000
+  --dataset-dir "raw_data/20261019T111505Z_df67065c" `
+  --output artifacts/baseline/real_catalog_v0 --resume --stop-after-queries 1000
 
 uv run --locked emlab build-baseline `
-  --dataset-dir "D:\My Space\Work\crawl-data\data\20261019T111505Z_df67065c" `
-  --output data/baseline/real_catalog_v0 --resume
+  --dataset-dir "raw_data/20261019T111505Z_df67065c" `
+  --output artifacts/baseline/real_catalog_v0 --resume
 ```
 
 Exit 0 = complete build or successful preflight; exit 2 = deliberately paused build,

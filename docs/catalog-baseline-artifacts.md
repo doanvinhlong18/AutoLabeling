@@ -31,7 +31,7 @@ precision/recall hay model đã huấn luyện trong các file này.
 ## 2. Phân biệt ba thư mục data hiện có
 
 ```text
-D:\My Space\Work\crawl-data\data\
+raw_data/
 └── 20261019T111505Z_df67065c\           Nguồn clone: 4 file, khoảng 1,824 GB
 
 D:\Work\EntityMatchingLab\data\baseline\
@@ -86,7 +86,7 @@ lệch nhỏ ở lịch sử benchmark, không phải một corpus khác.
 Các file trong mục này nằm ở:
 
 ```text
-D:\My Space\Work\crawl-data\data\20261019T111505Z_df67065c\
+raw_data/20261019T111505Z_df67065c\
 ```
 
 | File | Dung lượng | Nội dung và mục đích |

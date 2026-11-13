@@ -33,3 +33,5 @@ mlartifacts/
 *.sqlite3
 
 /data
+
+/raw_data
