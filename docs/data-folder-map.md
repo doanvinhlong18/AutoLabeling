@@ -1,23 +1,19 @@
 # Bản đồ thư mục dữ liệu và output
 
-Các đường dẫn dưới đây tính từ gốc repository. `data/`, `artifacts/` và
-`models/` và `raw_data/` đều bị Git ignore: chuyển nhánh Git **không** chuyển, xóa hay tách
-nội dung của các thư mục này. `<run-id>` là tên riêng của mỗi lần chạy.
+Các đường dẫn dưới đây tính từ gốc repository. `data/` và `models/` bị Git ignore; chuyển nhánh Git **không** chuyển hoặc xóa nội dung của chúng. `<run-id>` là tên riêng của mỗi lần chạy.
 
-| Thư mục | Lưu gì / để làm gì | Nhánh sử dụng |
-| --- | --- | --- |
-| `raw_data/20261019T111505Z_df67065c/` | Input thô, bất biến; dùng để tạo baseline. Không ghi output vào đây. | `longdv` và `experiment/cluster-aware-pair-generation` khi cần build lại baseline |
-| `data/baseline/real_catalog_v0_published/` | Snapshot catalog đã publish; input cho hybrid index và các lần ghép cặp. Có cả candidate pairs baseline trong snapshot, **không** phải output của cluster experiment. | Dùng chung: `longdv`, `experiment/cluster-aware-pair-generation` |
-| `data/baseline/real_catalog_v0.partial/` | Dữ liệu/checkpoint của baseline chưa publish; không dùng thay snapshot published. | Baseline build trên `longdv` (có sẵn trên ổ đĩa, không theo nhánh Git) |
-| `models/multilingual-e5-small-avx2/` | Model semantic đã chuẩn bị; input cho index/retrieval. | Dùng chung: `longdv`, `experiment/cluster-aware-pair-generation` |
-| `data/indexes/catalog_hybrid_v1/` | Hybrid index của catalog; input cho các lệnh sinh candidate pairs. Thư mục `semantic_model/` bên trong gắn với model đã dùng. | Dùng chung: `longdv`, `experiment/cluster-aware-pair-generation` |
-| `data/experiments/catalog_hybrid_bucketed_v2/<run-id>/` | Output mặc định của `build-hybrid-candidates` với config bucketed v2 trên `longdv`; chứa candidate pairs và pair bundles. | `longdv` |
-| `data/experiments/catalog_hybrid_semantic_v1/<run-id>/` | Output của `build-hybrid-candidates` với config hybrid v1 (không bucketed). | `longdv` |
-| `data/experiments/cluster_feasibility_v1/<run-id>/` | Báo cáo/nghiên cứu khả thi cluster, không phải bộ cặp đã ghép. Hiện có các run `sample-20261112-a` và `sample-20261112-probes8`. | `experiment/cluster-aware-pair-generation` |
-| `data/experiments/cluster_candidates_v1/<run-id>/` | Output **mặc định** của `build-cluster-candidates`: `clusters/<cluster-id>.usearch` là index riêng từng cluster; cùng run có `candidate_pairs.jsonl`, `pair_bundles.jsonl`, retrieval và metrics. Index được tạo trong `<run-id>.partial/` rồi publish cùng run, không nằm trong `data/indexes/`. Chưa có run trong thư mục này lúc lập tài liệu. | `experiment/cluster-aware-pair-generation` |
-| `artifacts/` | Các run, log, báo cáo thử nghiệm và output tùy chọn; không mặc định là output của mọi pipeline. Runbook raw-to-pairs hướng dẫn đặt root mới ở đây vì `build-baseline` từ chối output trong `data/`. | Có thể dùng trên cả hai nhánh; phải đặt tên root riêng |
-| `artifacts/codex-cluster-aware-20261113/` | Thư mục rỗng dành riêng cho audit/log nếu cần; **không phải nơi lưu index hay candidate pairs của pipeline cluster**. Lệnh cluster không tự động ghi vào đây. | Dự kiến cho `experiment/cluster-aware-pair-generation` |
+| Thư mục | Vai trò trong luồng chọn đại diện |
+| --- | --- |
+| `data/baseline/real_catalog_v0_published/` | Snapshot catalog đã publish (`catalog.sqlite3`); nguồn đọc-only cho index và chọn đại diện. Không lấy dữ liệu từ `configs/experiments/`. |
+| `models/multilingual-e5-small-avx2/` | Model ONNX đã chuẩn bị để build index khi cần; pipeline đại diện dùng bản model đã pin trong index để encode lại tên chuẩn hóa thành float32. |
+| `data/indexes/catalog_hybrid_v1/` | Hybrid index đã publish, phải khớp snapshot/scope; chứa `semantic_model/` đã pin. Dùng cho preflight/model và retrieval tùy chọn, **không lấy vector i8 để chia cụm**. |
+| `configs/experiments/catalog_hybrid_index_v1.json`, `configs/experiments/representatives_v2.json` | Cấu hình versioned cho index và đại diện; **không chứa dữ liệu đầu vào**. Config đại diện hiện giới hạn 500.000 dòng, 128 cụm, tối đa 50.000 đại diện. |
+| `data/representatives/runs/<run-id>/` | Output `build-representatives`: `representatives.jsonl`, `clusters.jsonl`, `lineage.sqlite3` (input, đặc trưng, vector float32 mới, assignment), `metrics.json`, `config.json`, `manifest.json`. `<run-id>.partial/` là checkpoint chưa publish; không phải master đã xác nhận nghiệp vụ. |
 
-Với output ghép cặp, thư mục `<run-id>.partial/` là run chưa hoàn tất;
-`<run-id>/` là run đã publish. Không dùng lại run ID hoặc ghi đè run có sẵn.
-Index cluster và candidate pairs nằm cùng một run trong `data/experiments/cluster_candidates_v1/` theo mặc định. Chỉ đổi vị trí bằng `--experiments-root` khi chủ động chọn root output khác.
+Với output đại diện, `<run-id>.partial/` là run chưa hoàn tất; `<run-id>/` là run đã publish. Không dùng lại run ID hoặc ghi đè run có sẵn.
+
+## Luồng chọn đại diện v2
+
+`catalog.sqlite3` (snapshot bất biến) + model ONNX -> kiểm tra hoặc build hybrid index (chỉ build mới khi cần) -> preflight -> `build-representatives` đọc snapshot, trích xuất tín hiệu token/số/mã/đơn vị, encode tên thành float32 mới, fit/gán cụm theo vector tên và chọn đại diện theo quota + tín hiệu đặc trưng. Không có lệnh chia cụm riêng; đặc trưng số/mã/đơn vị **chưa dùng để gán cụm**.
+
+Dùng `data/indexes/catalog_hybrid_v1/` nếu đã verify; không build đè. Run lịch sử `pilot-v2-500k-50k-fixed` dùng 64 cụm; config hiện tại là 128 cụm và cần run ID mới. Lệnh PowerShell từng bước: `docs/BAO_CAO_GIAI_DOAN_CHON_DAI_DIEN.md` mục 8.

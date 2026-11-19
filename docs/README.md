@@ -9,6 +9,8 @@
 - [Công cụ thuộc tính xác định](deterministic-attribute-tools.md).
 - [Pool mở rộng30k](expanded-pool-30k.md).
 - [Full pipeline raw → candidate pairs](raw-to-candidate-pairs-runbook.md).
+- [Danh mục đại diện trước ghép cặp](representative-catalog.md).
+- [Báo cáo kỹ thuật phase chọn đại diện 500k → 50k](BAO_CAO_GIAI_DOAN_CHON_DAI_DIEN.md).
 - [Chạy ghép cặp Hybrid Semantic](semantic-retrieval-plan.md).
 - [Tạo lại bộ query lớn hơn cho Hybrid Bucketed v2](expanded-query-runbook.md).
 - [Chia bucket để tạo candidate pairs đủ khó](hard-candidate-bucketing-strategy.md).

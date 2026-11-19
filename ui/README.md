@@ -6,7 +6,7 @@
 uv run --locked emlab serve-data --data-dir data --port 8787
 ```
 
-Mở `http://127.0.0.1:8787`. Web này đọc dữ liệu thật, không demo fallback,
+Dashboard đại diện chạy riêng bằng `uv run --locked emlab serve-representatives --runs-dir data/representatives/runs --port 8788`, mở `http://127.0.0.1:8788`. Nó hiển thị aggregate và danh sách đại diện phân trang; tên và ID nguồn được che mặc định, chỉ hiện khi bật tùy chọn. Không có màn duyệt dữ liệu cũ. Mở `http://127.0.0.1:8787` để dùng Data Explorer độc lập. Web này đọc dữ liệu thật, không demo fallback,
 không yêu cầu chọn/upload file. Xem [WEB.md](WEB.md).
 Phần còn lại của tài liệu này chỉ mô tả **bản HTML offline cũ**.
 

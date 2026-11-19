@@ -31,7 +31,7 @@ The repository was clean at inspection. HEAD on `longdv` was
 Run:
 
 ```powershell
-uv run --locked emlab preflight-cluster-candidates `
+uv run --locked --group semantic emlab preflight-representatives `
   --snapshot-dir data/baseline/real_catalog_v0_published `
   --index-dir data/indexes/catalog_hybrid_v1
 ```
@@ -42,17 +42,10 @@ count, and a feasible configuration budget without writing source artifacts.
 Observed locally: ready, 2,224,014 records, 7,186 scopes, cosine/i8 index,
 384 dimensions. These are input checks, **not** generated-pair results.
 
-## Remaining full-run blocker
+## Current phase
 
-The USEARCH index supplies stored i8 vectors by stable rowid, not a separately
-versioned original float32 embedding matrix. The feasibility study in
-`clustering-feasibility.md` evaluates these quantized vectors on a sample.
-Full-catalog partition memory and 500K accepted pairs are not yet measured.
-Clustering does not guarantee fewer queries or more relevant matches; no
-held-out labels were used to choose the algorithm.
-
-An opt-in generator with bounded local indexes, checkpointed deduplication,
-existing cross-scope handoff contracts and per-run metrics is implemented.
-The full-catalog run remains blocked by low available memory; see
-`experiment-run-report.md`. Keep generated artifacts out of Git; do not
-benchmark or instrument `master`.
+The former cluster-local candidate experiment has been removed from this branch.
+For the current representative selection, see `docs/representative-catalog.md`.
+The published i8 vectors are not original float embeddings. A bounded pilot does
+not validate whole-catalog selection quality or runtime. No held-out labels were
+used to choose parameters.

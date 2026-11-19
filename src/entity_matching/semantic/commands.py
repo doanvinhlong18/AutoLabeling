@@ -14,11 +14,6 @@ from entity_matching.catalog.query_selection import (
 )
 from entity_matching.config import ConfigurationError, load_domain_policy, read_config
 from entity_matching.semantic.bucketed import build_bucketed_candidates
-from entity_matching.semantic.cluster_preflight import (
-    ClusterExperimentConfig,
-    ClusterPreflightError,
-    preflight_cluster_experiment,
-)
 from entity_matching.semantic.contracts import (
     HybridBucketedCandidateConfig,
     HybridCandidateConfig,
@@ -66,95 +61,6 @@ class _ProgressRenderer:
 
 
 def register_semantic_commands(app: typer.Typer) -> None:
-    @app.command("preflight-cluster-candidates")
-    def preflight_cluster_candidates_command(
-        snapshot_dir: Annotated[Path, typer.Option()],
-        index_dir: Annotated[Path, typer.Option()],
-        config: Annotated[Path, typer.Option()] = Path(
-            "configs/experiments/cluster_candidates_500k_v1.json"
-        ),
-        domain_config: Annotated[Path, typer.Option()] = Path(
-            "configs/domains/material_goods.json"
-        ),
-    ) -> None:
-        """Read-only eligibility check; does not build clusters or candidate pairs."""
-        try:
-            report = preflight_cluster_experiment(
-                snapshot_dir,
-                index_dir,
-                load_domain_policy(domain_config),
-                read_config(config, ClusterExperimentConfig),
-            )
-        except (ConfigurationError, ClusterPreflightError):
-            typer.echo("Error: Cluster experiment preflight failed", err=True)
-            raise typer.Exit(code=1) from None
-        typer.echo(json.dumps(report, indent=2))
-    @app.command("build-cluster-candidates")
-    def build_cluster_candidates_command(
-        snapshot_dir: Annotated[Path, typer.Option()],
-        index_dir: Annotated[Path, typer.Option()],
-        run_id: Annotated[str, typer.Option()],
-        experiments_root: Annotated[Path, typer.Option()] = Path(
-            "data/experiments/cluster_candidates_v1"
-        ),
-        config: Annotated[Path, typer.Option()] = Path(
-            "configs/experiments/cluster_candidates_500k_v1.json"
-        ),
-        domain_config: Annotated[Path, typer.Option()] = Path(
-            "configs/domains/material_goods.json"
-        ),
-        resume: Annotated[bool, typer.Option()] = False,
-    ) -> None:
-        """Build isolated unlabeled cluster-local candidates; never change the baseline."""
-        try:
-            from entity_matching.semantic.cluster_candidates import run_cluster_candidates
-            report = run_cluster_candidates(
-                snapshot_dir,
-                index_dir,
-                experiments_root,
-                run_id,
-                load_domain_policy(domain_config),
-                read_config(config, ClusterExperimentConfig),
-                resume=resume,
-            )
-        except (ConfigurationError, ClusterPreflightError):
-            typer.echo("Error: Cluster candidate run failed; inspect checkpoint and sanitized events", err=True)
-            raise typer.Exit(code=1) from None
-        typer.echo(json.dumps(report, indent=2))
-    @app.command("study-cluster-feasibility")
-    def study_cluster_feasibility_command(
-        snapshot_dir: Annotated[Path, typer.Option()],
-        index_dir: Annotated[Path, typer.Option()],
-        output: Annotated[Path, typer.Option()],
-        config: Annotated[Path, typer.Option()] = Path(
-            "configs/experiments/cluster_candidates_500k_v1.json"
-        ),
-        study_config: Annotated[Path, typer.Option()] = Path(
-            "configs/experiments/cluster_feasibility_v1.json"
-        ),
-        domain_config: Annotated[Path, typer.Option()] = Path(
-            "configs/domains/material_goods.json"
-        ),
-    ) -> None:
-        """Evaluate sampled quantized vectors; never modify the existing index."""
-        try:
-            from entity_matching.semantic.cluster_study import (
-                ClusterStudyConfig,
-                study_cluster_feasibility,
-            )
-            report = study_cluster_feasibility(
-                snapshot_dir,
-                index_dir,
-                load_domain_policy(domain_config),
-                read_config(config, ClusterExperimentConfig),
-                read_config(study_config, ClusterStudyConfig),
-                output,
-            )
-        except (ConfigurationError, ClusterPreflightError, ImportError, OSError, ValueError):
-            typer.echo("Error: Cluster feasibility study failed", err=True)
-            raise typer.Exit(code=1) from None
-        typer.echo(json.dumps(report, indent=2))
-
     @app.command("build-catalog-queries")
     def build_queries_command(
         snapshot_dir: Annotated[Path, typer.Option()],

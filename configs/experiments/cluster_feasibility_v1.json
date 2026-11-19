@@ -1,9 +1,0 @@
-{
-  "schema_version": "cluster_feasibility.v1",
-  "sample_size": 8192,
-  "cluster_count": 64,
-  "iterations": 5,
-  "neighbor_count": 10,
-  "probe_count": 2,
-  "seed": 20261112
-}

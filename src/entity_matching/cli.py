@@ -18,6 +18,7 @@ from entity_matching.config import (
 )
 from entity_matching.ingestion.inspection import InspectionError, inspect_source
 from entity_matching.lexical.report_commands import register_reporting_commands
+from entity_matching.representatives.commands import register_representative_commands
 from entity_matching.semantic.commands import register_semantic_commands
 
 app = typer.Typer(
@@ -29,6 +30,7 @@ register_reference_commands(app)
 register_expansion_commands(app)
 register_job_commands(app)
 register_semantic_commands(app)
+register_representative_commands(app)
 
 
 @app.command("smoke-hhtech")
