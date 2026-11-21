@@ -4,6 +4,12 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 /.local-tests/
+/.local-reports/
+/test-results/
+/playwright-report/
+/coverage/
+.coverage.*
+coverage.xml
 .coverage
 htmlcov/
 dist/
@@ -22,6 +28,12 @@ build/
 *~
 data/
 artifacts/
+# Historical run reports stay available locally, outside the Git index.
+/docs/catalog-baseline-artifacts.md
+/docs/catalog-baseline-results.md
+/docs/candidate-pool-readiness.md
+/docs/lexical-report-integration.md
+/docs/audit-silver-and-shortlist-2026-11-16.md
 models/
 logs/
 nhatky/*

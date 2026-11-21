@@ -109,9 +109,11 @@ Empty-token/no-hit queries are abstentions, never negative labels.
 
 ## Artifacts and resume
 
-For a file-by-file Vietnamese guide, sizes and which result files to open first,
-see [catalog-baseline-artifacts.md](catalog-baseline-artifacts.md). It distinguishes
-source data, published output and the preserved failed attempt.
+Start with `manifest.json`, `run_summary.json` and `dataset_qa.json` for a
+complete published output. `candidate_pairs.jsonl` contains compact candidate
+references; `pair_bundles.jsonl` adds source evidence; `retrieval_hits.jsonl` keeps
+directed query hits. Source data and preserved `.partial` attempts remain separate.
+Run inventories, file sizes and observed execution reports stay local.
 
 Prepared output includes source/config/policy locks, an ingest manifest, protected
 `catalog.sqlite3`, dispositions/context/quality/normalized/evidence JSONL sidecars,
@@ -146,9 +148,9 @@ no broken record/evidence references, no unsupported evidence assertions, and fu
 count/hash reconciliation. Fixtures are fabricated only for software tests; they are
 not part of the business dataset. Existing invoice CLI behavior is regression-tested.
 
-`CHECKPOINTS.md` records CP00-CP08, commands/exit codes, expected versus observed,
-failures/corrections, hashes, timing/resources and NOT_RUN reasons. Historical entries
-are append-only; progress is updated only from observed checks.
+Execution audits stay in Git-ignored local reports or daily journals. Record
+commands/exit codes, expected versus observed behavior, failures, hashes and
+NOT_RUN reasons there; update progress only from observed checks.
 
 Reports measure corpus/queries/hits/pairs, no-hit rate, evidence availability,
 company-size coverage, runtime, peak process memory and output disk. They do not

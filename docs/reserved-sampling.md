@@ -19,28 +19,16 @@ hoặc claim identity-disjoint. Model outputs cũ không được dùng làm gro
 - Inspector replay từ exact inputs/config/links trước khi dùng plan. JSON chứa record
   references ở local storage; public report chỉ aggregate counts/hashes.
 
-## Lượt planning thật trên pilot
+## Cấu hình pilot và giới hạn
 
-Config `configs/annotation/reserved_pilot_sampling.draft.json`: 200 train, 300 development,
-50 held-out **candidate pairs**; đây không phải allocation cuối của 10k resolved gold.
+`configs/annotation/reserved_pilot_sampling.draft.json` mô tả quota candidate
+cho pilot; đây không phải allocation cuối của resolved gold. Trước publication
+phải dùng full source/handoff verifier và kiểm approval/evidence/purpose.
+Form blind không xóa exposure lịch sử nếu reviewer đã thấy proposal.
 
-`artifacts/g02-reserved-pilot-2026-10-29/report.json` ghi nhận:
-
-- 4.801 cặp trong frame, 90 components.
-- Giữ 1.715 record reservations hiện có, tương ứng 29 development components.
-- Chọn đúng 200/300/50 candidates; replay PASS_PLANNING_ONLY.
-- Hashes nguồn trước/sau khớp; 0 API calls, không đổi source/calibration artifacts.
-
-Source integrity của lượt này chỉ revalidate contracts/file hashes; trước publication
-thật phải dùng full source/handoff verifier và kiểm approval/evidence/purpose. Old dev
-exposure vẫn phải giữ; form blind không xóa exposure lịch sử nếu reviewer đã thấy proposal.
-
-## G02 còn mở
-
-Full annotation pool lớn hơn 4.801, targets class/hard/slices, final allocations và
-freeze release split chưa hoàn tất. Pilot config chỉ giúp lập kế hoạch 300-cặp development;
-không authorize human labeling hoặc phát hành test dưới policy chưa được khóa.
-Candidate expansion cần retrieval config/run mới, không sửa run pilot đã publish.
+Mở rộng pool bằng [run mới](expanded-pool-30k.md), rồi replay grouping,
+reservations và sampling. Không sửa run pilot đã publish hoặc tự cấp quyền
+human labeling/release từ một config draft.
 
 ## Kiểm chứng
 

@@ -37,4 +37,4 @@ Các batch sau phải giữ purpose assignments của frame đã freeze, pin ver
 
 ## Kiểm chứng
 
-30 fabricated tests: disjoint cả hai phía, shared record đổi vai left/right, link/giant components, permutation stability, exact selected counts/stratum denominators, quota failure, context/record/source/policy drift, forbidden labels, nested mutation, plan tamper/replay và sanitized errors. Full suite tại mốc planner: 577 passed, 1 Windows symlink skip; exact security test đã có Linux evidence riêng.
+30 fabricated tests: disjoint cả hai phía, shared record đổi vai left/right, link/giant components, permutation stability, exact selected counts/stratum denominators, quota failure, context/record/source/policy drift, forbidden labels, nested mutation, plan tamper/replay và sanitized errors. Báo cáo từng lần chạy và giới hạn môi trường chỉ lưu local.

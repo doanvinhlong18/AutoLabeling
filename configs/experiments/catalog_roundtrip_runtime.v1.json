@@ -1,0 +1,6 @@
+{
+  "schema_version": "catalog_roundtrip_runtime.v1",
+  "workers": 2,
+  "sqlite_mmap_mib": 1024,
+  "sqlite_cache_kib": 65536
+}

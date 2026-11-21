@@ -1,0 +1,6 @@
+{
+  "schema_version": "catalog_choice_teacher_policy.v1",
+  "identity_policy_version": "vthh.same_sellable_sku_pack.pilot.v1",
+  "guideline": "Đối sánh cùng hàng hóa bán được, cùng biến thể và quy cách đóng gói (same sellable SKU and pack). Dùng nguyên tên và đơn vị nguồn đã cung cấp. Chỉ supported khi có đủ bằng chứng định danh cụ thể phù hợp, như model/mã sản phẩm được nêu rõ, thương hiệu, thông số, kích thước, màu và quy cách theo loại hàng. Tên loại hàng chung hoặc tên gần giống chưa đủ xác nhận. Chỉ excluded khi hai phía có bằng chứng xung đột thuộc tính phân biệt SKU. Thuộc tính thiếu, đơn vị chưa rõ, mã có nhiều cách hiểu hoặc bằng chứng chưa đủ thì open. Không suy ra khác SKU chỉ vì thiếu thông tin ở một phía. Không tự quy đổi đơn vị đóng gói khi không có hệ số nguồn. Nếu nhiều ứng viên có đủ bằng chứng cùng SKU, ghi supported cho từng ứng viên để người duyệt rà trùng danh mục. Không suy ra nhãn từ thứ hạng truy hồi hoặc từ việc không chọn một ứng viên.",
+  "quantity_fields": {}
+}

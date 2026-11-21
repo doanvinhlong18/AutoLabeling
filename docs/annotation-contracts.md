@@ -72,7 +72,6 @@ except AnnotationContractError:
 ## 5. Kiểm chứng
 
 - 85 fabricated tests: schema strictness, missing scope/identity, wrong task/purpose, provisional policy, compatibility binding, duplicate pairs/tasks, record/evidence drift, blind packet fields, assignment/digest tamper, partial submission, unknown, revision history, artifact path/count/role và sanitized boundary errors.
-- Full suite sau thêm contracts: 491 passed, 1 Windows symlink skip; exact symlink test đã PASS riêng trên Linux với cùng module/test hashes, không thay skip guard.
 - Tests structural không chứng minh semantic correctness, independent human review hoặc real-data gold quality. Không raw/business artifacts/model calls ở bước này.
 
 Liên quan: guideline nháp (đã ngừng hỗ trợ; xem nhật ký/Git), experiment contract nháp (đã ngừng hỗ trợ; xem nhật ký/Git), candidate→gold (đã ngừng hỗ trợ; xem nhật ký/Git), [lexical v2](lexical-v2-implementation-plan.md).

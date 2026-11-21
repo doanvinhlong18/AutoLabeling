@@ -57,24 +57,9 @@ quyết định nháp và task references, nên lưu trong storage được phé
   opt-in [calibration timing](calibration-timing-guide.md); store chưa tự nhập timing
   vào revisions. Báo cáo cumulative không tách được thời gian initial review.
 
-## QA đã thực hiện
+## Kiểm tra trên máy reviewer
 
-Node harness cho cả hai modes: idle/focus/visibility, navigation/visits, autosave/reload,
-clock rollback, unsaved assisted edit không thành judgment, checkpoint restore/mismatch,
-file write opt-in/periodic/denied, fallback và storage failure; JSON vẫn qua v1 validators.
-Browser QA trên localhost, fabricated data: blind không có đề xuất, unknown cần reason,
-accept assisted explicit, progress sau reload và nút checkpoint/timing hiển thị đúng.
-Native file picker/permission chưa kiểm trên mọi browser; mocked file writes không thay
-khả năng thiết bị thật. Direct-file origin/localStorage cần operator kiểm ở browser dùng thật.
-
-Artifacts local: `artifacts/g04-review-ui-2026-10-29/`, gồm pages giả, screenshots và QA
-context. HTTP QA server chỉ phục vụ pages fabricated, không serve repo/data/.env.
-Không overwrite sealed business/calibration artifacts, không thao tác human judgments thật.
-
-## Views mới cho cost pilot đã chạy
-
-Đã verify lại manifest gốc `e2248d9da14e2f59dafd91a301ccf8658986bde850f68153b349e06044aaf634`
-và render hai views mới tại `artifacts/hhtech-cost-pilot-2026-10-29/review-session-v3/`
-cho 24 cặp review-ready. Không thay file trong run-v1, không sửa proposals hoặc gọi model.
-Views giữ packet hashes cũ để JSON human vẫn đối chiếu được với run gốc; timing chỉ
-được ghi từ khi mở view có session, không suy ngược thời gian review trước đây.
+Native file picker, permission và direct-file storage phụ thuộc browser thực tế.
+Kiểm autosave, checkpoint restore và timing bằng dữ liệu giả trên browser sẽ dùng.
+Không ghi đè sealed artifacts hoặc dùng human judgments thật cho kiểm thử UI.
+Báo cáo QA, ảnh và views của từng lần chạy nằm trong storage local đã ignore.

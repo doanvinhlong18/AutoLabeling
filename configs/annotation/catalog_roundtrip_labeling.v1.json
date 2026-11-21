@@ -1,0 +1,9 @@
+{
+  "schema_version": "catalog_roundtrip_labeling.v1",
+  "required_pool_groups": 100000,
+  "sample_groups": 10000,
+  "seed": 20261121,
+  "allocation": "proportional_strata_without_replacement.v1",
+  "concurrency": 20,
+  "max_output_tokens": 16384
+}

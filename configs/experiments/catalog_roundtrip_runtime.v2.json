@@ -1,0 +1,12 @@
+{
+  "schema_version": "catalog_roundtrip_runtime.v2",
+  "backend": "processes",
+  "workers": 3,
+  "process_prefetch": 2,
+  "process_timeout_seconds": 300,
+  "release_parent_model": true,
+  "sqlite_mmap_mib": 1024,
+  "sqlite_cache_kib": 65536,
+  "bm25_strategy": "legacy",
+  "scheduler": "chunked"
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": "catalog_roundtrip_pool.v1",
+  "target_groups": 100000,
+  "forward_k": 5,
+  "reverse_k": 5,
+  "all_catalog_before_reverse": true,
+  "seed": 20261121,
+  "cross_scope_only": true,
+  "missing_unit_policy": "flag",
+  "candidate_text_collision_policy": "review",
+  "history_runs": [
+    "artifacts/catalog-choice-10k-2026-11-20",
+    "artifacts/catalog-choice-10k-balanced-2026-11-20"
+  ]
+}

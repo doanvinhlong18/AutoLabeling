@@ -49,30 +49,6 @@ complete pool. Kiểm lại complete run bằng `--verify --manifest-sha256 <tru
 Không dùng lệnh report lexical v2/handoff v1 trực tiếp cho manifest expansion mới;
 dùng checker mới để không giả source query selection cũ đã chứa queries mới.
 
-## Kết quả local 29/10/2026
-
-Run: `data/experiments/catalog_expansion_v1/pool-30k-2026-10-29`.
-Manifest SHA-256:
-`de5bd7f0db71e0cc30ff08a4d9d47483ef634c98cc759d57f58bbfb630344df7`.
-
-| Chỉ tiêu | Quan sát |
-|---|---:|
-| Query cũ / query mới | 100 / 1.200 |
-| Directed hits | 63.756 |
-| Unique unordered pairs | 63.655 |
-| Query không có hit | 6 |
-| Unique records / scopes | 57.910 / 5.789 |
-| Components theo candidate graph | 803 |
-| Component lớn nhất | 4.159 records, khoảng 7,18% |
-| API calls / gold labels | 0 / 0 |
-
-Đối chiếu unordered identities giữ đủ 4.801 cặp pilot cũ, thêm 58.854 cặp mới.
-
-Independent verification PASS trước publication. Đây là pool chưa nhãn, không
-phải 63.655 non_match, match hoặc gold. Quota ≥30k tính trên unique candidates.
-5 focused tests cho expansion/CLI PASS; full workspace tests ghi ở nghiệm thu
-workset 10k cùng đợt. Ruff check/format và diff check PASS.
-
 ## Chuẩn bị 10k sau mở rộng
 
 Đo lại graph trên pool mới, thêm exact lexical grouping bảo thủ và giữ record refs

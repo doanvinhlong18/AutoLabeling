@@ -84,8 +84,8 @@ overview published. Việc xem trực tiếp không biến attempt lỗi thành 
   và review/gold độc lập chỉ là bước tiếp theo, không tự đảm bảo cải thiện.
   Không dùng held-out gold để tuning rules/prompts/thresholds/checkpoints.
 
-Nội dung UI đối chiếu với `docs/catalog-baseline-artifacts.md` và
-`docs/catalog-baseline-results.md`; không thay pipeline, policy, raw hoặc nhãn.
+Hợp đồng dữ liệu và output được mô tả tại [baseline](../docs/catalog-baseline.md).
+Kiểm kê và báo cáo từng lần chạy chỉ lưu local.
 
 ## Structure và bàn giao cho người training
 

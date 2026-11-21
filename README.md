@@ -21,6 +21,20 @@ chưa duyệt và các cặp unknown được báo cáo riêng.
 
 ## Sử dụng
 
+### Pool query–catalog và bài 5 + NONE
+
+Luồng `catalog-choice` tiếp nhận đại diện của Long, truy hồi hai chiều để tạo
+pool chưa nhãn, chọn query rồi dùng teacher đánh giá các ứng viên. Chế độ hard5
+cho teacher xem mười ứng viên và chọn năm ca khó khác nhau để xuất. Từng ứng
+viên giữ bằng chứng và trạng thái `supported`, `excluded` hoặc `open`; `NONE`
+chỉ nói về shortlist. Kết quả máy chưa phải nhãn gold đã duyệt.
+
+Xem [hướng dẫn tạo pool, gán nhãn và hợp nhất](docs/catalog-choice-labeling.md).
+Nhóm dependency `semantic` cần cho model/index; raw, model và checkpoint phải
+được bàn giao riêng, không nằm trong Git.
+
+### Luồng chấm cặp V5
+
 Cần Python3.11+ và uv. Chạy tại root repository:
 
 ```powershell

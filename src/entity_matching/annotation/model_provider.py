@@ -22,6 +22,9 @@ class ModelReply:
     reported_output_tokens: int | None = None
     cache_creation_input_tokens: int | None = None
     cache_read_input_tokens: int | None = None
+    response_model: str | None = None
+    reasoning_tokens: int | None = None
+    reasoning_content_present: bool | None = None
 
 
 PROVIDER_ERROR_KINDS = frozenset(
@@ -174,6 +177,9 @@ class HHTechProvider:
         "agent": "API_KEY_AGENT",
     }
 
+    def __init__(self, *, allow_thinking_blocks=False):
+        self.allow_thinking_blocks = allow_thinking_blocks
+
     @classmethod
     def credential_available(cls, model):
         return bool(os.environ.get(cls.credential_vars[model], "").strip())
@@ -249,10 +255,12 @@ class HHTechProvider:
             blocks = response["content"]
             if not isinstance(blocks, list) or not blocks:
                 raise ValueError("Missing text response")
-            # No thinking blocks, tool_use, or partial responses may become decisions.
-            if any(block["type"] != "text" for block in blocks):
+            allowed_blocks = {"text"}
+            if self.allow_thinking_blocks:
+                allowed_blocks.update(("thinking", "redacted_thinking"))
+            if any(block["type"] not in allowed_blocks for block in blocks):
                 raise ValueError("Unexpected response block")
-            content = "".join(block["text"] for block in blocks)
+            content = "".join(block["text"] for block in blocks if block["type"] == "text")
             if not content or not isinstance(response["model"], str) or not response["model"]:
                 raise ValueError("Missing response content or model")
             usage = response.get("usage") or {}

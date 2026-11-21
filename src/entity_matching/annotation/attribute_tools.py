@@ -271,6 +271,12 @@ def _canonical(fact, sources, rules):
         return None  # Other transforms are not implemented by these deterministic tools.
     if fact.name == "pack_count" and quote.isdecimal():
         return "count", str(int(quote)), "count"
+    quantity = canonical_quantity(quote, rules)
+    return (*quantity, "converted") if quantity is not None else None
+
+
+def canonical_quantity(quote, rules):
+    """Normalize one complete observed quantity without inferring its attribute role."""
     match = QUANTITY.fullmatch(quote)
     if match is None:
         return None
@@ -281,7 +287,7 @@ def _canonical(fact, sources, rules):
         return None
     dim, scale, base = factor
     amount = Decimal(match.group("number").replace(",", ".")) * scale
-    return dim, format(amount.normalize(), "f") + " " + base, "converted"
+    return dim, format(amount.normalize(), "f") + " " + base
 
 
 def compare_quantity_unit(left, right, evidence, rules):

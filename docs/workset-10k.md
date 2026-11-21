@@ -36,27 +36,15 @@ Pool mới có purpose/group hashes mới; đây không phải tái dùng final 
 nhãn, vì split pilot vẫn planning và chưa có human gold. Identity thật giao nhau
 giữa split chưa được loại trừ hoàn toàn; sau review vẫn cần kiểm identity overlap.
 
-Dung lượng nhóm sau grouping/reservations:
-
-| Purpose | Population candidates |
-|---|---:|
-| Train | 37.060 |
-| Development | 21.933 |
-| Held-out | 4.662 |
-
 Chọn seeded SRS không hoàn lại theo purpose/stratum từ G02b. Assignment giữ
 population/sample counts, inclusion probability `n_h/N_h` chỉ có điều kiện trên
 frame/purpose/stratum đã khóa, không phải xác suất inclusion trong toàn corpus.
 
 ## Nội dung workset
 
-Đường dẫn local: `data/annotation/workset-10k-2026-10-29/` (ngoài Git).
-Manifest SHA-256:
-`cabb6c38a689c3007aaf4531bc39292ba99ea51f2493126230d37fa81feed3f8`.
-Independent loader PASS trước publication; acceptance bổ sung tại
-`artifacts/workset-10k-acceptance-2026-10-29.json`: đủ 10.000 unique unordered
-pairs, scope/hash consistent, không record overlap giữa purposes, reservations
-đúng development. API/human judgments/gold đều 0.
+Workset, manifest pin và acceptance reports của từng lần chạy lưu local.
+Trước khi dùng, kiểm unique unordered pairs, scope/hash consistency,
+record overlap giữa purposes và reservations thuộc development.
 
 - `train.jsonl`, `development.jsonl`, `held_out.jsonl`: mỗi cặp một
   `gold_candidate_work_item.v1`, có PairReference, purpose/review_lane và bốn
@@ -79,8 +67,8 @@ tự rehash manifest không bỏ qua được source replay. Report không tự 
 
 Fabricated E2E có 50 component độc lập và workset nhỏ để kiểm ba purposes,
 evidence missing, lane isolation, immutable publication, tamper và false gold
-report. Full workspace 916 tests pass, 1 Windows symlink skip; Ruff check/format
-và diff check PASS. Dữ liệu thật dùng loader/invariant checks, không dùng nhãn giả.
+report. Dữ liệu thật dùng loader/invariant checks, không dùng nhãn giả.
+Báo cáo nghiệm thu từng lần chạy chỉ lưu local.
 
 Sau chuẩn bị: G06c protocol/packet 300–500 cho reference thật; G05 adapter/schema
 và budget/permit; G07 calibration/benchmark/router. Khóa quota match/hard và QA

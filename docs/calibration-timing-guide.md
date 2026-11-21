@@ -46,19 +46,11 @@ active time từ browser không xác thực việc đọc, độ đúng hoặc d
 Không có sidecar chỉ có nghĩa timing chưa được ghi nhận; không kết luận chưa duyệt.
 Sidecars không tạo judgments, adjudication, QA approval hoặc gold release.
 
-## Kiểm chứng và công việc còn lại
+## Kiểm thử và reference thật
 
-Demo local `artifacts/g06-calibration-timing-2026-10-29/report.json` được đánh dấu
-`SOFTWARE_FIXTURE_ONLY`: hai cặp giả, hai reviewer giả, có missing/conflict cases
-trong tests. Đây không phải reference thật hoặc kết quả matching của model.
+Tests dùng dữ liệu giả trong `.local-tests/` để kiểm binding, purpose/mode,
+duplicates, partial coverage, clock flags, concurrent changes và read-only behavior.
+Báo cáo demo và số lượng test của từng lần chạy chỉ lưu local.
 
-Focused tests cover binding, partition/mode isolation, duplicates, partial coverage,
-clock flags, concurrent store/assignment changes, privacy, CLI compatibility và
-read-only behavior. Nghiệm thu G06a: 60 focused tests, full suite 891 passed,
-1 Windows symlink skip; Ruff check/format và diff check PASS.
-Kiểm tra bản Git index trong thư mục sạch (không có các thay đổi HH Tech chưa
-commit): 90 tests cho report lexical, timing/calibration/review store PASS;
-Ruff check/format PASS. Các task mới không cần phần HH Tech dang dở để chạy.
-G06 vẫn IN_PROGRESS: cần bộ development 300–500 cặp phù hợp,
-hai người gán mù thật, xử lý bất đồng/adjudication và quy tắc guideline revision.
-Không chờ API để thu blind reference nếu evidence/protocol/assignments đã sẵn sàng.
+Reference thật cần hai người gán mù, adjudication và quy tắc guideline revision.
+Không chờ API để thu reference nếu evidence/protocol/assignments đã sẵn sàng.

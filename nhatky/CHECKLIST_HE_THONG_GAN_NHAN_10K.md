@@ -1,4 +1,35 @@
-# Checklist hiện hành: V5/10k → human review → gold
+# Checklist hệ thống gán nhãn 10k
+
+## Đợt hiện hành từ 20/11/2026: catalog-choice 10.000 query
+
+**Lệnh hiện hành sau review:** `scripts/Run-CatalogChoice10k.ps1 -Prepare -Live
+-Overnight -Balanced`. Giữ 183 attempt pilot; chuẩn bị/chạy 9.817 query mới
+với seed xen kẽ đủ cụm, tổng budget 10.000. Chi tiết K12 trong nhật ký ngày.
+
+- [x] Balanced/continuation và diagnostics đã kiểm: 1.070 test đạt, một symlink
+  skip; Ruff/format đạt; smoke offline ba query thật đạt, gọi 0 API mới.
+
+- [x] Đã chốt DeepSeek, 20 request đồng thời, tối đa 10.000 lượt API/thư mục chạy.
+- [x] Có launcher `scripts/Run-CatalogChoice10k.ps1 -Prepare -Live`, checkpoint
+  từng query và bỏ qua attempt đã gửi khi chạy tiếp cùng thư mục.
+- [x] Có chế độ `-Live -Overnight`: cooldown lỗi tạm thời, probe một query mới
+  khi outage, ngưỡng dừng lỗi kéo dài, heartbeat/progress file và chống idle sleep.
+  Tiếp tục cùng ledger, giữ tổng budget 10.000 attempt; ca lỗi không tự replay.
+  Kiểm sau thay đổi: 1.059 test đạt, một symlink skip; Ruff/format đạt.
+- [x] Preflight bàn giao đạt: 50.000 đại diện, 64 cụm, snapshot/index khớp.
+- [x] Smoke offline ba query đạt: model/index mở được, đủ 10 ứng viên/query,
+  không trùng nguồn đại diện/cùng scope, request teacher chuẩn bị được.
+- [x] 75 kiểm thử tập trung kiểm lại đạt; Ruff/format đạt. Lượt toàn repo trước
+  đó cùng phiên đạt 1.037 test, một symlink skip do quyền Windows.
+- [ ] Chạy đợt 10.000 query, đối soát usage/chi phí và ca lỗi thực tế.
+- [ ] Người duyệt xác nhận/sửa proposal, xử lý REVIEW/trùng/miss, kiểm chất lượng
+  và xuất nhãn đã duyệt. Chưa có accuracy hoặc nghiệm thu gold cho đợt này.
+
+Mỗi query xét 10 ứng viên để rà thêm; shortlist đầu ra là năm ứng viên đầu +
+NONE. Không đếm 10.000 query thành 10.000 cặp 1–1 hoặc mặc định 50.000 nhãn đủ
+bằng chứng. Ghi chi tiết và kết quả smoke cuối ở Nhật ký local: `nhatky/2026-11-20.md`..
+
+## Lịch sử luồng V5/10k cặp — giữ để đối chiếu
 
 Cập nhật **01/11/2026 — K48**. Lịch sử thay đổi và thử nghiệm nằm trong nhật ký
 ngày/Git; checklist chỉ giữ trạng thái và việc còn phải làm của hệ thống hiện tại.
@@ -78,24 +109,6 @@ ngày/Git; checklist chỉ giữ trạng thái và việc còn phải làm của
 - [ ] Nếu thiếu10k resolved đạt QA, bổ sung train theo manifest mới; không tính
   unknown/silver/exclusions/technical failures vào quota gold.
 - [ ] Release có manifest/dataset card, giới hạn chất lượng và người chốt.
-
-## Nghiệm thu bản code chỉ giữ hiện hành — K48
-
-- [x] Xóa runtime/config/CLI labelerV1–V4, assisted prototype, optimized40 và
-  provider DeepSeek/Ollama. Không giữ code chạy cũ trong legacy/archive/shim.
-- [x] Parser từ chối config/result/reviewV1–V4 và jobconfigv1. Candidate/batch/human
-  schema versions độc lập vẫn giữ đúng contract; không sửa identity để đổi số version.
-- [x] Các test riêng cho chức năng đã bỏ được gỡ; tests V5, HTTP, source integrity,
-  checkpoint, review, reference, audit và data browsers còn giữ. Fixtures ở tests.
-- [x] Tách audit scope/profile feature khỏi gate/Agent cũ, không tự quyết nhãn.
-- [x] Giữ nhật ký và research citations, gỡ tài liệu/lệnh thử nghiệm lỗi thời;
-  README/operator guides chỉ dẫn một luồng vận hành.
-- [x] Full955PASS/1Windows symlink skip259,82s; Ruff/format PASS. Actual preflight,
-  config bytes, non-meta tables,9.991kết quả/10.265calls/446packet/2ZIP đối soát
-  nguyên vẹn. Launch ở K48 trỏ `sonnet-labeler-job10k-current`; K60 đã chuyển
-  tiếp checkpoint theo snapshot, không labeling API.
-- [ ] Cache bytecode local của code đã retire chưa xóa được vì automatic policy
-  chặn LiteralPath cleanup; không Git tracked và không có source/CLI cũ để dispatch.
 
 ## Lệnh kiểm tra và thao tác
 

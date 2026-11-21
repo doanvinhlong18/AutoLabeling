@@ -1,0 +1,9 @@
+{
+  "schema_version": "catalog_choice_overnight.v1",
+  "max_recoveries": 100,
+  "max_consecutive_error_waves": 5,
+  "initial_backoff_seconds": 30,
+  "max_backoff_seconds": 300,
+  "invalid_window_size": 50,
+  "invalid_window_limit": 15
+}

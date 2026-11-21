@@ -34,36 +34,8 @@ theo từng người. Không gọi mẫu này là independent gold trước ki�
   kiểm artifacts và full replay. Không có raw names, labels, human approvals hoặc
   training export trong bundle. Metadata IDs vẫn cần lưu trữ nội bộ.
 - Partial không có nghĩa published; CLI không overwrite/resume output đã tồn tại.
-  Source model/metadata replay chưa thay thế full handoff checker. Trên dữ liệu
-  thật ở dưới đã chạy riêng checker và đối chiếu mọi PairReference với nguồn.
-
-## Kết quả local ngày 29/10/2026
-
-`artifacts/g06-reference-300-2026-10-29/` (ngoài Git):
-
-| Chỉ tiêu | Kết quả |
-|---|---:|
-| Development pairs trước loại trừ | 2.546 |
-| Cặp development bị loại theo prior-reserved groups | 1.811 |
-| Population đủ điều kiện | 735 |
-| Selected pairs | 300 |
-| Selected groups | 15 |
-| Số cặp nhiều nhất từ một selected group | 42 |
-| Strata / strata xác suất bằng 0 | 8 / 0 |
-| Nhãn người / gold pairs | 0 / 0 |
-
-Manifest SHA-256:
-`1bbc214f00736d245f11f3a6c901d5fabc5f32275d0edfffc8f2bf433c1dac9d`.
-Reference config: `configs/annotation/blind_reference_300.draft.json`.
-
-Handoff integrity PASS; frame đối chiếu 4.801 pairs với nguồn, input byte hashes
-giữ nguyên qua generator/loader. Không thay raw data hoặc sealed artifacts.
-Source capacity aggregate riêng:
-`artifacts/g06-reference-source-capacity-2026-10-29.json`.
-
-Mẫu chỉ có 15 dependency groups, không phải 300 quan sát độc lập về entity.
-Khi báo CI hoặc chọn cấu hình cần xét dependency theo group/record và sample design.
-Chưa đo positive/hard yield, thời gian người hoặc độ đúng matching.
+  Source model/metadata replay chưa thay thế full handoff checker; cần chạy
+  checker và đối chiếu mọi PairReference với nguồn trước khi dùng dữ liệu thật.
 
 ## Cách chạy và kiểm lại
 
@@ -80,21 +52,15 @@ Kiểm lại cùng arguments, thêm `--verify --manifest-sha256 <trusted-pin>` v
 đúng output cũ. CLI chỉ in aggregates/hashes; lỗi cố định không lộ paths/IDs/rows.
 Không đưa nguyên draft có IDs vào Git hoặc công khai.
 
-## Các bước còn lại
+## Điều kiện trước khi dùng làm reference
 
-Nghiệm thu G06b: 22 focused tests (planner, parent reservations, bundle/CLI,
-rank-independent exclusions, tamper/replay) PASS; full suite 908 passed,
-1 Windows symlink skip; Ruff check/format và diff check PASS.
+Bind draft với guideline, protocol, assignments/exposure và approval có thật.
+Không tái dùng approval của packet nhỏ để phát packet lớn hơn. Hai người gán
+mù và adjudicate bất đồng; giữ unresolved khi chưa có kết luận.
 
-1. G06c: protocol và packet builder/loader version mới, bind đúng draft, guideline,
-   assignments/exposure và approval có thật. Protocol v1 hiện giới hạn 50 cặp;
-   không sửa ngầm giới hạn hoặc tái dùng approval cũ để phát 300 cặp.
-2. G06: hai người gán mù, import submissions/timing; adjudicate và giữ unresolved.
-   Không tạo human judgments thay Sơn/Long hoặc suy nhãn từ retrieval score.
-3. G02: source query selection hiện chỉ có 100 queries, top-50 có trần 5.000
-   directed hits; 4.801 unique pairs hiện không thể cho release 10k. Cần version
-   baseline/query selection mới, chạy thêm retrieval, đối chiếu exposure/reservations
-   và đo lại components trước khóa final frame. Tăng config pilot mà không mở rộng
-   source query selection không giải quyết được vấn đề này.
-4. API keys đang khóa: G05/G07 live vẫn NOT_RUN. Việc lấy reference mù có thể đi
-   trước API khi protocol/evidence/assignments đầy đủ.
+Các cặp có thể phụ thuộc theo group/record; số cặp không tự là số quan sát độc lập.
+Khi báo khoảng tin cậy hoặc so cấu hình, xét dependency và thiết kế lấy mẫu.
+
+Dùng frame đủ capacity và kiểm lại grouping/reservations khi mở rộng pool;
+xem [mở rộng candidate pool](expanded-pool-30k.md). Thu reference mù không
+cần API model khi evidence, protocol và assignments đã sẵn sàng.

@@ -79,4 +79,5 @@ uv run --locked emlab calibration-report --store-dir <development-store>
 
 46 fabricated tests: replay/corrections, rollback cả batch, caller/packet/task/evidence/context drift, metadata/event/index tamper, pinned checkpoint rollback detection, writer contention, process interruption/recovery và CLI privacy. Kappa đối chiếu tính tay: agreement 1/2, chance 1/3, kappa 1/4; có negative/constant/missing/unknown và correction không đổi initial report.
 
-Mốc này: focused sampling/review/calibration 76 passed; full suite 623 passed, 1 Windows symlink skip; lint/format PASS. Exact security test bị skip có Linux evidence riêng; không suy các đường I/O mới đều đã kiểm symlink trên mọi host.
+Kết quả, số lượng test và giới hạn môi trường của từng lần chạy lưu trong
+báo cáo local. Kiểm thử fixtures không chứng minh matching quality hoặc gold.

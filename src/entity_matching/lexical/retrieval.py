@@ -95,6 +95,67 @@ def channel_hits(
     return [(entity_id, score) for score, entity_id in selected]
 
 
+def adaptive_channel_hits(
+    index,
+    channel,
+    scope_id,
+    view_text,
+    limit,
+    *,
+    initial_hits=1000,
+    max_hits=16000,
+    on_stats=None,
+):
+    """Fetch FTS rank first, join metadata late; never truncate a boundary tie."""
+    if limit < 1 or initial_hits < 1 or max_hits < initial_hits:
+        raise ValueError("Invalid adaptive lexical budget")
+    expression = match_expression(view_text)
+    if not expression:
+        return []
+    table = CHANNEL_TABLES[channel]
+    count = min(max_hits, max(limit, initial_hits))
+    rounds, fetched = 0, 0
+    while True:
+        hits = index.execute(
+            f"SELECT rowid,rank FROM {table} WHERE {table} MATCH ? ORDER BY rank LIMIT ?",
+            (expression, count),
+        ).fetchall()
+        rounds += 1
+        fetched += len(hits)
+        metadata = {}
+        for offset in range(0, len(hits), 400):
+            keys = [hit[0] for hit in hits[offset : offset + 400]]
+            placeholders = ",".join("?" for _ in keys)
+            metadata.update(
+                (rowid, (entity_id, scope))
+                for rowid, entity_id, scope in index.execute(
+                    f"SELECT rowid,entity_id,scope_id FROM records WHERE rowid IN ({placeholders})",
+                    keys,
+                )
+            )
+        if len(metadata) != len(hits):
+            raise LexicalRetrievalError("Lexical hits reference missing metadata")
+        selected = []
+        for rowid, score in hits:
+            if not math.isfinite(score):
+                raise LexicalRetrievalError("Channel score is not finite")
+            entity_id, scope = metadata[rowid]
+            if scope != scope_id:
+                selected.append((score, entity_id))
+        selected.sort()
+        full = len(hits) < count
+        boundary_complete = len(selected) >= limit and hits[-1][1] > selected[limit - 1][0]
+        if full or boundary_complete:
+            if on_stats:
+                on_stats({"rounds": rounds, "fetched_rows": fetched, "fallback": False})
+            return [(entity_id, score) for score, entity_id in selected[:limit]]
+        if count >= max_hits:
+            if on_stats:
+                on_stats({"rounds": rounds, "fetched_rows": fetched, "fallback": True})
+            return channel_hits(index, channel, scope_id, view_text, limit)
+        count = min(max_hits, count * 4)
+
+
 def fuse_channels(
     channels: dict[str, list[tuple[str, float]]], rrf_constant: int, output_k: int
 ) -> list[FusedScore]:

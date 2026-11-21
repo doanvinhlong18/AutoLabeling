@@ -1,0 +1,11 @@
+{
+  "schema_version": "catalog_consolidation_sources.v1",
+  "expected_unique_queries": 10000,
+  "output_directory": "artifacts/labeling-consolidated-10k-2026-11-22",
+  "sources": [
+    {"name":"fixed_top5","batch_directory":"artifacts/catalog-roundtrip-labeling-10k-2026-11-21","run_directory":"artifacts/catalog-roundtrip-labeling-10k-2026-11-21"},
+    {"name":"hard5_first","batch_directory":"artifacts/catalog-hard5-remaining-2026-11-21","run_directory":"artifacts/catalog-hard5-remaining-2026-11-21"},
+    {"name":"retry_disabled","batch_directory":"artifacts/catalog-hard5-remaining-2026-11-21","run_directory":"artifacts/catalog-hard5-remaining-2026-11-21/pass-2"},
+    {"name":"retry_thinking_enabled","batch_directory":"artifacts/catalog-hard5-remaining-2026-11-21","run_directory":"artifacts/catalog-hard5-remaining-2026-11-21/pass-2/thinking-enabled"}
+  ]
+}

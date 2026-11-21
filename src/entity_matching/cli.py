@@ -4,6 +4,9 @@ from typing import Annotated
 import typer
 
 from entity_matching import __version__
+from entity_matching.annotation import catalog_hard_commands as _catalog_hard_commands  # noqa: F401
+from entity_matching.annotation import catalog_roundtrip_commands as _catalog_roundtrip_commands  # noqa: F401
+from entity_matching.annotation.catalog_choice_commands import app as catalog_choice_app
 from entity_matching.annotation.expansion_commands import register_expansion_commands
 from entity_matching.annotation.labeling_job_commands import register_job_commands
 from entity_matching.annotation.reference_commands import register_reference_commands
@@ -27,6 +30,7 @@ register_reporting_commands(app)
 register_reference_commands(app)
 register_expansion_commands(app)
 register_job_commands(app)
+app.add_typer(catalog_choice_app, name="catalog-choice")
 
 
 @app.command("smoke-hhtech")
