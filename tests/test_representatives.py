@@ -1,14 +1,16 @@
 import json
 import sqlite3
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from entity_matching.representatives import pipeline
+from entity_matching.config import read_config
+from entity_matching.representatives import pipeline, selection
 from entity_matching.representatives.contracts import RepresentativeConfig, RepresentativeError
-from entity_matching.representatives.inputs import database, ingest, normalize, signals
-from entity_matching.representatives.selection import quotas
+from entity_matching.representatives.inputs import database, fingerprint, ingest, normalize, signals
+from entity_matching.representatives.selection import centers_and_assignments, quotas
 
 
 def fixture_catalog(path):
@@ -71,6 +73,23 @@ def test_normalization_and_lineage(tmp_path):
     db.close()
 
 
+def test_rounded_weights_match_defaults_and_cli_config():
+    expected = {
+        "embedding_weight": 0.42,
+        "lexical_weight": 0.21,
+        "numeric_weight": 0.13,
+        "code_weight": 0.08,
+        "ngram_weight": 0.08,
+        "unit_weight": 0.08,
+    }
+    path = Path(__file__).resolve().parents[1] / "configs/experiments/representatives_v2.json"
+    configurations = (RepresentativeConfig(), read_config(path, RepresentativeConfig))
+    for config in configurations:
+        actual = config.model_dump(include=set(expected))
+        assert actual == expected
+        assert sum(actual.values()) == pytest.approx(1.0)
+
+
 def test_quota_shortfall_and_capacity():
     clusters = [{"cluster": 0, "size": 1, "dispersion": 0.1},
                 {"cluster": 1, "size": 9, "dispersion": 0.2}]
@@ -82,7 +101,7 @@ def test_quota_shortfall_and_capacity():
 
 def test_pipeline_export_and_reproducibility(run_setup):
     snapshot, index_dir, runs = run_setup
-    config = RepresentativeConfig(budget=4, cluster_count=2, fit_sample_size=5,
+    config = RepresentativeConfig(budget=4, cluster_count=2,
                                   batch_size=2, evaluation_sample_size=5)
     updates = []
     result = pipeline.run(snapshot, index_dir, runs, "first", SimpleNamespace(model_dump=lambda **_: {"policy_version": "fabricated"}), config, progress=lambda *values: updates.append(values))
@@ -92,6 +111,9 @@ def test_pipeline_export_and_reproducibility(run_setup):
     assert metrics["peak_ram_bytes"] > 0
     assert metrics["resources"]["peak_run_disk_bytes"] > 0
     assert metrics["resources"]["minimum_free_disk_bytes"] > 0
+    assert metrics["clustering"] == {"method": "full_spherical_kmeans.v1",
+                                     "fit_vectors": 5, "iterations": 10, "batch_size": 2}
+    assert ("clustering", 50, 50) in {item[:3] for item in updates}
     assert result["summary"]["representatives"] == 4
     first = [json.loads(line) for line in (runs / "first" / "representatives.jsonl").read_text(
         encoding="utf-8").splitlines()]
@@ -267,3 +289,119 @@ def test_pipeline_reports_during_ingestion(run_setup):
     pipeline.run(snapshot, index_dir, runs, "progress", policy, config,
                  progress=lambda stage, completed, *_: events.append((stage, completed)))
     assert ("ingestion", 1007) in events
+
+
+@pytest.fixture
+def clustering_db(tmp_path):
+    import hashlib
+
+    db = database(tmp_path / "clustering.sqlite3")
+    vectors = np.array([[1, 0]] * 7 + [[0, 1]] * 3, dtype="<f4")
+    with db:
+        for position, vector in enumerate(vectors):
+            key = f"fixture-{position:03}"
+            db.execute("INSERT INTO inputs VALUES (?,?,?,?,?,?,?,?,?,?)",
+                       (key, "fixture-scope", key, position, "fixture", "fixture", None,
+                        json.dumps(signals("fixture")), 1, fingerprint([20261117, key])))
+            blob = vector.tobytes()
+            db.execute("INSERT INTO vectors VALUES (?,?,?)",
+                       (key, blob, hashlib.sha256(blob).hexdigest()))
+    yield db
+    db.close()
+
+
+def test_full_fit_uses_every_vector_and_bounded_batches(clustering_db, monkeypatch):
+    batches = []
+    original = selection._matrix
+
+    def record_batch(rows, dimension):
+        batches.append(len(rows))
+        return original(rows, dimension)
+
+    monkeypatch.setattr(selection, "_matrix", record_batch)
+    config = RepresentativeConfig(cluster_count=1, batch_size=2, iterations=2)
+    centers, clusters = centers_and_assignments(clustering_db, config, 2)
+    # Even the final rows, outside the first batches, must move the single center.
+    expected = np.array([7, 3], dtype=float) / np.sqrt(58)
+    np.testing.assert_allclose(centers[0], expected, atol=1e-7)
+    assert len(batches) == 15  # Two full fit passes, then one final assignment pass.
+    assert max(batches) <= config.batch_size
+    assert clusters[0]["size"] == 10
+
+
+def test_full_fit_resumes_completed_iteration(clustering_db):
+    config = RepresentativeConfig(cluster_count=2, batch_size=3, iterations=3)
+
+    def interrupt(stage, completed):
+        if stage == "clustering" and completed == 10:
+            raise RuntimeError("fabricated interruption after first iteration")
+
+    with pytest.raises(RuntimeError, match="fabricated interruption"):
+        centers_and_assignments(clustering_db, config, 2, interrupt)
+    checkpoint = json.loads(clustering_db.execute(
+        "SELECT value FROM state WHERE name='full_clustering'").fetchone()[0])
+    assert checkpoint["iterations_completed"] == 1
+    assert clustering_db.execute("SELECT count(*) FROM assignments").fetchone()[0] == 0
+    events = []
+    resumed_centers, resumed_clusters = centers_and_assignments(
+        clustering_db, config, 2, lambda *args: events.append(args))
+    assert events[0] == ("clustering", 10)
+    assert ("clustering", 30) in events
+    # Compare resuming with a complete, fresh fit on the same fabricated dataset.
+    with clustering_db:
+        clustering_db.execute("DELETE FROM state")
+        clustering_db.execute("DELETE FROM assignments")
+    fresh_centers, fresh_clusters = centers_and_assignments(clustering_db, config, 2)
+    np.testing.assert_array_equal(resumed_centers, fresh_centers)
+    assert resumed_clusters == fresh_clusters
+
+
+def test_full_fit_resumes_partial_assignment(clustering_db):
+    config = RepresentativeConfig(cluster_count=2, batch_size=3, iterations=2)
+
+    def interrupt(stage, completed):
+        if stage == "assignment" and completed == 3:
+            raise RuntimeError("fabricated assignment interruption")
+
+    with pytest.raises(RuntimeError, match="fabricated assignment interruption"):
+        centers_and_assignments(clustering_db, config, 2, interrupt)
+    events = []
+    _, clusters = centers_and_assignments(
+        clustering_db, config, 2, lambda *args: events.append(args))
+    assert [n for stage, n in events if stage == "clustering"] == [20]
+    assert sum(cluster["size"] for cluster in clusters) == 10
+    assert clustering_db.execute("SELECT count(*) FROM assignments").fetchone()[0] == 10
+
+
+def test_full_fit_requires_all_vectors(clustering_db):
+    with clustering_db:
+        clustering_db.execute("DELETE FROM vectors WHERE input_key='fixture-009'")
+    with pytest.raises(RepresentativeError, match="vectors for every input"):
+        centers_and_assignments(clustering_db, RepresentativeConfig(), 2)
+
+
+def test_full_fit_rejects_changed_checkpoint_source(clustering_db):
+    import hashlib
+
+    config = RepresentativeConfig(cluster_count=2, batch_size=3, iterations=1)
+    centers_and_assignments(clustering_db, config, 2)
+    replacement = np.array([1, 0], dtype="<f4").tobytes()
+    with clustering_db:
+        clustering_db.execute("UPDATE vectors SET vector=?,sha256=? WHERE input_key='fixture-009'",
+                              (replacement, hashlib.sha256(replacement).hexdigest()))
+    with pytest.raises(RepresentativeError, match="differs from source or config"):
+        centers_and_assignments(clustering_db, config, 2)
+
+
+def test_full_fit_retains_unit_center_for_zero_mean(clustering_db):
+    import hashlib
+
+    with clustering_db:
+        for position in range(10):
+            blob = np.array([1 if position < 5 else -1, 0], dtype="<f4").tobytes()
+            clustering_db.execute("UPDATE vectors SET vector=?,sha256=? WHERE input_key=?",
+                                  (blob, hashlib.sha256(blob).hexdigest(), f"fixture-{position:03}"))
+    config = RepresentativeConfig(cluster_count=1, batch_size=2, iterations=2)
+    centers, clusters = centers_and_assignments(clustering_db, config, 2)
+    np.testing.assert_allclose(np.linalg.norm(centers, axis=1), [1])
+    assert sum(cluster["size"] for cluster in clusters) == 10

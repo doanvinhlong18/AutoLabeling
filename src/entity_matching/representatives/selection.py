@@ -1,3 +1,4 @@
+import hashlib
 import json
 import math
 
@@ -11,7 +12,86 @@ def _matrix(rows, dimension):
     return np.stack([decode_vector(blob, digest, dimension) for _, blob, digest in rows])
 
 
-def centers_and_assignments(db, config, dimension, progress=None):
+def _vector_batches(db, batch_size):
+    cursor = db.execute("""SELECT i.input_key,v.vector,v.sha256 FROM inputs i
+        JOIN vectors v USING(input_key) ORDER BY i.input_key""")
+    try:
+        while rows := cursor.fetchmany(batch_size):
+            yield rows
+    finally:
+        cursor.close()
+
+
+def _fit_full(db, config, dimension, progress):
+    """Spherical Lloyd iterations: freeze centers for each complete streamed pass."""
+    total = db.execute("SELECT count(*) FROM inputs").fetchone()[0]
+    available = db.execute("SELECT count(*) FROM inputs JOIN vectors USING(input_key)").fetchone()[0]
+    if not total:
+        raise RepresentativeError("No eligible inputs")
+    if available != total:
+        raise RepresentativeError("Clustering requires vectors for every input")
+    count = min(config.cluster_count, total)
+    random = np.random.default_rng(config.seed)
+    positions = set(random.choice(total, count, replace=False).tolist())
+    initial = []
+    source = hashlib.sha256()
+    position = 0
+    for rows in _vector_batches(db, config.batch_size):
+        for key, blob, digest in rows:
+            source.update(fingerprint([key, digest]).encode("ascii"))
+            if position in positions:
+                initial.append(decode_vector(blob, digest, dimension))
+            position += 1
+    binding = fingerprint(["full_spherical_kmeans.v1", config.seed, count,
+                           config.iterations, config.batch_size, dimension, total,
+                           source.hexdigest()])
+    checkpoint = get_state(db, "full_clustering")
+    if checkpoint is None:
+        centers = np.stack(initial).astype(np.float64)
+        completed = 0
+    else:
+        if checkpoint["binding"] != binding:
+            raise RepresentativeError("Full clustering checkpoint differs from source or config")
+        centers = np.asarray(checkpoint["centers"], dtype=np.float64)
+        completed = checkpoint["iterations_completed"]
+        if (centers.shape != (count, dimension) or not np.isfinite(centers).all()
+                or not np.allclose(np.linalg.norm(centers, axis=1), 1, atol=1e-4)
+                or not isinstance(completed, int) or not 0 <= completed <= config.iterations):
+            raise RepresentativeError("Invalid full clustering checkpoint")
+    if progress:
+        progress("clustering", completed * total)
+    for iteration in range(completed, config.iterations):
+        sums = np.zeros((count, dimension), dtype=np.float64)
+        sizes = np.zeros(count, dtype=np.int64)
+        processed = 0
+        for rows in _vector_batches(db, config.batch_size):
+            matrix = _matrix(rows, dimension)
+            assignment = (matrix @ centers.T).argmax(axis=1)
+            np.add.at(sums, assignment, matrix)
+            sizes += np.bincount(assignment, minlength=count)
+            processed += len(rows)
+            if progress and processed < total:
+                progress("clustering", iteration * total + processed)
+        if processed != total:
+            raise RepresentativeError("Clustering input count changed during fit")
+        nonempty = sizes > 0
+        sums[nonempty] /= sizes[nonempty, None]
+        norms = np.linalg.norm(sums, axis=1)
+        # Empty clusters and zero-mean clusters retain their previous unit center.
+        valid = nonempty & (norms > 1e-12)
+        centers[valid] = sums[valid] / norms[valid, None]
+        with db:
+            set_state(db, "full_clustering", {
+                "binding": binding, "method": "full_spherical_kmeans.v1",
+                "fit_vectors": total, "iterations_completed": iteration + 1,
+                "centers": centers.tolist()})
+        if progress:
+            progress("clustering", (iteration + 1) * total)
+    return centers, fingerprint([binding, centers.tobytes().hex()])
+
+
+def _fit_sample(db, config, dimension):
+    """Retain the historical algorithm for configs with an explicit sample limit."""
     sample = db.execute("""SELECT i.input_key,v.vector,v.sha256 FROM inputs i
         JOIN vectors v USING(input_key) ORDER BY i.priority,i.input_key LIMIT ?""",
                         (config.fit_sample_size,)).fetchall()
@@ -32,6 +112,14 @@ def centers_and_assignments(db, config, dimension, progress=None):
         centers[nonempty] = sums[nonempty] / np.maximum(norms, 1e-12)
     binding = fingerprint([config.seed, count, config.iterations,
                            [key for key, *_ in sample], centers.tobytes().hex()])
+    return centers, binding
+
+
+def centers_and_assignments(db, config, dimension, progress=None):
+    if config.fit_sample_size is None:
+        centers, binding = _fit_full(db, config, dimension, progress)
+    else:
+        centers, binding = _fit_sample(db, config, dimension)
     state = get_state(db, "centers")
     if state is None:
         with db:

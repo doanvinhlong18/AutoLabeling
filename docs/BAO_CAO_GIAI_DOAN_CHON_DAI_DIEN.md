@@ -26,7 +26,7 @@ Mục tiêu kỹ thuật:
 - Domain policy phải cho phép `identity_matching`; config schema `representative_catalog.v2` ghi rõ seed, ngân sách, số cụm, trọng số và giới hạn mẫu.
 - Một `run_id` mới và thư mục output riêng. Dữ liệu nguồn chỉ được đọc; output business nằm dưới `data/` và không đưa vào Git.
 
-Config hiện tại `configs/experiments/representatives_v2.json` đặt `max_records=500000`, `budget=50000`, `cluster_count=128`. Run lịch sử `pilot-v2-500k-50k-fixed` dùng `config.json` đã lưu trong run với 64 cụm. Các tham số khác gồm `fit_sample_size=8192`, `batch_size=256`, `iterations=10`, `candidate_pool_size=1024`, `evaluation_sample_size=1024`, `retrieval_queries=0`. Đổi số cụm cần run ID mới; không resume run 64 cụm bằng config 128.
+Config hiện tại `configs/experiments/representatives_v2.json` đặt `max_records=500000`, `budget=50000`, `cluster_count=256`, `fit_sample_size=null`: mỗi vòng học tâm quét toàn bộ vector hợp lệ theo lô. Run lịch sử `pilot-v2-500k-50k-fixed` dùng `config.json` đã lưu với 64 cụm, học tâm trên mẫu tối đa 8.192 vector. Các tham số hiện tại khác gồm `batch_size=256`, `iterations=10`, `candidate_pool_size=1024`, `evaluation_sample_size=1024`, `retrieval_queries=0`. Cách học toàn bộ cần run ID mới; không resume checkpoint cũ sau thay đổi code/config.
 
 ### 2.2 Đầu ra
 
@@ -47,7 +47,7 @@ Luồng dữ liệu tổng quát:
 
 ```text
 Snapshot bất biến -> preflight -> input duy nhất + lineage
-    -> tên chuẩn hóa -> embedding float32 mới -> fit tâm trên mẫu -> gán tối đa 128 cụm (config hiện tại)
+    -> tên chuẩn hóa -> embedding float32 mới -> fit tâm trên toàn bộ vector theo lô -> gán tối đa 256 cụm
     -> quota theo size/dispersion -> chọn bản ghi thật theo đa dạng
     -> coverage proxy -> artifact + checksum -> retrieval/gán nhãn ở giai đoạn sau
 ```
@@ -79,16 +79,16 @@ Các đặc trưng regex chỉ là heuristic; một chuỗi giống mã/số kh�
 
 ### 3.3 “Bucket” ở đây là gì?
 
-Ở v2, “bucket” được hiểu là **cụm vector ngữ nghĩa toàn cục (64 trong run đã đo, tối đa 128 trong config hiện tại)**, không phải bucket theo doanh nghiệp, unit, mã HS hay lexical bucket của pipeline cũ. Mọi input vẫn giữ `scope_id`, nhưng phép gán cụm **không phân vùng trước theo scope**. Unit/số/mã tác động vào bước chọn đại diện, **không quyết định bucket**. Các cụm là phương tiện phân bổ ngân sách, không phải nhóm đồng nhất vật tư.
+Ở v2, “bucket” được hiểu là **cụm vector ngữ nghĩa toàn cục (64 trong run lịch sử đã đo, tối đa 256 trong config hiện tại)**, không phải bucket theo doanh nghiệp, unit, mã HS hay lexical bucket của pipeline cũ. Mọi input vẫn giữ `scope_id`, nhưng phép gán cụm **không phân vùng trước theo scope**. Unit/số/mã tác động vào bước chọn đại diện, **không quyết định bucket**. Các cụm là phương tiện phân bổ ngân sách, không phải nhóm đồng nhất vật tư.
 
 Quy trình chia cụm:
 
-1. Chọn tối đa `fit_sample_size=8192` vector theo thứ tự priority hash có seed; không fit trên toàn bộ 491.637 vector.
-2. Khởi tạo tối đa `min(cluster_count, số vector fit)` tâm từ mẫu bằng RNG đã seed. Lặp 10 vòng: gán mỗi vector mẫu vào tâm có cosine lớn nhất, lấy trung bình từng cụm, chuẩn hóa L2 tâm mới. Cụm rỗng giữ tâm cũ. Đây là thủ tục **spherical k-means gần đúng** trên mẫu, không phải clustering phân cấp hay density-based.
+1. Với `fit_sample_size=null`, toàn bộ U vector hợp lệ trong phạm vi run đều tham gia học tâm. Chọn tối đa `min(cluster_count,U)` vector khởi tạo bằng rút vị trí có seed, không hoàn lại, trên toàn bộ tập theo thứ tự input key.
+2. Lặp 10 vòng: giữ tâm cố định, đọc từng lô tối đa 256 vector, gán theo cosine lớn nhất và cộng dồn tổng vector/số lượng vào từng cụm. Sau khi quét hết U vector mới cập nhật tâm bằng trung bình và chuẩn hóa L2. Cụm rỗng hoặc có trung bình bằng 0 giữ tâm cũ. Đây là **spherical k-means trên toàn bộ vector theo lô**, bộ nhớ không cần chứa toàn bộ ma trận vector. Lưu tâm và số vòng hoàn tất vào checkpoint để tiếp tục sau gián đoạn; vòng dở dang được chạy lại.
 3. Sau khi fit, quét **toàn bộ input duy nhất** theo batch 256. Với vector `x` và tâm chuẩn hóa `c_k`: `bucket(x) = argmax_k dot(x, c_k)`; `distance(x) = max(0, 1 - dot(x, c_bucket(x)))`. Lưu assignment trong SQLite.
 4. `size_k` là số input gán vào cụm `k`; `dispersion_k` là trung bình khoảng cách tới tâm của cụm. Không sử dụng nhãn gold để điều chỉnh số cụm hoặc tâm.
 
-Tăng từ 64 lên 128 chỉ làm mịn phân tầng để phân quota và chọn trong từng cụm; không tự tạo đặc trưng mới, không bảo đảm cân bằng kích thước hay ranh giới nghiệp vụ. Một tên/đơn vị khác nhau có thể rơi cùng cụm.
+Quy trình trên mô tả code hiện tại; bảng kết quả ở mục 4 vẫn thuộc run lịch sử học tâm trên mẫu 8.192 vector với K=64. Config có `fit_sample_size` là số nguyên vẫn hỗ trợ cách cũ để kiểm chứng lịch sử. Thay cách học tâm cần chạy và đánh giá lại; sweep K cũ không xác nhận K tối ưu cho cách mới. Một tên/đơn vị khác nhau có thể rơi cùng cụm.
 
 ### 3.4 Phân bổ 50.000 suất giữa các cụm
 
@@ -109,9 +109,9 @@ Bước này không dùng tâm trung bình làm output vì tâm không phải b�
 
 Với ứng viên `x` và đại diện `s`, độ khác biệt cặp được tính bằng tổng có trọng số:
 
-`D(x,s) = 0.5 * (1 - dot(x,s))/2 + 0.25*J(Tx,Ts) + 0.15*J(Nx,Ns) + 0.10*J(Cx,Cs) + 0.10*J(Gx,Gs) + 0.10*J(Ux,Us)`
+`D(x,s) = 0.42 * (1 - dot(x,s))/2 + 0.21*J(Tx,Ts) + 0.13*J(Nx,Ns) + 0.08*J(Cx,Cs) + 0.08*J(Gx,Gs) + 0.08*J(Ux,Us)`
 
-Ở đây `J(A,B) = 1 - |A giao B| / |A hop B|` (bằng 0 khi cả hai tập rỗng); `T`: token, `N`: hợp số và số+đơn vị, `C`: mã, `G`: bigram, `U`: tập rỗng hoặc một trusted unit. Các trọng số **không được chuẩn hóa để tổng bằng 1**; chúng là giá trị cấu hình v2. Điểm để chọn tiếp là:
+Ở đây `J(A,B) = 1 - |A giao B| / |A hop B|` (bằng 0 khi cả hai tập rỗng); `T`: token, `N`: hợp số và số+đơn vị, `C`: mã, `G`: bigram, `U`: tập rỗng hoặc một trusted unit. Sáu trọng số hiện tại được làm tròn thành 0,42 / 0,21 / 0,13 / 0,08 / 0,08 / 0,08, tổng **1,00**. Hàm `_score` cộng trực tiếp theo các giá trị cấu hình. Run lịch sử `pilot-v2-500k-50k-fixed` và thực nghiệm độ nhạy dùng bộ gốc 0,50 / 0,25 / 0,15 / 0,10 / 0,10 / 0,10, tổng 1,20. Bộ làm tròn hiện tại chưa được đo lại chất lượng. Điểm để chọn tiếp là:
 
 `score(x) = min_{s in S_k} D(x,s) - 0.1*max(0, distance(x)-0.8) - 0.1*(I[token_count<2]+I[length>512]) + 0.05*duplicate_count/(duplicate_count+10)`
 
@@ -163,7 +163,7 @@ uv run --locked --group semantic python -c "from entity_matching.representatives
 ## 6. Giới hạn, rủi ro và bước tiếp theo
 
 1. **Phạm vi mẫu:** 50.000 đại diện chỉ chọn từ 500.000 dòng theo hash, chưa phủ toàn bộ 2.224.014 dòng; 4.483 scope quan sát không đồng nghĩa phủ đủ 7.186 scope của toàn snapshot.
-2. **Tính đại diện của cụm:** run đã đo fit 64 tâm trên 8.192 input; config mới fit tối đa 128 tâm trên cùng cỡ mẫu nhưng chưa có kết quả; không có ràng buộc per-scope/per-unit. Cụm có thể quá rộng, mất cân bằng hoặc gom tên khác quy cách.
+2. **Tính đại diện của cụm:** run pilot lịch sử fit 64 tâm trên 8.192 input. Sweep holdout cũ thử nhiều K và K=256 đạt macro coverage cao nhất với cách học trên mẫu. Cấu hình hiện tại học tối đa 256 tâm trên toàn bộ vector hợp lệ theo lô; chưa chạy lại dữ liệu thật để so sánh độ bao phủ hoặc chi phí. Kết quả sweep cũ không xác nhận K tối ưu cho cách mới; không có ràng buộc per-scope/per-unit.
 3. **Embedding:** model giới hạn 128 token; chưa đo tỷ lệ tên bị cắt. Unit có mặt trong đặc trưng chọn nhưng không được encode cùng tên. Regex unit/mã/số có tập bao phủ giới hạn.
 4. **Đánh giá:** coverage tự chồng mẫu/selected và đo trên tập input đã dùng để build; chưa có kiểm tra holdout ngoài mẫu hoặc đánh giá người gán nhãn. Không có gold để tuyên bố recall/precision.
 5. **Chi phí:** embedding và selection chiếm phần lớn thời gian. Ngoại suy tuyến tính sang full data chỉ là dự đoán, chưa bao gồm thay đổi cache, SQLite, pool và tài nguyên. Cache hiện không chia sẻ giữa run.
@@ -180,7 +180,7 @@ uv run --locked --group semantic python -c "from entity_matching.representatives
 | Telemetry và CLI | `src/entity_matching/representatives/telemetry.py`, `src/entity_matching/representatives/commands.py` |
 | Dashboard chỉ đọc | `src/entity_matching/representatives/dashboard.py`, `ui/representatives.html` |
 
-Báo cáo ghi số liệu run **64 cụm** đã hoàn tất; cấu hình **128 cụm** chưa được đo. Nếu thay config, model, code hoặc snapshot thì cần đo và đối chiếu lại.
+Báo cáo ghi số liệu run pilot lịch sử **64 cụm** và sweep holdout nhiều giá trị K, trong đó **K=256 đạt macro coverage cao nhất**. Cấu hình demo hiện tại là **256 cụm**; cần tạo run ID mới và verify artifact nếu muốn phát hành danh mục được dựng theo cấu hình mới.
 
 
 ## 8. Chạy lại từ index đến đại diện
@@ -224,7 +224,7 @@ uv run --locked --group semantic emlab build-representatives `
   --snapshot-dir data/baseline/real_catalog_v0_published `
   --index-dir data/indexes/catalog_hybrid_v1_128_new `
   --config configs/experiments/representatives_v2.json `
-  --run-id pilot-v2-500k-50k-c128-new
+  --run-id pilot-v2-500k-50k-k256-fullfit
 ```
 
-`build-representatives` tự fit/gán tối đa 128 cụm rồi chọn tối đa 50.000 đại diện từ tối đa 500.000 dòng; không có lệnh chia cụm riêng. Đổi run ID nếu đã tồn tại; không dùng `--resume` cho run 64 cụm.
+`build-representatives` học tối đa 256 tâm trên toàn bộ vector hợp lệ theo lô, gán cụm rồi chọn tối đa 50.000 đại diện từ tối đa 500.000 dòng; không có lệnh chia cụm riêng. Đổi run ID nếu đã tồn tại; chỉ dùng `--resume` cho run mới có cùng code/config. Tiến độ `clustering` hiển thị U × 10 lượt vector; `metrics.json.clustering` ghi phương pháp và số vector tham gia học tâm.

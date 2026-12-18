@@ -176,9 +176,12 @@ def run(snapshot_dir, index_dir, output_root, run_id, policy, config, *, resume=
                 total = total_inputs
             elif stage == "selection":
                 total = min(config.budget, counts["unique_inputs"])
+            elif stage == "clustering":
+                total = counts["unique_inputs"] * config.iterations
             else:
                 total = counts["unique_inputs"]
-            telemetry.sample(stage, completed, total)
+            telemetry.sample(stage, completed, total,
+                             force=stage == "clustering" and completed == total)
 
         with closing(read_only(source / "catalog.sqlite3")) as catalog:
             began = time.monotonic()
@@ -239,6 +242,12 @@ def run(snapshot_dir, index_dir, output_root, run_id, policy, config, *, resume=
                    "model": info["index_model"], "metric": "cosine_on_fresh_normalized_float32_vectors",
                    "config": config.model_dump(mode="json"), "stages_seconds": stages,
                    "embedding": embedding, "coverage": evaluation,
+                   "clustering": {
+                       "method": "full_spherical_kmeans.v1" if config.fit_sample_size is None
+                       else "sampled_spherical_kmeans.v1",
+                       "fit_vectors": counts["unique_inputs"] if config.fit_sample_size is None
+                       else min(config.fit_sample_size, counts["unique_inputs"]),
+                       "iterations": config.iterations, "batch_size": config.batch_size},
                    "cluster_sizes": {"min": min(row["size"] for row in clusters),
                                      "median": float(np.median([row["size"] for row in clusters])),
                                      "p90": float(np.percentile(
