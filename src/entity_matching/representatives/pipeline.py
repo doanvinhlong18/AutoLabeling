@@ -11,21 +11,27 @@ from pathlib import Path
 import numpy as np
 
 from entity_matching.catalog.source import digest_file, encoded, read_only
-from entity_matching.lexical.pipeline import read_snapshot
-from entity_matching.representatives.contracts import RepresentativeConfig, RepresentativeError
+from entity_matching.representatives.contracts import (
+    RepresentativeConfig,
+    RepresentativeError,
+)
+from entity_matching.representatives.contracts import (
+    RepresentativeIndexConfig as HybridIndexConfig,
+)
+from entity_matching.representatives.index import MODEL_DIRECTORY, verify_hybrid_index
 from entity_matching.representatives.inputs import database, embed, fingerprint, ingest
+from entity_matching.representatives.model import SentenceEncoder
 from entity_matching.representatives.selection import centers_and_assignments, coverage, select
+from entity_matching.representatives.snapshot import read_snapshot
 from entity_matching.representatives.telemetry import RunTelemetry
-from entity_matching.semantic.contracts import HybridIndexConfig
-from entity_matching.semantic.index import MODEL_DIRECTORY, verify_hybrid_index
-from entity_matching.semantic.model import SentenceEncoder
 
 
 def preflight(snapshot_dir, index_dir, policy, config):
     try:
         source = read_snapshot(Path(snapshot_dir))
         manifest, lock, index_config = verify_hybrid_index(Path(index_dir))
-        if lock.source_snapshot != source or index_config.lexical.matching_scope != config.matching_scope:
+        if (lock.source_snapshot != source
+                or index_config.lexical.get("matching_scope") != config.matching_scope):
             raise RepresentativeError("Snapshot and index scope binding differs")
         if policy.task_type != "identity_matching":
             raise RepresentativeError("Domain policy does not allow identity matching")
@@ -58,33 +64,6 @@ def preflight(snapshot_dir, index_dir, policy, config):
 def _write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
                     encoding="utf-8")
-
-
-def _retrieval_pilot(db, index_dir, catalog_path, index_config, config):
-    if not config.retrieval_queries:
-        return {"status": "not_run", "unique_pairs": None, "touched_records": None}
-    from entity_matching.semantic.contracts import HybridCandidateConfig
-    from entity_matching.semantic.retrieval import HybridRetriever
-
-    run_config = HybridCandidateConfig(minimum_unique_pairs=1, max_queries=config.retrieval_queries,
-                                      output_k=config.retrieval_top_k)
-    pairs = set()
-    touched = set()
-    queries = db.execute("""SELECT i.entity_id FROM selected s JOIN inputs i USING(input_key)
-        ORDER BY s.cluster,s.rank LIMIT ?""", (config.retrieval_queries,))
-    with HybridRetriever(index_dir, catalog_path, index_config, run_config) as retriever:
-        count = 0
-        for (entity,) in queries:
-            result = retriever.retrieve(entity)
-            count += 1
-            touched.add(entity)
-            for candidate in result.candidates:
-                if entity != candidate.entity_id and result.query_scope_id != candidate.scope_id:
-                    pairs.add(tuple(sorted((entity, candidate.entity_id))))
-                    touched.add(candidate.entity_id)
-    return {"status": "measured", "queries": count, "unique_pairs": len(pairs),
-            "touched_records": len(touched), "pre_filter_upper_bound": count * config.retrieval_top_k,
-            "scope": "global_index_cross_company"}
 
 
 def _export(db, root, info, config, clusters, quotas_by_cluster, metrics, checkpoint, telemetry):
@@ -212,13 +191,6 @@ def run(snapshot_dir, index_dir, output_root, run_id, policy, config, *, resume=
             evaluation = coverage(db, config, info["dimension"])
             stages["coverage"] = round(time.monotonic() - began, 3)
             telemetry.sample("coverage", 1, 1, force=True)
-            began = time.monotonic()
-            retrieval = _retrieval_pilot(db, index_dir, source / "catalog.sqlite3",
-                                         index_config, config)
-            stages["retrieval"] = round(time.monotonic() - began, 3) if config.retrieval_queries else None
-            if config.retrieval_queries:
-                telemetry.sample("retrieval", config.retrieval_queries,
-                                 config.retrieval_queries, force=True)
         selected = db.execute("SELECT count(*) FROM selected").fetchone()[0]
         actual = min(config.budget, counts["unique_inputs"])
         if selected != actual:
@@ -235,7 +207,7 @@ def run(snapshot_dir, index_dir, output_root, run_id, policy, config, *, resume=
                    scopes_with_representatives, "clusters_unrepresented":
                    sum(not allocation[row["cluster"]] for row in clusters),
                    "budget_requested": config.budget, "budget_effective": actual,
-                   "representatives": selected, "retrieval": retrieval}
+                   "representatives": selected}
         metrics = {"schema_version": "representative_metrics.v2", "snapshot_id": info["snapshot_id"],
                    "run_id": run_id, "started_at": started_at,
                    "environment": {"python": os.sys.version.split()[0], "numpy": np.__version__},

@@ -1,60 +1,53 @@
-# Đối sánh hàng hóa — Entity Matching
+# Representative Catalog Pipeline
 
-Đồ án nghiên cứu cách xác định hai bản ghi có mô tả **cùng một sản phẩm và quy
-cách bán** hay không, kể cả khi tên gọi khác nhau. Hướng ứng dụng là tìm sản phẩm
-trong danh mục doanh nghiệp tương ứng với từng dòng hàng trên hóa đơn.
+This branch contains one pipeline: read an immutable catalog snapshot, normalize
+material names, create fresh local embeddings, cluster the inputs, allocate a
+diversity budget, and export real source records as a representative catalog.
 
-## Phạm vi hiện tại
+Clusters and similarity are selection signals. They do not create match labels or
+replace an approved category decision. The source snapshot is read-only and every
+selected row keeps its source identity, tenant scope and lineage.
 
-Pipeline đang xây bộ dữ liệu từ **các cặp hàng hóa trong danh mục của nhiều doanh
-nghiệp**. Đây chưa phải bộ dữ liệu hóa đơn → danh mục đích.
+## Run
 
-Mỗi cặp nhận một trong ba nhãn:
-
-- `match`: cùng sản phẩm và quy cách bán.
-- `non_match`: có khác biệt xác định hai mặt hàng khác nhau.
-- `unknown`: thiếu hoặc mâu thuẫn bằng chứng, chưa thể kết luận.
-
-Quy trình: **truy hồi cặp ứng viên → LLM gán nhãn → người kiểm duyệt → QA**.
-Mục tiêu là tối thiểu **10.000 cặp match/non_match được người duyệt và đạt QA**; nhãn máy
-chưa duyệt và các cặp unknown được báo cáo riêng.
-
-## Sử dụng
-
-Cần Python3.11+ và uv. Chạy tại root repository:
+Install Python 3.11+ and `uv`, then install the semantic dependency group:
 
 ```powershell
-uv sync --locked
-.\scripts\Run-Labeling10k.ps1
+uv sync --locked --group semantic
 ```
 
-Lệnh trên kiểm offline, không gọi API.
-Xem [vận hành](docs/labeling-job-coordinator.md),
-[duyệt kết quả](docs/review-v5-operator-guide.md) và
-[checklist](nhatky/CHECKLIST_HE_THONG_GAN_NHAN_10K.md).
+Validate the snapshot, model and configuration:
 
-### Đợt DeepSeek 10.000 ứng viên
+```powershell
+uv run --locked --group semantic emlab preflight-representatives `
+  --snapshot-dir data/baseline/real_catalog_v0_published `
+  --index-dir data/indexes/catalog_hybrid_v1 `
+  --config configs/experiments/representatives_v2.json
+```
 
-`Run-DeepSeek10k.ps1 -Prepare` khóa danh sách cặp train và khởi tạo checkpoint
-offline. `-Live` dùng `API_KEY_LLM` và dừng ở 500 ứng viên đầu để kiểm tỷ lệ
-`unknown`, lỗi và chi phí. Sau mốc 500, chạy
-`Run-DeepSeek10k.ps1 -Live -Continue` để xử lý các cặp còn lại với 12 worker.
-SQLite lưu từng lượt trước khi gọi API và khi ghi kết quả. Khi chạy tiếp,
-job lấy các cặp còn ở trạng thái `pending`.
+Build the representative catalog:
 
-Giai đoạn hai dừng khi có 20 lỗi kỹ thuật trong tối đa 50 phản hồi gần nhất,
-5 lỗi kết nối hoặc gateway liên tiếp, hoặc chạm ngưỡng an toàn của API.
-Chạy script không tham số để xem tiến độ. Dùng `-Stop` để dừng nhận cặp mới,
-rồi `-Live -Continue -ClearStop` để bỏ cờ dừng và chạy tiếp giai đoạn hai.
-File `resolved-machine.json` chỉ chứa nhãn máy `match` và `non_match`.
+```powershell
+uv run --locked --group semantic emlab build-representatives `
+  --snapshot-dir data/baseline/real_catalog_v0_published `
+  --index-dir data/indexes/catalog_hybrid_v1 `
+  --config configs/experiments/representatives_v2.json `
+  --run-id representative-v2
+```
 
-Đợt mở rộng dùng `Run-DeepSeek20k.ps1` và checkpoint riêng. Chạy
-`Run-DeepSeek20k.ps1 -Live` để xử lý các cặp còn chờ với 8 worker.
-Khi cần chạy tiếp sau gián đoạn, dùng lại lệnh trên. Sau khi dùng `-Stop`,
-thêm `-ClearStop` khi chạy lại. Chạy script không tham số để xem tiến độ,
-hoặc dùng `-Export` để lấy kết quả đã lưu.
+Verify a completed run:
 
-Bộ kiểm thử dùng dữ liệu giả được lưu trong thư mục local `.local-tests/`.
-Khi đã có thư mục này, chạy `uv run --locked pytest` tại root.
+```powershell
+uv run --locked --group semantic emlab verify-representatives `
+  data/representatives/runs/representative-v2
+```
 
-Raw data, API key và kết quả private không đưa vào Git.
+The output directory contains `representatives.jsonl`, `clusters.jsonl`,
+`lineage.sqlite3`, `metrics.json`, `config.json` and `manifest.json`. Business
+artifacts stay local and must not be committed.
+
+Focused tests:
+
+```powershell
+.venv\\Scripts\\python.exe -m pytest tests/test_representatives.py
+```

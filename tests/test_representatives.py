@@ -169,44 +169,6 @@ def test_duplicate_source_identity_rejected(tmp_path):
         db.close()
 
 
-def test_retrieval_pilot_deduplicates_unordered_pairs(tmp_path, monkeypatch):
-    from entity_matching.semantic import retrieval
-
-    db = database(tmp_path / "lineage.sqlite3")
-    with db:
-        for key, entity in [("key-a", "a"), ("key-b", "b")]:
-            db.execute("INSERT INTO inputs VALUES (?,?,?,?,?,?,?,?,?,?)",
-                       (key, "scope-a" if entity == "a" else "scope-b", entity, 1,
-                        "fabricated", "fabricated", None, "{}", 1, key))
-            db.execute("INSERT INTO selected VALUES (?,?,?,?)", (key, 0, 1, "fixture"))
-
-    class FakeRetriever:
-        def __init__(self, *_args):
-            pass
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_args):
-            pass
-
-        def retrieve(self, entity):
-            scope = "scope-a" if entity == "a" else "scope-b"
-            target = "b" if entity == "a" else "a"
-            return SimpleNamespace(query_scope_id=scope, candidates=[
-                SimpleNamespace(entity_id=entity, scope_id=scope),
-                SimpleNamespace(entity_id=target,
-                                scope_id="scope-b" if target == "b" else "scope-a")])
-
-    monkeypatch.setattr(retrieval, "HybridRetriever", FakeRetriever)
-    result = pipeline._retrieval_pilot(db, tmp_path, tmp_path / "source.sqlite3", "unused",
-                                       RepresentativeConfig(retrieval_queries=2, retrieval_top_k=2))
-    assert result["queries"] == 2
-    assert result["unique_pairs"] == 1
-    assert result["touched_records"] == 2
-    db.close()
-
-
 def test_fresh_vectors_use_normalized_name_and_versioned_cache(tmp_path):
     from entity_matching.representatives.inputs import embed, fingerprint
 

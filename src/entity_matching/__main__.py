@@ -1,3 +1,4 @@
 from entity_matching.cli import app
 
-app()
+if __name__ == "__main__":
+    app()

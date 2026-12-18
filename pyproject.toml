@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "entity-matching-lab"
 version = "0.1.0"
-description = "Quality-controlled entity matching data, labeling and learning experiments"
+description = "Representative catalog clustering and selection pipeline"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -25,7 +25,6 @@ semantic = [
     "numpy>=1.26,<3",
     "psutil>=6,<9",
     "sentence-transformers[onnx]>=5,<6",
-    "usearch>=2.16,<3",
 ]
 
 [tool.hatch.build.targets.wheel]

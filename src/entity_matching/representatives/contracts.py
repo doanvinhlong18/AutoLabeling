@@ -2,11 +2,56 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from entity_matching.schemas import StrictModel
+from entity_matching.schemas import Nonblank, StrictModel
+
+Sha256 = str
 
 
 class RepresentativeError(ValueError):
     pass
+
+
+class SourceSnapshotLock(StrictModel):
+    snapshot_schema: Literal["baseline_snapshot.v1"]
+    snapshot_status: Literal["complete"]
+    snapshot_id: Nonblank
+    manifest_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    catalog_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    query_selection_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class SemanticModelConfig(StrictModel):
+    model_id: Literal["intfloat/multilingual-e5-small"]
+    revision: str = Field(pattern=r"^[a-f0-9]{40}$")
+    backend: Literal["onnx"] = "onnx"
+    quantization: Literal["avx2"] = "avx2"
+    dimension: int = Field(default=384, ge=1)
+    max_sequence_length: int = Field(default=128, ge=8, le=512)
+    batch_size: int = Field(default=256, ge=1, le=2048)
+    passage_prefix: Literal["passage: "] = "passage: "
+    query_prefix: Literal["query: "] = "query: "
+
+
+class RepresentativeIndexConfig(StrictModel):
+    schema_version: Literal["catalog_hybrid_index.v1"]
+    source_snapshot_schema: Literal["baseline_snapshot.v1"]
+    lexical: dict
+    model: SemanticModelConfig
+    metric: Literal["cos"] = "cos"
+    dtype: Literal["i8"] = "i8"
+    connectivity: int = Field(default=16, ge=8, le=64)
+    expansion_add: int = Field(default=128, ge=16, le=1024)
+    expansion_search: int = Field(default=128, ge=16, le=1024)
+    checkpoint_records: int = Field(default=100_000, ge=1_000, le=1_000_000)
+    add_threads: Literal[1] = 1
+
+
+class RepresentativeIndexLock(StrictModel):
+    schema_version: Literal["catalog_hybrid_index_lock.v1"]
+    source_snapshot: SourceSnapshotLock
+    config_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    code_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    model_manifest_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
 class RepresentativeConfig(StrictModel):
@@ -39,8 +84,6 @@ class RepresentativeConfig(StrictModel):
     frequency_weight: float = Field(default=0.05, ge=0, le=1)
     minimum_tokens: int = Field(default=2, ge=1, le=20)
     long_name_characters: int = Field(default=512, ge=1)
-    retrieval_queries: int = Field(default=0, ge=0, le=1000)
-    retrieval_top_k: int = Field(default=10, ge=1, le=1000)
 
     @model_validator(mode="after")
     def weights(self):

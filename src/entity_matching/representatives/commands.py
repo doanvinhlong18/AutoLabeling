@@ -6,25 +6,11 @@ from typing import Annotated
 import typer
 
 from entity_matching.config import ConfigurationError, load_domain_policy, read_config
-from entity_matching.data_browser import BrowserError
 from entity_matching.representatives.contracts import RepresentativeConfig, RepresentativeError
-from entity_matching.representatives.dashboard_server import serve_representatives
-from entity_matching.representatives.pipeline import preflight, run
+from entity_matching.representatives.pipeline import preflight, run, verify_run
 
 
 def register_representative_commands(app: typer.Typer) -> None:
-    @app.command("serve-representatives")
-    def serve_command(
-        runs_dir: Annotated[Path, typer.Option()] = Path("data/representatives/runs"),
-        port: Annotated[int, typer.Option(min=0, max=65535)] = 8788,
-    ) -> None:
-        """Serve only aggregate representative charts on localhost."""
-        try:
-            serve_representatives(runs_dir, port)
-        except (OSError, BrowserError):
-            typer.echo("Error: Representative dashboard unavailable", err=True)
-            raise typer.Exit(1) from None
-
     @app.command("preflight-representatives")
     def preflight_command(
         snapshot_dir: Annotated[Path, typer.Option()],
@@ -32,6 +18,7 @@ def register_representative_commands(app: typer.Typer) -> None:
         config: Annotated[Path, typer.Option()] = Path("configs/experiments/representatives_v2.json"),
         domain_config: Annotated[Path, typer.Option()] = Path("configs/domains/material_goods.json"),
     ) -> None:
+        """Validate the immutable catalog snapshot and local embedding model."""
         try:
             report = preflight(snapshot_dir, index_dir, load_domain_policy(domain_config),
                                read_config(config, RepresentativeConfig))
@@ -50,6 +37,7 @@ def register_representative_commands(app: typer.Typer) -> None:
         domain_config: Annotated[Path, typer.Option()] = Path("configs/domains/material_goods.json"),
         resume: Annotated[bool, typer.Option()] = False,
     ) -> None:
+        """Cluster catalog names and export a diverse representative catalog."""
         last_stage = None
         rendered = False
 
@@ -81,4 +69,16 @@ def register_representative_commands(app: typer.Typer) -> None:
         finally:
             if rendered and sys.stderr.isatty():
                 typer.echo("", err=True)
+        typer.echo(json.dumps(report, indent=2))
+
+    @app.command("verify-representatives")
+    def verify_command(
+        run_dir: Annotated[Path, typer.Argument()],
+    ) -> None:
+        """Verify a completed representative catalog and its checksums."""
+        try:
+            report = verify_run(run_dir)
+        except (RepresentativeError, OSError, ValueError):
+            typer.echo("Error: Representative run verification failed", err=True)
+            raise typer.Exit(1) from None
         typer.echo(json.dumps(report, indent=2))
